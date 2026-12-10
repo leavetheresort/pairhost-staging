@@ -1453,3 +1453,24 @@ summary { min-height: 44px; }
 .gr-card .top h3 { overflow-wrap: anywhere; }
 .grade-chip.big { font-size: 20px; padding: 4px 14px; flex: none; }
 @media (max-width: 420px) { .rq-stats { gap: 6px; } .rq-stat { padding: 8px 2px; } }
+
+.trustlist ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.trustlist li { display: grid; gap: 2px; padding-left: 14px; border-left: 3px solid #e5e7eb; font-size: 14px; }
+.trustlist li.yes { border-left-color: var(--brand, #0d9488); }
+.trustlist li span { color: #555; }
+
+.day{border:1px solid var(--line);border-radius:14px;padding:14px;background:#fff;margin-bottom:18px}
+.day-grp{padding:10px 0;border-top:1px solid var(--line)}
+.day-hd{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.day-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;font-size:14px}
+.day-row>span:first-child{min-width:0;overflow-wrap:anywhere}
+.day-row .btn{flex:none;min-height:40px}
+.day-btns{display:flex;gap:6px;flex:none}
+.day .chip.warn{background:#fef3c7;color:#92400e}
+@media(max-width:480px){.day-row{flex-direction:column;align-items:stretch}.day-row .btn{width:100%}.day-btns .btn{flex:1}}
+
+/* Z8 phone pass: scrolling rows fade out at the right edge so a cut word reads as "more this way" */
+@media (max-width: 640px) {
+  .nav, .filters .wrap { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); padding-right: 24px; }
+  .nav a, .filters .wrap > * { flex-shrink: 0; white-space: nowrap; }
+}

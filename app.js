@@ -273,6 +273,16 @@
   const trustLine = (c) => isSeeded(c) ? "Unclaimed · from public sources" : c.preview || (c.status && c.status !== "live") ? "Pending review by Cathleen Cataldo" : checkParts(c).length ? `${c.verified ? "Checked" : "Approved"} by Cathleen Cataldo · ${checkParts(c).join(", ")}` : c.verified ? "Checked by Cathleen Cataldo · one live listing reviewed" : (c.portfolio || []).length ? "Approved by Cathleen Cataldo · profile reviewed, listing not yet checked" : "Approved by Cathleen Cataldo · new co-host, no listing to check yet";
   const profileFeeLine = (c) => c.fee_low == null ? "Fees not provided." : (c.fee_model === "flat" ? `${c.business_name} charges a flat ${rg(money(c.fee_low), money(c.fee_high), " to ")} a month` : `${c.business_name} charges ${c.fee_low === c.fee_high ? c.fee_low : c.fee_low + " to " + c.fee_high}% of booking revenue`) + (c.onboarding_fee ? `, plus a ${money(c.onboarding_fee)} onboarding fee` : "") + (c.min_term_months ? `, ${c.min_term_months}-month minimum` : "") + ".";
   const trustPara = (c) => trustParaBase(c) + (checkParts(c).length ? ` What she checked on this profile: ${checkParts(c).join("; ")}.` : "");
+  // Z6: one row per thing a person did or did not check. Only recorded checks read "Checked"; the rest say what is self-reported.
+  const trustRows = (c) => { const k = c.checks || {}, n = +k.references_called || 0, nl = (c.portfolio || []).filter((p) => !/^Listing \d+$/.test(p.title || "")).length;
+    return [
+      [true, "Approved by a person", `Cathleen Cataldo reviews every co-host profile by hand before it goes live${k.at ? `. Approved ${shortDate(k.at)}.` : ". The approval date was not recorded."}`],
+      [!!k.listing || !!c.verified, "A live listing", k.listing || c.verified ? "She opened one listing this co-host runs and matched its rating and review count to what they told us." : `${nl ? pl(nl, "listing", "listings") + " reported by the co-host, not yet opened by Pairhost." : "No listing has been shown to us yet."}`],
+      [n > 0, "References", n ? `${pl(n, "owner reference", "owner references")} called.` : "No reference has been called."],
+      [!!k.insurance, "Insurance", k.insurance ? "A current insurance document was seen." : c.insured ? "The co-host says they are insured. We have not seen the document." : "No insurance document seen."],
+      [!!k.video, "Intro video", k.video ? "She watched the intro video." : "No intro video was checked."],
+      [false, "Business registration", c.registered_business ? "The co-host says the business is registered. Pairhost has not looked it up." : "Not stated by the co-host."]
+    ]; };
   const trustParaBase = (c) => c.verified ? "Checked by Cathleen Cataldo, who approves every co-host on Pairhost. What was checked: a live listing this co-host runs, with the rating and review count matching what they told us (\"checked\"). A check is a review of what the co-host showed us, not a guarantee of their work." : "Approved by Cathleen Cataldo, who approves every co-host on Pairhost. She reviewed the profile; a listing has not been checked yet, so ratings read \"reported\". An approval is a review of what the co-host showed us, not a guarantee of their work.";
   const cathleenLine = () => el("p", { class: "fine", style: "margin:12px 0 0;text-align:left" }, "Every co-host on Pairhost is approved by Cathleen Cataldo, founder of Discovered In Travels. She co-hosts 11 homes in the Poconos herself. She reads every profile, opens a listing they run, and calls their references before the badge goes on.");
   const seededTag = () => el("span", { class: "badge seeded" }, "Unclaimed · from public sources");
@@ -607,7 +617,7 @@
   function marketCard(p) {
     const stat = (l) => { const b = el("b", {}, "…"); return [el("div", { class: "mk-stat" }, b, el("span", {}, l)), b]; };
     const [s1, b1] = stat("co-hosts available"), [s2, b2] = stat("properties looking for a co-host");
-    const see = () => { SQ = { town: p.town || null, county: p.county || null, size: null, types: [], u: { where: true } }; F = withPicks(emptyFilters()); aiQuery = ""; if (!$("#results")) return go("/cohosts"); softFilters(); $("#results")?.scrollIntoView({ behavior: "smooth", block: "start" }); };
+    const see = () => { SQ = { town: p.town || null, county: p.county || null, size: null, types: [], u: { where: true } }; F = withPicks(emptyFilters()); aiQuery = ""; if (!$("#results")) return go("/find-cohosts"); softFilters(); $("#results")?.scrollIntoView({ behavior: "smooth", block: "start" }); };
     const card = el("div", { class: "mk-card", "aria-live": "polite" },
       el("div", { class: "mk-hd" }, el("h3", {}, placeName(p)), el("span", {}, placeSub(p))),
       el("div", { class: "mk-stats two" }, s1, s2),
@@ -938,7 +948,7 @@
             c.min_term_months || c.onboarding_fee != null ? fact("📝", `${c.onboarding_fee ? money(c.onboarding_fee) + " onboarding" : "No onboarding fee"}${c.min_term_months ? ` · ${c.min_term_months}-month minimum` : ""}`, "Terms") : null),
             (c.insured || c.registered_business || c.verified) ? el("div", { class: "badges" }, c.verified ? el("span", { class: "badge" }, "✓ Listing checked") : null, c.insured ? el("span", { class: "badge" }, "🛡 Insured") : null, c.registered_business ? el("span", { class: "badge" }, "🏢 Registered business") : null) : null,
             el("div", { class: "sec" }, el("h3", {}, "Fees"), el("p", {}, profileFeeLine(c)), c.is_demo ? el("p", { class: "fine", style: "text-align:left" }, "Example profile; figures are illustrative.") : null),
-            el("div", { class: "sec" }, el("h3", {}, "Trust"), el("p", {}, trustPara(c)))),
+            el("div", { class: "sec trustlist" }, el("h3", {}, "What Pairhost checked"), el("ul", {}, trustRows(c).map(([ok, label, txt]) => el("li", { class: ok ? "yes" : "no" }, el("b", {}, (ok ? "Checked: " : "Not checked: ") + label), el("span", {}, txt)))), el("p", { class: "fine", style: "text-align:left;margin-top:8px" }, "A check is a review of what the co-host showed us, not a guarantee of their work."))),
           c.intro_video_url ? el("div", { class: "sec" }, el("h3", {}, `Meet ${(c.display_name || c.business_name).split(" ")[0]}`), videoEmbed(c.intro_video_url)) : null,
           (c.specialties || []).length ? el("div", { class: "sec" }, el("h3", {}, "Specialties"), el("div", { class: "pills" }, c.specialties.map((x) => el("span", { class: "pill" }, x)))) : null,
           el("div", { class: "sec" }, el("h3", {}, "Towns served"), el("div", { class: "pills" }, (c.towns || []).map((t) => el("span", { class: "pill" }, HM.townName(t))), c.remote_ok ? el("span", { class: "pill", style: "border-color:var(--brand);color:var(--brand)" }, "Remote anywhere in the Poconos") : null)),
@@ -1490,7 +1500,8 @@
       el("span", { class: "eyebrow" }, "Not found"),
       el("h1", { style: "margin:0 0 10px" }, `We could not find that ${what}.`),
       el("p", { class: "lead", style: "margin:0 0 22px" }, "The link may be old or mistyped. These will get you back on track."),
-      el("div", { style: "display:flex;gap:10px;flex-wrap:wrap" }, el("a", { class: "btn primary", href: "/check" }, "Check my listing, free"), el("a", { class: "btn", href: "/cohosts" }, "Browse co-hosts")));
+      el("div", { style: "display:flex;gap:10px;flex-wrap:wrap" }, el("a", { class: "btn primary", href: "/check" }, "Check my listing, free"), el("a", { class: "btn", href: "/find-cohosts" }, "Browse co-hosts")),
+      el("p", { class: "fine", style: "text-align:left;margin-top:18px" }, "Still stuck? ", el("a", { href: "mailto:support@pairhost.co", style: "text-decoration:underline" }, "support@pairhost.co")));
   }
   function signinView(next) {
     const email = el("input", { type: "email", name: "email", required: true, placeholder: "you@example.com" });
@@ -1999,7 +2010,7 @@
         } catch (err) { toast(err.message || String(err), "err"); b.disabled = false; } }; }
     if (i === 1) {
       const p = S.listings.find((x) => x.id === d.listing_id);
-      const seeCohosts = () => { const t = p && p.town_slug; SQ = { town: t || null, county: t ? null : (p && p.county) || null, size: null, types: [], u: { where: true } }; F = withPicks(emptyFilters()); aiQuery = ""; go("/cohosts"); };
+      const seeCohosts = () => { const t = p && p.town_slug; SQ = { town: t || null, county: t ? null : (p && p.county) || null, size: null, types: [], u: { where: true } }; F = withPicks(emptyFilters()); aiQuery = ""; go("/find-cohosts"); };
       if (d.claimed_existing) form.append(el("div", { class: "success" }, el("div", { class: "ok" }, "✓"), el("h2", {}, "Your listing is already in our feed"), el("p", { class: "lead" }, "We started your ownership claim. Paste the code below into your listing description, then check from your dashboard. Once the check passes you control the listing and quotes open the moment you turn it On.")),
         d.claim ? el("div", { class: "note" }, el("b", {}, "Your code: "), el("span", { class: "code inline" }, d.claim.code)) : null,
         el("div", { class: "row-btns" }, el("a", { class: "btn primary lg", href: "/me" }, "My dashboard"), el("a", { class: "btn lg", href: `/property/${d.listing_id}` }, "See the listing")));
@@ -2015,16 +2026,16 @@
     return el("div", { class: "wrap wizard" }, el("div", { class: "success" }, el("div", { class: "ok" }, "✓"), el("h2", {}, "Submitted for review"), el("p", { class: "lead" }, "Cathleen approves new co-hosts within one business day and will text you when you are approved. While you wait, see the properties looking for a co-host.")),
       el("div", { class: "row-btns" }, el("a", { class: "btn primary lg", href: "/properties" }, "See properties looking for co-hosts"), el("a", { class: "btn lg", href: "/me", onclick: () => { WZ.cohost = {}; saveWz("cohost"); } }, "My dashboard")));
   }
-  function viewJoinCohost() {
+  function viewJoinCohost(landing) {
     const d = WZ.cohost; if (d.done) return cohostDone();
     if (!S.loaded) return el("div", { class: "wrap wizard" }, el("h1", {}, "Join as a co-host"), el("p", { class: "sub" }, "Loading…"));
     wzOwned("cohost");
     const editing = !!(S.user && S.myCohost), short = !editing; // a signed-out visitor always gets the two-step flow with the account fields first
     if (!editing && !WZ_SEEN.cohost && wzHasDraft(d)) return wzResumeCard("cohost", "Join as a co-host", "co-host profile");
     WZ_SEEN.cohost = true;
-    const steps = short ? ["You and your towns", "Style and fees"] : ["Account", "Business", "Towns", "Work & fees", "About & review"]; const i = short && !S.user ? 0 : Math.min(d.step || 0, short ? 1 : 4);
+    const steps = short ? ["Join"] : ["Account", "Business", "Towns", "Work & fees", "About & review"]; const i = short ? 0 : Math.min(d.step || 0, 4);
     if (short) { funnel("join_view"); funnel(`join_step_${i + 1}`); }
-    const wrap = el("div", { class: "wrap wizard cohost-one" }, editing ? null : el("p", { class: "eyebrow" }, "Free to join \u00b7 Poconos co-hosts"), el("h1", {}, editing ? "Edit your co-host profile" : "Join as a co-host"), el("p", { class: "sub" }, short ? "Free to join. Two short steps, about three minutes. Cathleen reads every profile herself, within one business day. You can change anything later." : "Everything owners filter on, in five short steps. A complete profile ranks higher, gets approved faster and feeds your Leads desk."), stepper(steps, i), el("p", { class: "qstep-n" }, `Step ${i + 1} of ${steps.length}`));
+    const wrap = el("div", { class: "wrap wizard cohost-one" }, editing ? null : el("p", { class: "eyebrow" }, "Free to join \u00b7 Poconos co-hosts"), el("h1", {}, editing ? "Edit your co-host profile" : "Join as a co-host"), el("p", { class: "sub" }, short ? "Free to join, under a minute. Cathleen reads every profile herself, within one business day. Add your fees and photo after." : "Everything owners filter on, in five short steps. A complete profile ranks higher, gets approved faster and feeds your Leads desk."), short ? null : stepper(steps, i), short ? null : el("p", { class: "qstep-n" }, `Step ${i + 1} of ${steps.length}`));
     const form = wizardForm();
     const back = (to) => el("button", { class: "btn", type: "button", onclick: () => stepBack("cohost", to, form) }, "Back");
     const next = (fn) => async (e) => { e.preventDefault(); const b = form.querySelector("button[type=submit]"); b.disabled = true; try { Object.assign(d, readForm(form)); if (fn) await fn(); d.step = i + 1; saveWz("cohost"); render(); } catch (err) { toast(err.message || String(err), "err"); b.disabled = false; } };
@@ -2033,38 +2044,25 @@
     if (m && !d.prefilled) { Object.assign(d, { business_name: m.business_name, display_name: m.display_name, business_type: m.business_type, years_experience: m.years_experience, properties_managed: m.properties_managed, headline: m.headline, towns: m.towns, remote_ok: m.remote_ok ? ["yes"] : [], hosting_style: m.hosting_style, property_tiers: m.property_tiers, services: m.services, specialties: m.specialties || [], capacity_open: m.capacity_open, bed_min: m.bed_min, bed_max: m.bed_max, capacity_when: m.capacity_when, fee_model: m.fee_model, fee_low: m.fee_low, fee_high: m.fee_high, onboarding_fee: m.onboarding_fee, min_term_months: m.min_term_months, response_time_hours: m.response_time_hours, bio: m.bio, how_i_work: m.how_i_work, properties_i_take_on: m.properties_i_take_on, intro_video_url: m.intro_video_url, insured: m.insured ? ["yes"] : [], registered_business: m.registered_business ? ["yes"] : [], insurance_doc_path: m.insurance_doc_path, portfolio: m.portfolio, photo_url: m.photo_url, prefilled: true }); saveWz("cohost");
       if (sb) sb.from("cohost_references").select("*").eq("cohost_profile_id", m.id).then(({ data }) => { d.references = (data || []).map((r) => ({ name: r.name, email: r.email, property: r.property })); saveWz("cohost"); }); }
     if (i === 0 && !short) { form.append(accountStep(d), el("button", { class: "btn primary lg", type: "submit" }, "Continue")); form.onsubmit = next(async () => { if (!sb) throw new Error("Accounts are offline in this preview."); await ensureAccount(d, "cohost"); }); }
-    if (short && i === 0) { const sel = d.towns || [];
-      form.append(S.user ? el("div", { class: "note" }, `Signed in as ${S.user.email}.`) : el("div", {}, refNote(), appleButton(curPath()), el("p", { class: "fine", style: "text-align:left;margin:0 0 6px" }, "Free. No card. Your email, phone and password are never shown to owners."), el("h3", { class: "form-sec" }, "You"), field("Your full name", el("input", { name: "full_name", required: true, value: d.full_name || "" })), el("div", { class: "two" }, field("Email", el("input", { type: "email", name: "email", required: true, value: d.email || "" }), "For signing in. Owners never see it."), field("Password", el("input", { type: "password", name: "password", required: true, minlength: 8, placeholder: "8+ characters" }), "At least 8 characters. Forget it later? Cathleen can text you a temporary one."))),
-        el("h3", { class: "form-sec" }, "Your business"),
-        field("Mobile phone", el("input", { type: "tel", name: "phone", required: true, autocomplete: "tel", inputmode: "tel", placeholder: "(570) 555-0100", value: d.phone || S.profile?.phone || "" }), "US number. Cathleen texts you when you are approved."),
-        el("div", { class: "two" }, field("Business name", el("input", { name: "business_name", required: true, value: d.business_name || "" }), "Working solo? Use your own name."), field("A link to one rental you manage now", el("input", { name: "listing_url", type: "url", required: true, value: d.listing_url || "", placeholder: "Paste an Airbnb or Vrbo link" }), "Cathleen opens this one link to see it is real. She changes nothing and contacts no one. Just starting out? Paste your website or business page instead.")),
-        el("h3", { class: "form-sec" }, "Where you work"),
-        el("p", { class: "hint" }, "Which towns will you take on homes in? Pick all that fit. You can change this later."),
+    if (short) { const sel = d.towns || [];
+      form.append(S.user ? el("div", { class: "note" }, `Signed in as ${S.user.email}.`) : el("div", {}, refNote(), appleButton(curPath()), el("div", { class: "two" }, field("Your name", el("input", { name: "full_name", required: true, autocomplete: "name", value: d.full_name || "" })), field("Business name", el("input", { name: "business_name", required: true, value: d.business_name || "" }), "Working solo? Use your own name.")),
+          el("div", { class: "two" }, field("Email", el("input", { type: "email", name: "email", required: true, autocomplete: "email", value: d.email || "" }), "For signing in. Owners never see it."), field("Mobile phone (optional)", el("input", { type: "tel", name: "phone", autocomplete: "tel", inputmode: "tel", placeholder: "(570) 555-0100", value: d.phone || S.profile?.phone || "" }), "Cathleen texts you when you are approved.")),
+          field("Password", el("input", { type: "password", name: "password", required: true, minlength: 8, placeholder: "8+ characters", autocomplete: "new-password" }), "At least 8 characters.")),
+        S.user ? field("Business name", el("input", { name: "business_name", required: true, value: d.business_name || "" }), "Working solo? Use your own name.") : null,
+        el("h3", { class: "form-sec" }, "Towns you serve"),
         ...HM.COUNTIES.map((c) => { const ts = HM.TOWNS.filter((t) => t.county === c); const cnt = el("span", { class: "fine" }); const det = el("details", { class: "county", open: ts.some((t) => sel.includes(t.slug)) || (c === HM.COUNTIES[0] && !sel.length) }, el("summary", {}, el("b", {}, c + " County"), " ", cnt), checks("towns", ts.map((t) => [t.slug, t.name]), sel)); const upd = () => { const n = det.querySelectorAll("input:checked").length; cnt.textContent = n ? `${n} picked` : ""; }; det.addEventListener("change", upd); upd(); return det; }),
-        el("label", { class: "switch" }, el("input", { type: "checkbox", name: "remote_ok", value: "yes", checked: (d.remote_ok || []).includes("yes") }), "I can also manage Poconos homes remotely, when I'm not nearby."),
-        S.user ? null : el("details", { class: "more" }, el("summary", {}, "Optional: how you heard about us"), consentFields(d, { noPhone: true })),
-        el("button", { class: "btn primary lg", type: "submit" }, S.user ? "Continue" : "Create my account and continue"), el("p", { class: "fine", style: "text-align:left;margin:8px 0 0" }, "Step 2 is fees and style. Then you submit."));
-      form.onsubmit = next(async () => { const o = readForm(form); if (!o.towns.length && !o.remote_ok.length) throw new Error("Pick at least one town or remote."); if (!/^https?:\/\/\S+\.\S+/.test(o.listing_url || "")) throw new Error("Paste the full link (starting with https://) to a rental you manage, or your website."); const ph = usPhone(o.phone); if (!ph) throw new Error("Enter a US mobile number, like (570) 555-0100."); o.phone = ph; if (!sb) throw new Error("Accounts are offline in this preview."); await ensureAccount(Object.assign(d, o), "cohost"); }); }
-    if (short && i === 1) {
-      form.append(el("p", { class: "step-lead" }, "Last step, about a minute. Owners filter on these, so a few honest picks get you matched."), field("Your hosting style (required, pick all that fit)", checks("hosting_style", Object.entries(T.hostingStyle), d.hosting_style || [])),
-        field("Property tiers you take on (required, pick all that fit)", checks("property_tiers", Object.entries(T.propertyTiers), d.property_tiers || [])),
-        el("details", { class: "more", open: (d.specialties || []).length > 0 }, el("summary", {}, "Optional: skills and specialties"), field("Pick all that fit", checks("specialties", T.specialties, d.specialties || []), "Shown on your card and profile. Change any time from your dashboard.")),
-        field("Fee model", radios("fee_model", Object.entries(T.feeModel), d.fee_model || "percentage")),
-        el("div", { class: "two" }, field("Fee from", el("input", { type: "number", name: "fee_low", min: 0, step: "any", required: true, inputmode: "decimal", placeholder: "e.g. 20", value: d.fee_low ?? "" }), "% of revenue, or $ per month"), field("Fee to (optional)", el("input", { type: "number", name: "fee_high", min: 0, step: "any", inputmode: "decimal", placeholder: "e.g. 25", value: d.fee_high ?? "" }))),
-        el("div", { class: "note" }, "Cathleen Cataldo, Pairhost's founder and a Poconos co-host herself, opens the link you pasted and approves you within one business day. After you submit, adding a photo and a headline helps owners trust your profile."),
-        el("div", { class: "row-btns" }, back(0), el("button", { class: "btn primary lg", type: "submit" }, "Submit for review")), el("p", { class: "fine", style: "text-align:left;margin:8px 0 0" }, "Free. Nothing is charged."));
+        el("label", { class: "switch" }, el("input", { type: "checkbox", name: "remote_ok", value: "yes", checked: (d.remote_ok || []).includes("yes") }), "I can also manage Poconos homes remotely."),
+        el("button", { class: "btn primary lg", type: "submit" }, "Join as a co-host"), el("p", { class: "fine", style: "text-align:left;margin:8px 0 0" }, "Free. No card. Your email, phone and password are never shown to owners. Fees, style and photos come after, in Finish your profile."));
       form.onsubmit = async (e) => { e.preventDefault(); const b = form.querySelector("button[type=submit]"); b.disabled = true;
-        try { if (!sb) throw new Error("Accounts are offline in this preview."); if (!S.user) return needAccount(); const o = readForm(form); Object.assign(d, o);
-          const hs = [].concat(d.hosting_style || []), tiers = [].concat(d.property_tiers || []);
-          const need = (name, ok, msg) => { form.querySelectorAll(".field-err[data-for=" + name + "]").forEach((x) => x.remove()); if (ok) return true; const first = form.querySelector(`input[name=${name}]`); const grp = first && first.closest(".checks"); if (grp) { grp.insertAdjacentElement("afterend", el("div", { class: "field-err", "data-for": name, role: "alert" }, msg)); first.scrollIntoView({ block: "center" }); first.focus({ preventScroll: true }); } return false; };
-          const okHs = need("hosting_style", hs.length > 0, "Pick at least one hosting style."), okTier = need("property_tiers", tiers.length > 0, "Pick at least one property tier.");
-          if (!okHs || !okTier) { b.disabled = false; if (okHs) need("hosting_style", true); return; }
-          const low = +d.fee_low, high = d.fee_high === "" || d.fee_high == null ? low : +d.fee_high; if (high < low) throw new Error("Fee to must be at least fee from.");
-          const towns = [].concat(d.towns || []); const url = d.listing_url; const dn = d.display_name || shortName(d.full_name || S.profile?.full_name || "") || "Co-host";
-          const row = { user_id: S.user.id, slug: d.business_name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Math.random().toString(36).slice(2, 6), business_name: d.business_name, display_name: dn, business_type: "solo", headline: null, towns, counties: [...new Set(towns.map((t) => (HM.townBySlug(t) || {}).county).filter(Boolean))], remote_ok: (d.remote_ok || []).includes("yes"), years_experience: 0, properties_managed: 0, hosting_style: hs, property_tiers: tiers, services: [...T.services], specialties: [].concat(d.specialties || []), capacity_open: 1, capacity_when: "now", accepting_clients: true, fee_model: d.fee_model, fee_low: low, fee_high: high, portfolio: [{ title: "Listing 1", url, platform: platformOf(url) }], hue: Math.floor(Math.random() * 360) };
+        try { if (!sb) throw new Error("Accounts are offline in this preview."); const o = readForm(form); Object.assign(d, o);
+          if (!(o.towns || []).length && !(o.remote_ok || []).length) throw new Error("Pick at least one town or remote.");
+          let ph = null; if (o.phone) { ph = usPhone(o.phone); if (!ph) throw new Error("Enter a US mobile number, like (570) 555-0100, or leave it empty."); d.phone = ph; }
+          await ensureAccount(d, "cohost"); if (!S.user) throw new Error("Could not sign you in. Try again.");
+          const towns = [].concat(d.towns || []); const dn = d.display_name || shortName(d.full_name || S.profile?.full_name || "") || "Co-host";
+          const row = { user_id: S.user.id, slug: d.business_name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Math.random().toString(36).slice(2, 6), business_name: d.business_name, display_name: dn, business_type: "solo", headline: null, towns, counties: [...new Set(towns.map((t) => (HM.townBySlug(t) || {}).county).filter(Boolean))], remote_ok: (d.remote_ok || []).includes("yes"), years_experience: 0, properties_managed: 0, hosting_style: [], property_tiers: [], services: [...T.services], specialties: [], capacity_open: 1, capacity_when: "now", accepting_clients: true, fee_model: "percentage", fee_low: null, fee_high: null, portfolio: [], hue: Math.floor(Math.random() * 360) };
           track("cohost_profile_submitted", { towns: towns.length, short: true }); track("join_submit");
           const { error } = await sb.from("cohost_profiles").insert(row).select().single(); if (error) throw error;
-          { const ph = usPhone(d.phone); await sb.from("profiles").update({ role: S.profile?.role === "owner" ? "both" : "cohost", ...(ph ? { phone: ph } : {}) }).eq("id", S.user.id); }
+          { await sb.from("profiles").update({ role: S.profile?.role === "owner" ? "both" : "cohost", ...(ph ? { phone: ph } : {}) }).eq("id", S.user.id); }
           WZ.cohost = { done: true }; saveWz("cohost"); await loadMe(); await loadData(); render();
         } catch (err) { toast(err.message || String(err), "err"); b.disabled = false; } }; }
     if (!short && i === 1) { form.append(el("div", { class: "two" }, field("Business name", el("input", { name: "business_name", required: true, value: d.business_name || "" })), field("Your name as shown", el("input", { name: "display_name", required: true, value: d.display_name || shortName(d.full_name || S.profile?.full_name || ""), placeholder: "First name and last initial" }))),
@@ -2131,7 +2129,8 @@
           WZ.cohost = {}; saveWz("cohost"); await loadMe(); await loadData(); go("/me"); toast(editing ? "Profile saved" : "Submitted for review. Cathleen approves new co-hosts within one business day. Your dashboard shows when you are live.");
         } catch (err) { toast(err.message || String(err), "err"); b.disabled = false; } };
     }
-    wrap.append(form); return wrap;
+    wrap.append(form); if (short) wrap.append(el("p", { class: "fine", style: "text-align:left;margin-top:14px" }, "Own a home and want a co-host? ", el("a", { href: "/find-cohosts", style: "text-decoration:underline" }, "Browse co-hosts"), ". Already joined? ", el("a", { href: "#", style: "text-decoration:underline", onclick: (e) => { e.preventDefault(); openModal(signinView("/me")); } }, "Sign in"), "."));
+    return wrap;
   }
 
   // ---------- Dashboard ----------
@@ -2147,6 +2146,8 @@
     const narrowed = (a, all) => (a || []).length > 0 && (a || []).length < all;
     const pf = (c.portfolio || []).filter((p) => p.rating);
     return [
+      { label: "Say how you host and what you charge", why: "Owners filter on style and fee; without them you are matched on towns only.", done: (c.hosting_style || []).length > 0 && c.fee_low != null, ...edit(3) },
+      { label: "Link one rental you manage", why: "Cathleen opens it to approve you.", done: (c.portfolio || []).some((p) => p.url), ...edit(4) },
       { label: "Add a photo or logo", why: "Owners trust profiles with a face or logo.", done: !!c.photo_url, ...edit(4) },
       { label: "Write a headline", why: "It is the first line owners read.", done: !!c.headline, ...edit(1) },
       { label: "Choose your services and tiers", why: "Matches you to the right leads instead of every lead.", done: narrowed(c.services, T.services.length) || narrowed(c.property_tiers, Object.keys(T.propertyTiers).length) || (c.specialties || []).length > 0, ...edit(3) },
@@ -2241,8 +2242,33 @@
         rows.length ? el("div", { class: "posts" }, rows.map((m) => el("div", { class: "post" }, el("div", { class: "top" }, el("h3", {}, m.market === "poconos" ? "Poconos (live)" : (m.town || m.market)), el("span", { class: "st live" }, `${m.grades} checks · ${m.waitlist} waitlist`))))) : el("p", { class: "hint" }, "No checks yet.")); });
     return host;
   }
+  // Z7: one screen for Cathleen's day at the top of /admin. Each row has its one button: credits decide inline, the rest jump to the item below.
+  function adminDaySection(pending, claims) {
+    const host = el("div", { class: "dash-sec day", id: "admin-day" });
+    const go = (id) => () => { const t = document.getElementById(id); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); };
+    const grp = (title, n, rows, empty) => el("div", { class: "day-grp" }, el("div", { class: "day-hd" }, el("b", {}, title), el("span", { class: "chip" + (n ? " warn" : "") }, String(n))), n ? rows : el("p", { class: "fine", style: "text-align:left;margin:4px 0 0" }, empty));
+    const row = (text, btn) => el("div", { class: "day-row" }, el("span", {}, text), btn);
+    const draw = (all, revs) => {
+      const rows = (all || []).filter((r) => cfg.staging || !r.is_test), day = 864e5;
+      const noTaker = rows.filter((r) => (r.state === "new" || r.state === "offered") && Date.now() - new Date(r.created_at) > day);
+      const qs = rows.flatMap((r) => (r.offers || []).filter((o) => o.question && !o.answer && (o.status === "offered" || o.status === "accepted")).map((o) => [r, o]));
+      const cr = rows.flatMap((r) => (r.credits || []).filter((c) => c.status === "requested").map((c) => [r, c]));
+      const town = (r) => `${r.town_slug ? HM.townName(r.town_slug) : "Town not given"}${r.bedrooms != null ? `, ${r.bedrooms} BR` : ""}`;
+      const decide = async (id, ok) => { const { error } = await sb.rpc("admin_decide_credit", { p_credit_id: id, p_approve: ok }); if (error) return toast(error.message, "err"); toast(ok ? "Credited" : "Declined"); load(); };
+      host.replaceChildren(el("div", { class: "results-hd" }, el("h2", {}, "Your day")),
+        grp("Co-host approvals waiting", (pending || []).length, (pending || []).map((c) => row(`${c.business_name}, waiting ${ago(c.created_at).replace(" ago", "")}`, el("button", { class: "btn primary", onclick: go("admin-approvals") }, "Review"))), "Nobody waiting."),
+        grp("Leads with no taker after 24 h", noTaker.length, noTaker.map((r) => row(`${town(r)}, ${ago(r.created_at)}, ${r.state}`, el("button", { class: "btn primary", onclick: go("admin-leads") }, "Open lead"))), "Every lead under a day old or taken."),
+        grp("Questions unanswered", qs.length, qs.map(([r, o]) => row(`${o.business_name} asked about ${town(r)}: ${o.question}`, el("button", { class: "btn primary", onclick: go("admin-leads") }, "Answer"))), "No owner questions waiting."),
+        grp("Credit requests", cr.length, cr.map(([r, c]) => row(`${town(r)}: ${String(c.reason || "").replace(/_/g, " ")}${c.note ? ", " + c.note : ""}`, el("span", { class: "day-btns" }, el("button", { class: "btn", onclick: () => decide(c.id, false) }, "Decline"), el("button", { class: "btn primary", onclick: () => decide(c.id, true) }, "Credit")))), "No credit requests."),
+        grp("Reviews and claims", (revs || []).length + (claims || []).length, [...(revs || []).map((r) => row(`${r.business_name}: ${r.rating} stars, outside review`, el("button", { class: "btn primary", onclick: go("admin-reviews") }, "Open"))), ...(claims || []).map((cl) => row(`Claim: ${cl.listings?.title || "Listing"}`, el("button", { class: "btn primary", onclick: go("admin-claims") }, "Open")))], "Nothing to approve."));
+    };
+    let revsCache = [];
+    const load = () => Promise.all([sb.rpc("admin_leads"), sb.rpc("admin_pending_reviews")]).then(([{ data, error }, { data: rv }]) => { if (error) return host.replaceChildren(el("div", { class: "note" }, "Could not load your day: " + error.message)); revsCache = rv || []; draw(data || [], revsCache); });
+    load();
+    return host;
+  }
   function adminLeadsSection() {
-    const host = el("div", { class: "dash-sec" });
+    const host = el("div", { class: "dash-sec", id: "admin-leads" });
     const draw = (all) => {
       const rows = all.filter((r) => cfg.staging || !r.is_test);
       const cnt = (st) => rows.filter((r) => r.state === st).length;
@@ -2696,6 +2722,7 @@
       sb.from("waitlist").select("*").order("created_at", { ascending: false }).limit(50),
       sb.from("events").select("name, created_at").order("created_at", { ascending: false }).limit(200)]);
     if (stats) main.append(el("div", { class: "stats-grid" }, Object.entries(stats).map(([k, v]) => el("div", { class: "stat" }, el("b", {}, v), el("span", {}, k.replace(/_/g, " "))))));
+    main.append(adminDaySection(pending, claims));
     main.append(needsPitchesSection());
     main.append(adminLeadsSection());
     main.append(adminMarketsSection());
@@ -2704,7 +2731,7 @@
     main.append(contactsSection());
     const act = async (fn, msg) => { const { error } = await fn(); if (error) return toast(error.message, "err"); toast(msg); await loadData(); rerender(); };
     const checklist = el("details", { class: "more", style: "margin-bottom:14px" }, el("summary", {}, "Checklist: the two-minute version"), el("ol", { style: "margin:10px 0 0;padding-left:20px;font-size:14px;color:#444" }, APPROVAL_STEPS.map((t) => el("li", { style: "margin-bottom:6px" }, t))), el("p", { class: "fine", style: "text-align:left;margin-top:8px" }, "Full version, disqualifiers and the six paste-ready messages: docs/trust/approval-checklist.md."));
-    main.append(el("div", { class: "dash-sec" }, el("div", { class: "results-hd" }, el("h2", {}, `Co-hosts awaiting review (${(pending || []).length})`)), checklist,
+    main.append(el("div", { class: "dash-sec", id: "admin-approvals" }, el("div", { class: "results-hd" }, el("h2", {}, `Co-hosts awaiting review (${(pending || []).length})`)), checklist,
       (pending || []).length ? el("div", { class: "posts" }, pending.map((c) => el("div", { class: "post" }, el("div", { class: "top" }, el("h3", {}, el("a", { href: `/cohost/${c.slug}` }, c.business_name)), el("span", { class: "m" }, ago(c.created_at))), el("div", { class: "m" }, `${c.display_name} · ${T.businessType[c.business_type]} · ${expLine(c)} · ${(c.towns || []).map(HM.townName).join(", ")}`), el("p", {}, headlineOf(c)), !c.bio ? el("div", { class: "note", style: "font-size:13px" }, el("b", {}, "Short profile. "), "This co-host used the three-form start, so bio, how I work, years and ratings are blank by design. Open the one listing link below, check it, then approve. They add the rest from their dashboard.") : null,
         (c.portfolio || []).length ? el("div", { class: "m" }, "Portfolio: ", c.portfolio.map((p, i) => [i ? ", " : "", p.url ? el("a", { href: p.url, target: "_blank", rel: "noopener", style: "text-decoration:underline" }, p.title) : p.title, p.rating ? ` (${(+p.rating).toFixed(2)} · ${p.review_count || "?"} reviews, reported)` : "", p.checked ? (p.checked.rating != null ? el("span", { style: `font-weight:600;color:${p.rating && Math.abs(+p.rating - +p.checked.rating) > 0.1 ? "#b45309" : "#0b5f59"}` }, ` → page shows ${(+p.checked.rating).toFixed(2)} · ${p.checked.review_count ?? "?"} reviews, checked ${ago(p.checked.at)}`) : el("span", { style: "color:#6a6a6a" }, ` → not readable (${p.checked.note || "no rating"}), keep "reported"`)) : null]), el("button", { class: "btn", style: "margin-left:8px;padding:2px 8px;font-size:12px", onclick: async (e) => { e.target.disabled = true; e.target.textContent = "Checking…"; const { data, error } = await sb.functions.invoke("check-portfolio", { body: { profile_id: c.id } }); if (error) { toast(error.message, "err"); e.target.disabled = false; e.target.textContent = "Check listings"; return; } const got = (data?.results || []).filter((r) => r.rating != null).length; toast(got ? `Read ${got} of ${(data.results || []).length} listing pages` : "The listing pages could not be read; keep the reported numbers"); await loadData(); rerender(); } }, "Check listings")) : el("div", { class: "m", style: "color:#b45309" }, "No portfolio links"),
         el("div", { class: "m" }, `Capacity: ${c.capacity_open ?? "?"} more${c.capacity_when ? " from " + c.capacity_when : ""} · ${c.insured ? "insured" : "not insured"} · ${c.registered_business ? "registered business" : "not registered"} · onboarding ${c.onboarding_fee != null ? money(c.onboarding_fee) : "?"} · ${c.min_term_months ? c.min_term_months + "-mo min" : "no minimum"}`,
@@ -2718,11 +2745,11 @@
         el("div", { class: "ft" }, el("button", { class: "btn", onclick: () => act(() => sb.rpc("admin_set_cohost_status", { p_id: c.id, p_status: "suspended" }), "Rejected") }, "Reject"), el("div", { style: "display:flex;gap:6px" }, el("button", { class: "btn", onclick: () => act(() => sb.rpc("admin_set_cohost_status", { p_id: c.id, p_status: "live", p_verified: false, p_checks: c._chk }), "Live. Owners see: Approved by Cathleen Cataldo · profile reviewed, listing not yet checked") }, "Approve"), el("button", { class: "btn primary", onclick: () => { if (!c._chk.listing) return toast("Verify means you checked a live listing. Tick \"Live listing reviewed\" first.", "err"); act(() => sb.rpc("admin_set_cohost_status", { p_id: c.id, p_status: "live", p_verified: true, p_checks: c._chk }), "Live, checked. Owners see what you ticked."); } }, "Approve + verify")))))) : el("div", { class: "tile" }, el("p", {}, "Nothing waiting."))));
     { const { data: ar } = await sb.from("profiles").select("id").eq("is_admin", true); ADMIN_IDS = new Set((ar || []).map((x) => x.id)); }
     const { data: pendRev } = await sb.rpc("admin_pending_reviews");
-    main.append(el("div", { class: "dash-sec" }, el("div", { class: "results-hd" }, el("h2", {}, `Reviews awaiting approval (${(pendRev || []).length})`)),
+    main.append(el("div", { class: "dash-sec", id: "admin-reviews" }, el("div", { class: "results-hd" }, el("h2", {}, `Reviews awaiting approval (${(pendRev || []).length})`)),
       (pendRev || []).length ? el("div", { class: "posts" }, pendRev.map((r) => el("div", { class: "post" }, el("div", { class: "top" }, el("h3", {}, el("a", { href: `/cohost/${r.slug}` }, r.business_name)), el("span", { class: "chip" }, "★".repeat(r.rating))),
         el("p", { style: "margin:0 0 6px" }, r.body), el("div", { class: "m" }, `${r.owner_name} · property town: ${HM.townName(r.property_town)}${r.months_together ? ` · ${r.months_together} months together` : ""} · outside Pairhost`),
         el("div", { class: "ft" }, el("button", { class: "btn", onclick: () => act(() => sb.rpc("admin_decide_review", { p_review_id: r.id, p_approve: false }), "Review rejected") }, "Reject"), el("button", { class: "btn primary", onclick: () => act(() => sb.rpc("admin_decide_review", { p_review_id: r.id, p_approve: true }), "Review approved") }, "Approve"))))) : el("p", { class: "empty", style: "padding:16px 0" }, "No outside reviews waiting.")));
-    main.append(el("div", { class: "dash-sec" }, el("div", { class: "results-hd" }, el("h2", {}, `Ownership claims (${(claims || []).length})`)),
+    main.append(el("div", { class: "dash-sec", id: "admin-claims" }, el("div", { class: "results-hd" }, el("h2", {}, `Ownership claims (${(claims || []).length})`)),
       (claims || []).length ? el("div", { class: "posts" }, claims.map((cl) => el("div", { class: "post" }, el("div", { class: "top" }, el("h3", {}, cl.listings?.title || "Listing"), el("span", { class: "m" }, ago(cl.created_at))), el("div", { class: "m" }, "Code ", el("span", { class: "code inline" }, cl.code), cl.listings?.url ? [" · ", el("a", { href: cl.listings.url, target: "_blank", rel: "noopener", style: "text-decoration:underline" }, "open listing")] : " · no URL"), el("div", { class: "ft" }, el("button", { class: "btn", onclick: () => act(() => sb.rpc("admin_verify_claim", { p_claim_id: cl.id, p_ok: false }), "Rejected") }, "Reject"), el("button", { class: "btn primary", onclick: () => act(() => sb.rpc("admin_verify_claim", { p_claim_id: cl.id, p_ok: true }), "Verified") }, "Verify manually"))))) : el("div", { class: "tile" }, el("p", {}, "No pending claims."))));
     // Recently sold, entered by hand (migration 0016, docs/10_recently_sold.md): record a sale seen in a public record. No names, no address.
     const { data: salesRows } = await sb.from("property_sales").select("id, listing_id, sold_at, price, source, match_status, claim_action, created_at").order("created_at", { ascending: false }).limit(20);
@@ -2920,7 +2947,8 @@
     else if (route === "buyers") app.append(viewBuyers());
     else if (route === "categories") app.append(viewCategories());
     else if (route === "signin") { app.append(viewHome()); openModal(signinView("/me")); }
-    else app.append(viewHome(scroll, route === "cohosts"));
+    else if (route === "cohosts" && !S.user) { app.append(viewJoinCohost(true)); }
+    else app.append(viewHome(scroll, route === "cohosts" || route === "find-cohosts"));
     if (restoreY != null) { window.scrollTo(0, restoreY); if (!S.loaded) pendingY = restoreY; }
     else if (!scroll && !keep) window.scrollTo(0, 0);
     if (S.offline && !$("#offline-note")) document.body.append(el("div", { id: "offline-note", class: "toast warn", style: "animation:none" }, "Preview mode: showing example data, accounts offline."));
