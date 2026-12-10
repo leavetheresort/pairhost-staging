@@ -1095,11 +1095,33 @@
     return el("form", { class: "card", style: "padding:12px;margin:8px 0", onsubmit: async (e) => { e.preventDefault(); if (ta.value.trim().length < 2) return toast("Write an answer first", "err"); btn.disabled = true; try { await submit(ta.value.trim()); toast("Answer sent"); } catch (err) { btn.disabled = false; toast(err.message || "Could not send", "err"); } } },
       el("p", { style: "margin:0 0 8px" }, el("b", {}, "Question: "), question), ta, el("div", { style: "margin-top:8px" }, btn));
   }
+  // Z5: one question, 14 days after a co-host accepts: did you hire them, 1 to 5, a sentence. The private status link proves the request is theirs.
+  function reviewAfterMatch(token, d, host) {
+    let hired = null, stars = 0;
+    const ta = el("textarea", { name: "body", maxlength: 600, minlength: 10, placeholder: "One sentence on what it was like.", "aria-label": "Your sentence" });
+    const more = el("div", { hidden: true });
+    const btn = el("button", { class: "btn primary", type: "submit" }, "Send");
+    const hb = [["Yes, I hired them", true], ["No, I did not", false]].map(([t, v]) => el("button", { type: "button", class: "btn", "aria-pressed": "false", onclick: (e) => { hired = v; hb.forEach((x) => x.setAttribute("aria-pressed", String(x === e.currentTarget))); more.hidden = !v; } }, t));
+    const sb5 = [1, 2, 3, 4, 5].map((n) => el("button", { type: "button", class: "btn", "aria-label": `${n} star${n > 1 ? "s" : ""}`, "aria-pressed": "false", onclick: () => { stars = n; sb5.forEach((x, i) => { x.setAttribute("aria-pressed", String(i < n)); x.textContent = i < n ? "★" : "☆"; }); } }, "☆"));
+    more.append(el("div", { style: "display:flex;gap:6px;margin:8px 0" }, ...sb5), ta);
+    const f = el("form", { class: "card", style: "padding:14px;margin:12px 0", onsubmit: async (e) => {
+      e.preventDefault(); if (hired === null) return toast("Choose yes or no first", "err");
+      if (hired && !stars) return toast("Choose 1 to 5 stars", "err");
+      if (hired && ta.value.trim().length < 10) return toast("Write a sentence first", "err");
+      btn.disabled = true;
+      const { error } = await sb.rpc("lead_submit_review", { p_token: token, p_offer_id: d.offer_id, p_hired: hired, p_rating: hired ? stars : null, p_body: hired ? ta.value : null });
+      if (error) { btn.disabled = false; return toast(error.message, "err"); }
+      track("review", { cohost: d.slug, hired, from: "status" }); f.replaceChildren(el("p", { style: "margin:0" }, hired ? `Thanks. Your review of ${d.business_name} is live on their profile.` : "Thanks. We noted that you did not hire them."));
+    } },
+      el("h3", { style: "margin:0 0 4px" }, `Did you hire ${d.business_name}?`), el("p", { class: "fine", style: "text-align:left;margin:0 0 8px" }, "It has been two weeks since they accepted. One question, and only you can answer it."),
+      el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" }, ...hb), more, el("div", { style: "margin-top:10px" }, btn));
+    return f;
+  }
   async function viewRequest(token) {
     setMeta("Your request · Pairhost", "Follow your co-host quote request.", "/request"); const m = document.head.querySelector('meta[name="robots"]') || document.head.appendChild(Object.assign(document.createElement("meta"), { name: "robots" })); m.content = "noindex";
     const wrap = el("div", { class: "wrap board", style: "max-width:720px" }, el("div", { class: "board-hd" }, el("div", {}, el("p", { class: "eyebrow" }, "Your request"), el("h1", {}, "Where your quote request stands"))));
     const body = el("div", { class: "card", style: "padding:18px" }); wrap.append(body);
-    const { data: s } = sb ? await sb.rpc("lead_status", { p_token: token || "" }) : { data: null };
+    const [{ data: s }, { data: due }] = sb ? await Promise.all([sb.rpc("lead_status", { p_token: token || "" }), sb.rpc("lead_review_due", { p_token: token || "" })]) : [{ data: null }, { data: [] }];
     if (!s) { body.replaceChildren(emptyCard("We could not find that request", "Check the link you saved, or start a new request.", ["Get co-host quotes", "/join/owner"], ["Check my listing instead", "/check"])); body.style.cssText = "padding:0;border:0;background:none"; return wrap; }
     const days = Math.max(0, Math.floor((Date.now() - new Date(s.created_at)) / 864e5)); const where = s.town_slug ? HM.townName(s.town_slug) : "your town"; const acc = s.accepted || []; const oq = s.open_questions || [];
     const row = (k, v) => el("div", { style: "display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid #e5e7eb" }, el("span", {}, k), el("b", {}, String(v)));
@@ -1107,6 +1129,7 @@
       el("p", { class: "fine", style: "margin:0 0 8px;text-align:left" }, `Sent ${days ? days + " day" + (days > 1 ? "s" : "") + " ago" : "today"}. Most co-hosts reply within a day.`),
       row("Offered to", s.offered), row("Passed or timed out", s.passed), row("Questions asked", s.questions), row("Answered", s.answered), row("Accepted", acc.length),
       acc.length ? el("p", { class: "note", style: "margin-top:12px" }, "Accepted by: ", acc.join(", "), ". They will contact you using the details you left.") : null,
+      ...(due || []).map((d) => reviewAfterMatch(token, d, body)),
       oq.length ? el("div", { style: "margin-top:14px" }, el("h3", { style: "margin:0 0 4px" }, oq.length > 1 ? "Co-hosts have asked you questions" : "A co-host has asked you a question"), el("p", { class: "fine", style: "text-align:left;margin:0 0 8px" }, "Answer here. Phone numbers and emails are held back from the co-host until you both agree to talk."), ...oq.map((q) => answerBox(q.question, async (txt) => { const { error } = await sb.rpc("lead_status_answer", { p_token: token, p_offer_id: q.id, p_text: txt }); if (error) throw error; viewRequest(token).then((w) => wrap.replaceWith(w)); })))
         : (acc.length ? null : el("p", { class: "fine", style: "text-align:left;margin-top:12px" }, "Nothing to do. We pass the request to the next co-host if one does not reply in 24 hours.")),
       el("p", { style: "margin-top:12px" }, S.user ? el("a", { class: "btn", href: "/inbox" }, "Open your inbox") : el("a", { class: "btn", href: "/join/owner?mode=private" }, "Make an account to follow this in an inbox"))].filter(Boolean));
