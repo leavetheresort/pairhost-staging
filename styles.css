@@ -1474,3 +1474,10 @@ summary { min-height: 44px; }
   .nav, .filters .wrap { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); padding-right: 24px; }
   .nav a, .filters .wrap > * { flex-shrink: 0; white-space: nowrap; }
 }
+
+.badge.founding { background: var(--blush); color: var(--brand); border: 0; }
+.founding-box .field { margin: 0 0 8px; }
+.founding-msg { font-size: 14px; line-height: 1.45; }
+.founding-msg b { display: block; }
+.workmode { margin-bottom: 8px; }
+.wm[hidden] { display: none; }
