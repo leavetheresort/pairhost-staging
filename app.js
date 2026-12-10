@@ -2189,9 +2189,9 @@
   }
   // Z3 co-host dashboard: leads offered, accepted, expired, credits, response time.
   function cohostStatsSection() {
-    const host = el("div", { class: "dash-sec", "data-cohost-stats": "" });
+    const host = el("div", { class: "dash-sec", "data-cohost-stats": "1" });
     sb.rpc("my_lead_stats").then(({ data: d, error }) => {
-      if (error || !d) return;
+      if (error || !d) { host.dataset.err = error ? error.message : "empty"; return; }
       const stat = (k, v) => el("div", { class: "rq-stat" }, el("b", {}, String(v)), el("span", {}, k));
       const rt = d.median_response_minutes == null ? "none yet" : d.median_response_minutes < 60 ? `${d.median_response_minutes} min` : `${Math.round(d.median_response_minutes / 6) / 10} h`;
       host.replaceChildren(el("div", { class: "results-hd" }, el("h2", {}, "Your lead numbers")),
