@@ -477,7 +477,7 @@
       c.email ? el("p", { style: "margin:4px 0" }, "Email: ", el("a", { href: `mailto:${c.email}` }, c.email)) : null,
       c.phone ? el("p", { style: "margin:4px 0" }, "Phone: ", el("a", { href: `tel:${c.phone}` }, c.phone)) : null,
       c.website ? el("p", { style: "margin:4px 0" }, "Website: ", el("a", { href: /^https?:/.test(c.website) ? c.website : "https://" + c.website, target: "_blank", rel: "noopener" }, c.website)) : null);
-    wrap.append(el("h1", {}, h), el("p", { class: "lead" }, p),
+    wrap.append(el("div", {}, el("h1", {}, h), el("p", { class: "lead" }, p),
       ...acc.map(who),
       ...(due || []).map((d) => reviewAfterMatch(token, d, wrap)),
       oq.length ? el("div", { style: "margin-top:14px" }, el("h2", {}, oq.length > 1 ? "Co-hosts asked you questions" : "A co-host asked you a question"), el("p", { class: "fine", style: "text-align:left;margin:0 0 8px" }, "Answer here. Any email, phone number or link in your answer is removed until a co-host accepts."),
@@ -485,7 +485,7 @@
       el("div", { class: "card", style: "padding:14px 18px;margin-top:16px" }, el("h2", { style: "font-size:17px;margin:0 0 6px" }, "Your request"),
         line("Where", s.country && s.country !== "United States" ? `${where}, ${s.country}` : where), line("Help", s.job), line("On site or remote", mode), line("Bedrooms", s.bedrooms == null ? "" : s.bedrooms === 0 ? "Studio" : String(s.bedrooms)), line("Sent", sent)),
       el("p", { class: "fine", style: "text-align:left;margin-top:12px" }, "Keep this page's link. Anyone with it can see where the request stands, never your contact details."),
-      S.user ? el("p", {}, el("a", { class: "btn", href: "/me" }, "Your dashboard")) : null);
+      S.user ? el("p", {}, el("a", { class: "btn", href: "/me" }, "Your dashboard")) : null));
     return wrap;
   }
 
@@ -1661,7 +1661,7 @@
           const cb = (key, label) => el("label", { style: "display:flex;gap:6px;align-items:center;font-size:13px" }, el("input", { type: "checkbox", onchange: (e) => { k[key] = e.target.checked; } }), label);
           const refs = el("select", { onchange: (e) => { k.references_called = +e.target.value; } }, [0, 1, 2].map((n) => el("option", { value: n }, n)));
           return el("div", { class: "note", style: "margin:8px 0;display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:13px" }, el("b", {}, "What you checked (shown to owners):"), cb("listing", "Live listing reviewed"), el("label", { style: "display:flex;gap:6px;align-items:center" }, "References called", refs), cb("insurance", "Insurance document seen"), cb("video", "Intro video watched")); })(),
-        el("div", { class: "ft" }, el("button", { class: "btn", onclick: () => act(() => sb.rpc("admin_set_cohost_status", { p_id: c.id, p_status: "suspended" }), "Rejected") }, "Reject"), el("div", { style: "display:flex;gap:6px" }, el("button", { class: "btn", onclick: () => act(() => sb.rpc("admin_set_cohost_status", { p_id: c.id, p_status: "live", p_verified: false, p_checks: c._chk }), "Live. Owners see: Approved by Cathleen Cataldo · profile reviewed, listing not yet checked") }, "Approve"), el("button", { class: "btn primary", onclick: () => { if (!c._chk.listing) return toast("Verify means you checked a live listing. Tick \"Live listing reviewed\" first.", "err"); act(() => sb.rpc("admin_set_cohost_status", { p_id: c.id, p_status: "live", p_verified: true, p_checks: c._chk }), "Live, checked. Owners see what you ticked."); } }, "Approve + verify")))))) : el("div", { class: "tile" }, el("p", {}, "Nothing waiting."))));
+        el("div", { class: "ft" }, el("button", { class: "btn", onclick: () => act(() => sb.rpc("admin_set_cohost_status", { p_id: c.id, p_status: "suspended" }), "Rejected") }, "Reject"), el("div", { style: "display:flex;gap:6px" }, el("button", { class: "btn", onclick: () => act(() => sb.rpc("admin_set_cohost_status", { p_id: c.id, p_status: "live", p_verified: false, p_checks: c._chk }), "Live. Requests that fit are offered to this co-host.") }, "Approve"), el("button", { class: "btn primary", onclick: () => { if (!c._chk.listing) return toast("Verify means you checked a live listing. Tick \"Live listing reviewed\" first.", "err"); act(() => sb.rpc("admin_set_cohost_status", { p_id: c.id, p_status: "live", p_verified: true, p_checks: c._chk }), "Live, checked. Requests that fit are offered to this co-host."); } }, "Approve + verify")))))) : el("div", { class: "tile" }, el("p", {}, "Nothing waiting."))));
     { const { data: ar } = await sb.from("profiles").select("id").eq("is_admin", true); ADMIN_IDS = new Set((ar || []).map((x) => x.id)); }
     const { data: pendRev } = await sb.rpc("admin_pending_reviews");
     main.append(el("div", { class: "dash-sec", id: "admin-reviews" }, el("div", { class: "results-hd" }, el("h2", {}, `Reviews awaiting approval (${(pendRev || []).length})`)),
