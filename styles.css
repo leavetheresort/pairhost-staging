@@ -974,13 +974,13 @@ details.county[open] > summary { border-bottom: 1px solid var(--line); margin-bo
 footer .wrap.ft { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 28px 32px; align-items: start; justify-content: initial; line-height: 1.5; }
 footer .ft-brand p { margin: 8px 0 0; color: var(--ink-2); font-size: 14px; max-width: 26ch; }
 footer .ft-brand .ft-fine { font-size: 12px; color: var(--ink-3); }
-footer .ft-col h4 { margin: 0 0 8px; font-size: 12px; letter-spacing: .6px; text-transform: uppercase; color: var(--ink-3); font-weight: 600; }
+footer .ft-col h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: .6px; text-transform: uppercase; color: var(--ink-3); font-weight: 600; }
 footer .ft-col a { display: block; padding: 5px 0; font-size: 14px; }
 .nav a[href="/check"] { color: var(--brand); font-weight: 600; }
 @media (max-width: 640px) {
   footer .wrap.ft { grid-template-columns: 1fr 1fr; gap: 24px 16px; }
   footer .ft-brand { grid-column: 1 / -1; }
-  footer .ft-col a { display: block; padding: 8px 0; min-height: 40px; box-sizing: border-box; }
+  footer .ft-col a { display: block; padding: 8px 0; min-height: 44px; box-sizing: border-box; }
   footer { padding: 32px 0 40px; }
 }
 
@@ -1272,9 +1272,9 @@ button.town-quiet:hover{color:var(--ink,#1A1016)}
 /* Footer pass (Dec 10): logo aligned to the text edge, towns row for internal links. */
 footer .ft-brand .logo { padding: 0; min-height: 0; display: inline-flex; }
 footer .ft-towns { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 18px; padding-top: 22px; border-top: 1px solid var(--line); }
-footer .ft-towns h4 { margin: 0; flex: 0 0 100%; font-size: 12px; letter-spacing: .6px; text-transform: uppercase; color: var(--ink-3); font-weight: 600; }
+footer .ft-towns h2 { margin: 0; flex: 0 0 100%; font-size: 12px; letter-spacing: .6px; text-transform: uppercase; color: var(--ink-3); font-weight: 600; }
 footer .ft-towns a { display: inline-block; padding: 6px 0; font-size: 14px; }
-@media (max-width: 640px) { footer .ft-towns a { padding: 10px 0; min-height: 40px; box-sizing: border-box; } }
+@media (max-width: 640px) { footer .ft-towns a { padding: 10px 0; min-height: 44px; box-sizing: border-box; } }
 
 /* Header revamp (Dec 10): phone nav text aligns to the logo edge, scroll hint stays, tighter rows. */
 @media (max-width: 900px) {
@@ -1421,3 +1421,12 @@ table.sweep th{font-weight:600;font-size:.9em}
 .digest-stat b{display:block;font-size:26px;line-height:1.1}
 .digest-stat span{font-size:13px;color:var(--muted,#5b6470)}
 .digest-stat.warn{border-color:#d9a441;background:#fff8e8}
+/* W3 accessibility: 44px tap targets */
+.nav a { min-height: 44px; display: inline-flex; align-items: center; }
+.hdr .btn { min-height: 44px; }
+a.logo { min-height: 44px; }
+.fbtn { min-height: 44px; }
+footer .ft-col a, footer .ft-towns a { display: flex; align-items: center; min-height: 44px; box-sizing: border-box; }
+footer .ft-towns a { display: inline-flex; padding-right: 4px; }
+footer .ft-brand .logo { min-height: 44px; }
+summary { min-height: 44px; }

@@ -59,16 +59,17 @@
   <footer>
     <div class="wrap ft">
       <div class="ft-brand"><a class="logo" href="/" aria-label="Pairhost home"><span class="wm"><span class="wm-caps">Pair</span><span class="wm-script">host</span></span></a><p>Your place, looked after by someone local.</p><p class="ft-fine">&copy; 2026 Pairhost &middot; Poconos, PA</p></div>
-      <div class="ft-col"><h4>For owners</h4><a href="/check">Check my listing, free</a><a href="/join/owner">Get co-host quotes</a><a href="/switching">Switching co-hosts</a><a href="/buyers">Just bought or building?</a><a href="/calculator">Fee calculator</a><a href="/market">Look up your market</a></div>
-      <div class="ft-col"><h4>For co-hosts</h4><a href="/join/cohost">Create a profile</a><a href="/properties">Property feed</a><a href="/projects">Projects</a><a href="/pricing">Pricing</a></div>
-      <div class="ft-col"><h4>Pairhost</h4><a href="/guides">Guides</a><a href="/ask">Ask</a><a href="/help">Help</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div>
-      <nav class="ft-towns" aria-label="Poconos towns"><h4>Poconos towns</h4><a href="/town/lake-harmony">Lake Harmony</a><a href="/town/jim-thorpe">Jim Thorpe</a><a href="/town/bushkill">Bushkill</a><a href="/town/tannersville">Tannersville</a><a href="/town/mount-pocono">Mount Pocono</a><a href="/town/stroudsburg">Stroudsburg</a><a href="/town/milford">Milford</a><a href="/town/albrightsville">Albrightsville</a></nav>
+      <div class="ft-col"><h2>For owners</h2><a href="/check">Check my listing, free</a><a href="/join/owner">Get co-host quotes</a><a href="/switching">Switching co-hosts</a><a href="/buyers">Just bought or building?</a><a href="/calculator">Fee calculator</a><a href="/market">Look up your market</a></div>
+      <div class="ft-col"><h2>For co-hosts</h2><a href="/join/cohost">Create a profile</a><a href="/properties">Property feed</a><a href="/projects">Projects</a><a href="/pricing">Pricing</a></div>
+      <div class="ft-col"><h2>Pairhost</h2><a href="/guides">Guides</a><a href="/ask">Ask</a><a href="/help">Help</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div>
+      <nav class="ft-towns" aria-label="Poconos towns"><h2>Poconos towns</h2><a href="/town/lake-harmony">Lake Harmony</a><a href="/town/jim-thorpe">Jim Thorpe</a><a href="/town/bushkill">Bushkill</a><a href="/town/tannersville">Tannersville</a><a href="/town/mount-pocono">Mount Pocono</a><a href="/town/stroudsburg">Stroudsburg</a><a href="/town/milford">Milford</a><a href="/town/albrightsville">Albrightsville</a></nav>
     </div>
   </footer>
 
   <script src="/config.js"></script>
-  <script src="https://browser.sentry-cdn.com/8.45.0/bundle.min.js" crossorigin="anonymous"></script>
   <script>
+    // Sentry loads after the page is interactive: it only reports errors, so it must not block first paint.
+    function shInitSentry() {
     // Error reporting only: no session replay, no performance tracing, no PII beyond the user id. Works on https and inside the iOS shell (pairhost://app).
     if (window.Sentry && window.SH_CONFIG && window.SH_CONFIG.sentryDsn) {
       // No identity in crash data (App Privacy label): no setUser, and account ids and claim tokens (?t=) are scrubbed from URLs in breadcrumbs and events.
@@ -78,6 +79,13 @@
         beforeBreadcrumb: function (b) { if (b && b.data) { if (b.data.url) b.data.url = scrubIds(b.data.url); if (b.data.to) b.data.to = scrubIds(b.data.to); if (b.data.from) b.data.from = scrubIds(b.data.from); } if (b && b.message) b.message = scrubIds(b.message); return b; },
         beforeSend: function (ev) { delete ev.user; if (ev.request && ev.request.url) ev.request.url = scrubIds(ev.request.url); if (ev.message) ev.message = scrubIds(ev.message); if (ev.request && ev.request.headers) { for (var h in ev.request.headers) ev.request.headers[h] = scrubIds(ev.request.headers[h]); } if (ev.exception && ev.exception.values) ev.exception.values.forEach(function (x) { x.value = scrubIds(x.value); }); return ev; } });
     }
+    }
+    window.addEventListener("load", function () {
+      var t = document.createElement("script");
+      t.src = "https://browser.sentry-cdn.com/8.45.0/bundle.min.js"; t.crossOrigin = "anonymous"; t.async = true;
+      t.onload = shInitSentry;
+      document.head.appendChild(t);
+    });
   </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
   <script src="/data.js"></script>
