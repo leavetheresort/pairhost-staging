@@ -1430,3 +1430,12 @@ footer .ft-col a, footer .ft-towns a { display: flex; align-items: center; min-h
 footer .ft-towns a { display: inline-flex; padding-right: 4px; }
 footer .ft-brand .logo { min-height: 44px; }
 summary { min-height: 44px; }
+
+.grade-bench{margin:18px 0;padding:16px;border:1px solid var(--line,#e6e1d8);border-radius:14px;background:#fff}
+.grade-bench h3{margin:0 0 4px}
+.grade-bench ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.grade-bench li{display:grid;grid-template-columns:96px 1fr;gap:4px 10px;align-items:center;font-size:14px}
+.bn-lab{font-weight:600}
+.bn-bar{height:8px;border-radius:99px;background:#eee9df;overflow:hidden;display:block}
+.bn-bar i{display:block;height:100%;background:var(--accent,#1f6f5c);border-radius:99px}
+.bn-txt{grid-column:2;color:#5b5b55;font-size:13px}
