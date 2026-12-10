@@ -2947,7 +2947,7 @@
     else if (route === "buyers") app.append(viewBuyers());
     else if (route === "categories") app.append(viewCategories());
     else if (route === "signin") { app.append(viewHome()); openModal(signinView("/me")); }
-    else if (route === "cohosts" && !S.user) { app.append(viewJoinCohost(true)); }
+    else if (route === "cohosts" && (!S.user || WZ.cohost.done)) { app.append(viewJoinCohost(true)); }
     else app.append(viewHome(scroll, route === "cohosts" || route === "find-cohosts"));
     if (restoreY != null) { window.scrollTo(0, restoreY); if (!S.loaded) pendingY = restoreY; }
     else if (!scroll && !keep) window.scrollTo(0, 0);
