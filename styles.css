@@ -1439,3 +1439,17 @@ summary { min-height: 44px; }
 .bn-bar{height:8px;border-radius:99px;background:#eee9df;overflow:hidden;display:block}
 .bn-bar i{display:block;height:100%;background:var(--accent,#1f6f5c);border-radius:99px}
 .bn-txt{grid-column:2;color:#5b5b55;font-size:13px}
+
+.home-sample { padding-top: 28px; padding-bottom: 8px; } .home-sample h2 { margin: 0 0 6px; } .home-sample .grade-hero { margin-top: 8px; }
+
+/* Z2 owner dashboard */
+.rq-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+.rq-stat { border: 1px solid var(--line); border-radius: 12px; padding: 8px 6px; text-align: center; }
+.rq-stat b { display: block; font: 700 20px/1.2 var(--head); color: var(--ink); }
+.rq-stat span { font-size: 12px; color: var(--ink-2); }
+.rq-acc { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.rq-parts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.gr-card .top, .req-card .top { align-items: flex-start; gap: 10px; }
+.gr-card .top h3 { overflow-wrap: anywhere; }
+.grade-chip.big { font-size: 20px; padding: 4px 14px; flex: none; }
+@media (max-width: 420px) { .rq-stats { gap: 6px; } .rq-stat { padding: 8px 2px; } }

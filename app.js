@@ -692,6 +692,25 @@
         S.user ? null : el("a", { class: "hero-link", href: "/join/owner?mode=private" }, "Have a co-host today? Search quietly"),
         S.user ? null : el("a", { class: "hero-link", href: "/join/cohost" }, "I'm a co-host")),
       el("p", { class: "proof" }, "Every co-host is approved by Cathleen Cataldo, who co-hosts 11 homes in the Poconos herself."))));
+    if (!dir) {
+      // Y5: a real grade of a public Poconos listing (4 bedrooms, 156 reviews), name, photos and link removed, shown as proof of the free check.
+      const SAMPLE = [
+        ["Title", "F", 35, "Put the area in your title, for example Lake Harmony or Poconos. Guests search by place."],
+        ["Photos", "A", 90, "Strong count. Check the order: best room first."],
+        ["Reviews", "D", 66, "Rated 4.71 across 156 reviews. Under 4.8, so read the last five low scores and fix the repeat."],
+        ["Amenities", "F", 40, "A hot tub is the biggest price lift in the Poconos. If you have one, say so up front."]];
+      main.append(el("section", { class: "wrap home-sample", "aria-label": "Sample listing report" },
+        el("p", { class: "eyebrow" }, "What you get, free"),
+        el("h2", {}, "A real report on a Poconos listing"),
+        el("p", { class: "fine", style: "text-align:left;margin:0 0 12px" }, "A public 4-bedroom near Lake Harmony, read from its Airbnb page. Name, photos and link removed."),
+        el("div", { class: "grade-hero" }, el("div", { class: "grade-big g-F", "aria-label": "Overall grade F" }, "F"),
+          el("div", {}, el("p", { class: "eyebrow" }, "Overall"), el("h3", { style: "margin:0;font-size:20px" }, "58 out of 100"), el("p", { class: "hint", style: "margin:4px 0 0" }, "Strong photos and 156 reviews. The title and amenities are what is holding it back."))),
+        el("div", { class: "grade-cards" }, SAMPLE.map(([label, g, n, fix]) => el("div", { class: "grade-card" },
+          el("div", { class: "grade-card-hd" }, el("h3", {}, label), el("span", { class: "grade-chip g-" + g }, g, el("small", {}, ` ${n}/100`))),
+          el("p", { class: "grade-fix" }, el("b", {}, "Fix: "), fix)))),
+        el("a", { class: "btn primary big", href: "/check" }, "Get this report for my listing"),
+        el("p", { class: "fine", style: "text-align:left;margin-top:8px" }, "A rule-based check, not a guarantee of bookings.")));
+    }
     if (dir) {
       const real = S.cohosts.filter((c) => c.status === "live" && !isSeeded(c)).length;
       main.append(el("section", { class: "wrap dir-hd" },
@@ -1249,7 +1268,7 @@
       gout.replaceChildren(el("p", { class: "hint grade-wait" }, "Reading your public listing page. This takes a few seconds."));
       const res = await callGrade(body);
       gbtn.disabled = false;
-      if (res.status === "ok" && res.result) { funnel("grade_ok", { platform: res.result.platform }); try { await showGrade(res.result); } catch (e) { gout.replaceChildren(el("p", { class: "hint" }, "We could not show that report. Use your town and bedrooms below.")); } return; }
+      if (res.status === "ok" && res.result) { funnel("grade_ok", { platform: res.result.platform }); if (S.user && sb && res.result.url) sb.rpc("owner_track_grade", { p_url: res.result.url }).then(() => {}, () => {}); try { await showGrade(res.result); } catch (e) { gout.replaceChildren(el("p", { class: "hint" }, "We could not show that report. Use your town and bedrooms below.")); } return; }
       funnel("grade_fail", { reason: String(res.status || "error").slice(0, 20) });
       gout.replaceChildren(el("div", { class: "note grade-fail" }, el("p", { style: "margin:0 0 6px" }, res.error || "We could not read that listing."), el("a", { href: "#check-fallback", style: "text-decoration:underline", onclick: (e) => { e.preventDefault(); document.getElementById("check-fallback")?.scrollIntoView({ behavior: "smooth" }); } }, "Use your town and bedrooms instead")));
     };
@@ -1998,7 +2017,7 @@
         el("div", { class: "two" }, field("Business name", el("input", { name: "business_name", required: true, value: d.business_name || "" }), "Working solo? Use your own name."), field("A link to one rental you manage now", el("input", { name: "listing_url", type: "url", required: true, value: d.listing_url || "", placeholder: "Paste an Airbnb or Vrbo link" }), "Cathleen opens this one link to see it is real. She changes nothing and contacts no one. Just starting out? Paste your website or business page instead.")),
         el("h3", { class: "form-sec" }, "Where you work"),
         el("p", { class: "hint" }, "Which towns will you take on homes in? Pick all that fit. You can change this later."),
-        ...HM.COUNTIES.map((c) => { const ts = HM.TOWNS.filter((t) => t.county === c); const cnt = el("span", { class: "fine" }); const det = el("details", { class: "county", open: ts.some((t) => sel.includes(t.slug)) }, el("summary", {}, el("b", {}, c + " County"), " ", cnt), checks("towns", ts.map((t) => [t.slug, t.name]), sel)); const upd = () => { const n = det.querySelectorAll("input:checked").length; cnt.textContent = n ? `${n} picked` : ""; }; det.addEventListener("change", upd); upd(); return det; }),
+        ...HM.COUNTIES.map((c) => { const ts = HM.TOWNS.filter((t) => t.county === c); const cnt = el("span", { class: "fine" }); const det = el("details", { class: "county", open: ts.some((t) => sel.includes(t.slug)) || (c === HM.COUNTIES[0] && !sel.length) }, el("summary", {}, el("b", {}, c + " County"), " ", cnt), checks("towns", ts.map((t) => [t.slug, t.name]), sel)); const upd = () => { const n = det.querySelectorAll("input:checked").length; cnt.textContent = n ? `${n} picked` : ""; }; det.addEventListener("change", upd); upd(); return det; }),
         el("label", { class: "switch" }, el("input", { type: "checkbox", name: "remote_ok", value: "yes", checked: (d.remote_ok || []).includes("yes") }), "I can also manage Poconos homes remotely, when I'm not nearby."),
         S.user ? null : el("details", { class: "more" }, el("summary", {}, "Optional: how you heard about us"), consentFields(d, { noPhone: true })),
         el("button", { class: "btn primary lg", type: "submit" }, S.user ? "Continue" : "Create my account and continue"), el("p", { class: "fine", style: "text-align:left;margin:8px 0 0" }, "Step 2 is fees and style. Then you submit."));
@@ -2008,7 +2027,7 @@
         field("Property tiers you take on (required, pick all that fit)", checks("property_tiers", Object.entries(T.propertyTiers), d.property_tiers || [])),
         el("details", { class: "more", open: (d.specialties || []).length > 0 }, el("summary", {}, "Optional: skills and specialties"), field("Pick all that fit", checks("specialties", T.specialties, d.specialties || []), "Shown on your card and profile. Change any time from your dashboard.")),
         field("Fee model", radios("fee_model", Object.entries(T.feeModel), d.fee_model || "percentage")),
-        el("div", { class: "two" }, field("Fee from", el("input", { type: "number", name: "fee_low", min: 0, step: "any", required: true, value: d.fee_low ?? "" }), "% of revenue, or $ per month"), field("Fee to (optional)", el("input", { type: "number", name: "fee_high", min: 0, step: "any", value: d.fee_high ?? "" }))),
+        el("div", { class: "two" }, field("Fee from", el("input", { type: "number", name: "fee_low", min: 0, step: "any", required: true, inputmode: "decimal", placeholder: "e.g. 20", value: d.fee_low ?? "" }), "% of revenue, or $ per month"), field("Fee to (optional)", el("input", { type: "number", name: "fee_high", min: 0, step: "any", inputmode: "decimal", placeholder: "e.g. 25", value: d.fee_high ?? "" }))),
         el("div", { class: "note" }, "Cathleen Cataldo, Pairhost's founder and a Poconos co-host herself, opens the link you pasted and approves you within one business day. After you submit, adding a photo and a headline helps owners trust your profile."),
         el("div", { class: "row-btns" }, back(0), el("button", { class: "btn primary lg", type: "submit" }, "Submit for review")), el("p", { class: "fine", style: "text-align:left;margin:8px 0 0" }, "Free. Nothing is charged."));
       form.onsubmit = async (e) => { e.preventDefault(); const b = form.querySelector("button[type=submit]"); b.disabled = true;
@@ -2212,6 +2231,71 @@
     const load = () => sb.rpc("admin_leads").then(({ data, error }) => { if (error) return host.replaceChildren(el("div", { class: "note" }, "Could not load leads: " + error.message)); draw(data || []); });
     host.append(el("div", { class: "tile" }, el("p", {}, "Loading leads…"))); if (sb) load(); return host;
   }
+  // Z2 owner dashboard: every request in one place, and graded listings with "grade again".
+  const REQ_STATE = { new: "Finding co-hosts", offered: "Offered, waiting", accepted: "Accepted", credited: "Closed", closed: "Closed" };
+  function ownerRequestsSection() {
+    const host = el("div", { class: "dash-sec", "data-owner-requests": "" }, el("div", { class: "results-hd" }, el("h2", {}, "My requests")), el("div", { class: "tile" }, el("p", {}, "Loading…")));
+    sb.rpc("my_requests").then(({ data, error }) => {
+      const rows = data || [];
+      const body = error ? el("div", { class: "tile" }, el("p", {}, "Could not load your requests. Try again in a minute."))
+        : !rows.length ? el("div", { class: "tile" }, el("p", {}, "No quote requests yet. Ask for two local quotes and follow them here."), el("a", { class: "btn", href: "/join/owner" }, "Get co-host quotes"))
+        : el("div", { class: "posts" }, rows.map((r) => {
+          const acc = r.accepted || [], n = +r.offered || 0;
+          const status = acc.length ? "Accepted" : (REQ_STATE[r.state] || "Open");
+          const stat = (k, v) => el("div", { class: "rq-stat" }, el("b", {}, String(v)), el("span", {}, k));
+          return el("div", { class: "post req-card" },
+            el("div", { class: "top" }, el("h3", {}, `${r.town_slug ? HM.townName(r.town_slug) : "Your town"}${r.bedrooms ? ", " + r.bedrooms + " BR" : ""}`), el("span", { class: "st " + (acc.length ? "launching" : "live") }, status)),
+            el("div", { class: "m" }, `Sent ${ago(r.created_at)}${r.job ? " · " + r.job : ""}`),
+            el("div", { class: "rq-stats" }, stat("offered", n), stat("waiting", r.waiting), stat("passed", r.passed), stat("accepted", acc.length)),
+            +r.questions_waiting ? el("div", { class: "note", style: "margin-top:10px" }, el("p", { style: "margin:0 0 10px" }, el("b", {}, `${pl(+r.questions_waiting, "question", "questions")} waiting for you. `), "A co-host asked about your home; answer so they can quote."), el("a", { class: "btn primary", href: r.status_token ? `/request/${r.status_token}` : "/inbox" }, "Answer now")) : null,
+            acc.length ? el("div", { style: "margin-top:10px;display:grid;gap:6px" }, acc.map((a) => el("div", { class: "rq-acc" }, el("span", {}, el("b", {}, "Accepted by "), a.slug ? el("a", { href: `/cohost/${a.slug}`, style: "text-decoration:underline" }, a.business_name) : a.business_name), a.thread_id ? el("a", { class: "btn", href: `/inbox/${a.thread_id}` }, "Open thread") : null))) : (n && !+r.questions_waiting ? el("p", { class: "fine", style: "text-align:left;margin:10px 0 0" }, "Nothing to do. We pass it to the next co-host if one does not reply in 24 hours.") : null),
+            r.status_token ? el("div", { class: "ft" }, el("a", { href: `/request/${r.status_token}`, style: "text-decoration:underline;font-size:14px" }, "Open the request page"), el("span", {})) : null);
+        }));
+      host.replaceChildren(el("div", { class: "results-hd" }, el("h2", {}, "My requests"), rows.length ? el("span", { class: "count" }, String(rows.length)) : null), body);
+    });
+    return host;
+  }
+  const gradeDiff = (before, now) => {
+    const bp = Object.fromEntries((before.parts || []).map((p) => [p.key, p])), out = [];
+    for (const p of now.parts || []) { const o = bp[p.key]; if (!o || p.score == null || o.score == null) continue; const d = Math.round(p.score - o.score); if (d || o.grade !== p.grade) out.push({ label: p.label, d, from: o.grade, to: p.grade }); }
+    return { overall: before.overall != null && now.overall != null ? Math.round(now.overall - before.overall) : null, parts: out };
+  };
+  const diffText = (d) => d.parts.length || d.overall ? [d.overall ? `Overall ${d.overall > 0 ? "up" : "down"} ${Math.abs(d.overall)} points` : null, ...d.parts.map((p) => `${p.label} ${p.d > 0 ? "+" : ""}${p.d} (${p.from || "n/a"} to ${p.to || "n/a"})`)].filter(Boolean) : [];
+  function ownerGradesSection() {
+    const host = el("div", { class: "dash-sec", "data-owner-grades": "" }, el("div", { class: "results-hd" }, el("h2", {}, "My graded listings")), el("div", { class: "tile" }, el("p", {}, "Loading…")));
+    const shareOf = (k) => k.replace(/^airbnb:/, "").replace(/^vrbo:/, "v");
+    const chips = (parts) => (parts || []).map((p) => el("span", { class: "grade-chip" + (p.grade ? " g-" + p.grade[0] : " na") }, el("small", {}, p.label + " "), p.grade || "n/a"));
+    const card = (g) => {
+      const last = { overall: g.overall, parts: g.parts }, note = el("div", { "aria-live": "polite" });
+      const prT = g.previous ? diffText(gradeDiff(g.previous, last)) : [];
+      const parts = el("div", { class: "rq-parts" }, chips(g.parts));
+      const sinceBox = el("div", { class: "note", style: "margin-top:10px;" + (prT.length ? "" : "display:none") }, prT.length ? [el("b", {}, `Since ${shortDate(g.previous.fetched_at)}: `), prT.join(" · ")] : null);
+      const headKids = (x) => [el("div", {}, el("h3", {}, x.title || (x.platform === "vrbo" ? "Vrbo listing" : "Airbnb listing")), el("div", { class: "m" }, `${x.platform === "vrbo" ? "Vrbo" : "Airbnb"} · last read ${shortDate(x.fetched_at)}`)), el("span", { class: "grade-chip big" + (x.grade ? " g-" + x.grade[0] : " na") }, x.grade || "n/a", el("small", {}, x.overall != null ? ` ${x.overall}` : ""))];
+      const head = el("div", { class: "top" }, ...headKids(g));
+      const btn = el("button", { class: "btn", type: "button", onclick: async () => {
+        btn.disabled = true; btn.textContent = "Reading your page…"; note.replaceChildren();
+        const res = await callGrade({ l: shareOf(g.listing_key) });
+        btn.disabled = false; btn.textContent = "Grade again";
+        if (res.status !== "ok" || !res.result || !res.result.grade) return note.replaceChildren(el("p", { class: "fine", style: "text-align:left;color:var(--warn)" }, res.error || "We could not read that listing just now. Try again later."));
+        const gr = res.result.grade, nowG = { overall: gr.overall, parts: (gr.parts || []).map((p) => ({ key: p.key, label: p.label, score: p.score, grade: p.grade })) };
+        const fetched = res.result.fetched_at || g.fetched_at, newer = new Date(fetched) > new Date(g.fetched_at), t = diffText(gradeDiff(last, nowG));
+        track("regrade", { changed: !!t.length, newer });
+        if (!newer) return note.replaceChildren(el("div", { class: "note", style: "margin-top:10px" }, `Same grade, ${gr.grade || "n/a"} (${gr.overall ?? "n/a"}). Pairhost reads a public listing page at most once a week, and the last read was ${shortDate(g.fetched_at)}. Change something, then check again after a week.`));
+        note.replaceChildren(el("div", { class: "note", style: "margin-top:10px" }, el("b", {}, `Now ${gr.grade || "n/a"} (${gr.overall ?? "n/a"}), was ${g.grade || "n/a"} (${g.overall ?? "n/a"}). `), t.length ? "What changed since " + shortDate(g.fetched_at) + ": " + t.join(" · ") : "Nothing changed since " + shortDate(g.fetched_at) + "."));
+        Object.assign(g, { fetched_at: fetched, overall: gr.overall, grade: gr.grade, parts: nowG.parts }); sinceBox.style.display = "none";
+        head.replaceChildren(...headKids(g)); parts.replaceChildren(...chips(g.parts)); last.overall = g.overall; last.parts = g.parts;
+      } }, "Grade again");
+      return el("div", { class: "post gr-card" }, head, parts, sinceBox, note, el("div", { class: "ft" }, el("a", { href: `/check?l=${encodeURIComponent(shareOf(g.listing_key))}`, style: "text-decoration:underline;font-size:14px" }, "Open the full report"), btn));
+    };
+    sb.rpc("my_graded_listings").then(({ data, error }) => {
+      const rows = data || [];
+      host.replaceChildren(el("div", { class: "results-hd" }, el("h2", {}, "My graded listings"), rows.length ? el("span", { class: "count" }, String(rows.length)) : null),
+        error ? el("div", { class: "tile" }, el("p", {}, "Could not load your grades. Try again in a minute."))
+          : rows.length ? el("div", { class: "posts" }, rows.map(card))
+          : el("div", { class: "tile" }, el("p", {}, "No graded listing yet. Paste your Airbnb or Vrbo link while signed in and the grade is kept here, so you can grade again after your fixes and see what moved."), el("a", { class: "btn primary", href: "/check" }, "Grade my listing")));
+    });
+    return host;
+  }
   function viewMe() {
     if (!S.user) return el("div", { class: "wrap board" }, el("div", { class: "modal", style: "margin:40px auto;box-shadow:none;border:1px solid var(--line)" }, signinView("/me")));
     const mine = S.listings.filter((p) => p.claimed_by === S.user.id);
@@ -2267,6 +2351,7 @@
     main.append(el("div", { class: "dash-sec" }, el("a", { class: "btn", href: "/preferences" }, "Email and text preferences")));
     // Saved searches
     if (sb) sb.from("saved_searches").select("*").eq("user_id", S.user.id).then(({ data }) => { if (!data || !data.length) return; main.append(el("div", { class: "dash-sec" }, el("div", { class: "results-hd" }, el("h2", {}, "Saved searches")), el("div", { class: "posts" }, data.map((s) => el("div", { class: "post" }, el("div", { class: "top" }, el("h3", {}, s.kind === "listings" ? "Property feed" : "Co-hosts"), el("span", { class: "m" }, s.frequency)), el("div", { class: "m" }, Object.entries(s.filters || {}).filter(([k, v]) => v && v !== "all" && v !== "newest" && k !== "showOff").map(([k, v]) => `${k}: ${v}`).join(" · ") || "Everything"), el("div", { class: "ft" }, el("span", {}, s.last_sent_at ? `Last digest ${ago(s.last_sent_at)}` : EMAIL_ENABLED ? "Digest starts when email is live" : "Shown on your dashboard"), el("button", { class: "btn", onclick: async () => { await sb.from("saved_searches").delete().eq("id", s.id); rerender(); } }, "Delete"))))))); });
+    if (sb && !(c && !isSeeded(c) && c.status === "live")) main.append(ownerRequestsSection(), ownerGradesSection());
     // Owner side
     main.append(el("div", { class: "dash-sec" }, el("div", { class: "results-hd" }, el("h2", {}, "My properties"), el("a", { class: "btn primary", href: "/join/owner", onclick: () => { WZ.owner = { step: S.user ? 1 : 0 }; saveWz("owner"); } }, "Add a property")),
       mine.length ? el("div", { class: "posts" }, mine.map((p) => el("div", { class: "post" },
