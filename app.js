@@ -2037,7 +2037,7 @@
   function foundingMarket(form) { const o = readForm(form); if (o.work_mode === "remote") return "remote"; if (o.work_mode === "elsewhere") { const k = cap(o.country), r = cap(o.region); return k && r ? k + ", " + r : null; } const towns = [].concat(o.towns || []); const c = towns.length ? (HM.townBySlug(towns[0]) || {}).county : null; return c || ((o.remote_ok || []).length ? "remote" : null); }
   function foundingBlock(form, d) {
     const box = el("div", { class: "note founding-box", style: "margin-top:14px" });
-    let q = ""; try { q = new URLSearchParams(location.search).get("code") || ""; } catch (_) {}
+    let q = ""; try { q = new URLSearchParams(location.search).get("code") || ""; if (q) sessionStorage.setItem("ph_code", q); else q = sessionStorage.getItem("ph_code") || ""; } catch (_) {}
     const input = el("input", { name: "code", value: d.code || q, placeholder: "Optional", autocomplete: "off", autocapitalize: "characters", maxlength: 24, "aria-label": "Founding code" });
     const msg = el("div", { class: "founding-msg", "aria-live": "polite" });
     let board = null, t = null;
@@ -2045,8 +2045,8 @@
       const market = foundingMarket(form), code = input.value.trim(); d.code = code;
       if (!board && sb) { const r = await sb.rpc("founding_board"); board = r.data || null; }
       const row = board && (board.markets || []).find((x) => x.market === (market || "Monroe"));
-      const place = row ? `Founding places left in ${mktLabel(row.market)}: ${row.left} of ${board.cap}.` : "";
       let chk = null; if (code && sb) { const r = await sb.rpc("founding_check", { p_code: code, p_market: market }); chk = r.data; }
+      const place = row ? `Founding places left in ${mktLabel(row.market)}: ${row.left} of ${board.cap}.` : market && chk && chk.left != null ? `Founding places left in ${mktLabel(market)}: ${chk.left} of ${board ? board.cap : 10}.` : "";
       msg.replaceChildren();
       if (!code) { if (row && row.left > 0) msg.append(el("b", {}, place), el("span", {}, " Got a founding code from a post? Add it and every lead is free for 12 months.")); }
       else if (chk && chk.ok) msg.append(el("b", {}, "Founding co-host: every lead free for 12 months."), el("span", {}, ` ${place || ""} Your place is held when you press Join; Cathleen approves it with your profile.`));
