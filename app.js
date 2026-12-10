@@ -2275,6 +2275,21 @@
     return { overall: before.overall != null && now.overall != null ? Math.round(now.overall - before.overall) : null, parts: out };
   };
   const diffText = (d) => d.parts.length || d.overall ? [d.overall ? `Overall ${d.overall > 0 ? "up" : "down"} ${Math.abs(d.overall)} points` : null, ...d.parts.map((p) => `${p.label} ${p.d > 0 ? "+" : ""}${p.d} (${p.from || "n/a"} to ${p.to || "n/a"})`)].filter(Boolean) : [];
+  // Z4 re-grade tracking: score path per part across every stored grade, and the three fixes worth the most points.
+  const gradeTrend = (g) => {
+    const hist = (g.history && g.history.length ? g.history : [{ fetched_at: g.fetched_at, overall: g.overall, grade: g.grade, parts: g.parts }]);
+    const first = hist[0], lastH = hist[hist.length - 1], scored = (lastH.parts || []).filter((p) => p.score != null);
+    const fixes = g.fixes || {}, FALLBACK = { title: "Rewrite the title with the town, the bedroom count and your best feature.", photos: "Add photos until you have at least 30, starting with the living room, the beds and the view.", reviews: "Ask every guest for a review within a day of checkout.", amenities: "List every amenity guests search for here, such as a hot tub, a fireplace or pets allowed.", terms: "Check the minimum stay and cleaning fee against nearby listings." };
+    const next = scored.map((p) => ({ key: p.key, label: p.label, gain: Math.round((100 - p.score) / (scored.length || 1)) })).filter((x) => x.gain >= 1).sort((a, b) => b.gain - a.gain).slice(0, 3);
+    const rows = (lastH.parts || []).map((p) => { const o = (first.parts || []).find((x) => x.key === p.key); const d = o && o.score != null && p.score != null ? Math.round(p.score - o.score) : null;
+      return el("div", { class: "rq-acc" }, el("span", {}, el("b", {}, p.label + " "), o && hist.length > 1 ? `${o.grade || "n/a"} to ${p.grade || "n/a"}` : (p.grade || "n/a")), el("span", { class: "fine", style: "text-align:right;margin:0" }, d == null || hist.length < 2 ? "" : d === 0 ? "no change" : `${d > 0 ? "+" : ""}${d} points`)); });
+    const path = hist.length > 1 ? hist.map((h) => h.overall != null ? String(h.overall) : "n/a").join(" → ") : null;
+    return el("div", { class: "gr-trend" },
+      hist.length > 1 ? el("div", { class: "note", style: "margin-top:10px" }, el("b", {}, `${hist.length} grades since ${shortDate(first.fetched_at)}: `), path) : null,
+      hist.length > 1 ? el("div", { style: "margin-top:8px;display:grid;gap:4px" }, rows) : null,
+      next.length ? el("div", { style: "margin-top:12px" }, el("h4", { style: "margin:0 0 6px;font-size:15px" }, `Do these ${next.length === 1 ? "one thing" : next.length + " things"} next`),
+        el("ol", { style: "margin:0;padding-left:20px;display:grid;gap:6px;font-size:14px" }, next.map((x) => el("li", {}, el("b", {}, `${x.label}, about +${x.gain} points. `), fixes[x.key] || FALLBACK[x.key] || "Open the full report for the fix.")))) : null);
+  };
   function ownerGradesSection() {
     const host = el("div", { class: "dash-sec", "data-owner-grades": "" }, el("div", { class: "results-hd" }, el("h2", {}, "My graded listings")), el("div", { class: "tile" }, el("p", {}, "Loading…")));
     const shareOf = (k) => k.replace(/^airbnb:/, "").replace(/^vrbo:/, "v");
@@ -2284,6 +2299,7 @@
       const prT = g.previous ? diffText(gradeDiff(g.previous, last)) : [];
       const parts = el("div", { class: "rq-parts" }, chips(g.parts));
       const sinceBox = el("div", { class: "note", style: "margin-top:10px;" + (prT.length ? "" : "display:none") }, prT.length ? [el("b", {}, `Since ${shortDate(g.previous.fetched_at)}: `), prT.join(" · ")] : null);
+      const trendHost = el("div", {}, gradeTrend(g));
       const headKids = (x) => [el("div", {}, el("h3", {}, x.title || (x.platform === "vrbo" ? "Vrbo listing" : "Airbnb listing")), el("div", { class: "m" }, `${x.platform === "vrbo" ? "Vrbo" : "Airbnb"} · last read ${shortDate(x.fetched_at)}`)), el("span", { class: "grade-chip big" + (x.grade ? " g-" + x.grade[0] : " na") }, x.grade || "n/a", el("small", {}, x.overall != null ? ` ${x.overall}` : ""))];
       const head = el("div", { class: "top" }, ...headKids(g));
       const btn = el("button", { class: "btn", type: "button", onclick: async () => {
@@ -2297,9 +2313,11 @@
         if (!newer) return note.replaceChildren(el("div", { class: "note", style: "margin-top:10px" }, `Same grade, ${gr.grade || "n/a"} (${gr.overall ?? "n/a"}). Pairhost reads a public listing page at most once a week, and the last read was ${shortDate(g.fetched_at)}. Change something, then check again after a week.`));
         note.replaceChildren(el("div", { class: "note", style: "margin-top:10px" }, el("b", {}, `Now ${gr.grade || "n/a"} (${gr.overall ?? "n/a"}), was ${g.grade || "n/a"} (${g.overall ?? "n/a"}). `), t.length ? "What changed since " + shortDate(g.fetched_at) + ": " + t.join(" · ") : "Nothing changed since " + shortDate(g.fetched_at) + "."));
         Object.assign(g, { fetched_at: fetched, overall: gr.overall, grade: gr.grade, parts: nowG.parts }); sinceBox.style.display = "none";
+        g.history = [...(g.history || []), { fetched_at: fetched, overall: gr.overall, grade: gr.grade, parts: nowG.parts }];
+        g.fixes = Object.fromEntries((gr.parts || []).filter((p) => p.fix).map((p) => [p.key, p.fix])); trendHost.replaceChildren(gradeTrend(g));
         head.replaceChildren(...headKids(g)); parts.replaceChildren(...chips(g.parts)); last.overall = g.overall; last.parts = g.parts;
       } }, "Grade again");
-      return el("div", { class: "post gr-card" }, head, parts, sinceBox, note, el("div", { class: "ft" }, el("a", { href: `/check?l=${encodeURIComponent(shareOf(g.listing_key))}`, style: "text-decoration:underline;font-size:14px" }, "Open the full report"), btn));
+      return el("div", { class: "post gr-card" }, head, parts, sinceBox, trendHost, note, el("div", { class: "ft" }, el("a", { href: `/check?l=${encodeURIComponent(shareOf(g.listing_key))}`, style: "text-decoration:underline;font-size:14px" }, "Open the full report"), btn));
     };
     sb.rpc("my_graded_listings").then(({ data, error }) => {
       const rows = data || [];
