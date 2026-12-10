@@ -2187,6 +2187,20 @@
     };
     load(); return host;
   }
+  // Z3 co-host dashboard: leads offered, accepted, expired, credits, response time.
+  function cohostStatsSection() {
+    const host = el("div", { class: "dash-sec", "data-cohost-stats": "" });
+    sb.rpc("my_lead_stats").then(({ data: d, error }) => {
+      if (error || !d) return;
+      const stat = (k, v) => el("div", { class: "rq-stat" }, el("b", {}, String(v)), el("span", {}, k));
+      const rt = d.median_response_minutes == null ? "none yet" : d.median_response_minutes < 60 ? `${d.median_response_minutes} min` : `${Math.round(d.median_response_minutes / 6) / 10} h`;
+      host.replaceChildren(el("div", { class: "results-hd" }, el("h2", {}, "Your lead numbers")),
+        el("div", { class: "tile" }, el("div", { class: "rq-stats", style: "grid-template-columns:repeat(3,1fr)" }, stat("offered", d.offered), stat("accepted", d.accepted), stat("expired", d.expired)),
+          el("div", { class: "rq-stats", style: "grid-template-columns:repeat(3,1fr)" }, stat("open now", d.open), stat("credits", `${d.credited}${d.credit_requested ? " +" + d.credit_requested + " asked" : ""}`), stat("median reply", rt)),
+          el("p", { class: "fine", style: "text-align:left;margin:10px 0 0" }, `${pl(d.free_left, "free lead", "free leads")} left. Leads expire after 24 hours; a fast reply is the best way to win the owner.`)));
+    });
+    return host;
+  }
   function adminErrorsSection() {
     const host = el("div", { class: "dash-sec" });
     sb.from("events").select("props,created_at").eq("name", "client_error").gte("created_at", new Date(Date.now() - 7 * 864e5).toISOString()).order("created_at", { ascending: false }).limit(1000).then(({ data }) => {
@@ -2325,7 +2339,7 @@
     }
     if (c && !isSeeded(c)) { const host = el("div", { class: "dash-sec" }); const draw = (n) => host.replaceChildren(strengthTile("Complete your profile", (c.status === "live" ? "Optional, and each one helps owners choose you. Profiles under 60% are live and receive leads; they just rank after complete ones." : "Cathleen reviews every new profile within one business day. Once she approves it, your profile goes live and owners can find you and send leads. Filling these in now helps owners choose you."), cohostStrengthRows(c, n))); draw(0); main.append(host);
       if (sb) sb.from("cohost_references").select("id", { count: "exact", head: true }).eq("cohost_profile_id", c.id).then(({ count }) => { if (count) draw(count); }); }
-    if (c && c.status === "live" && !isSeeded(c) && sb) main.append(ownerLeadsSection());
+    if (c && c.status === "live" && !isSeeded(c) && sb) main.append(cohostStatsSection(), ownerLeadsSection());
     if (c && c.status === "live") main.append(el("div", { class: "dash-sec" }, el("div", { class: "results-hd" }, el("h2", {}, "Your leads"), el("a", { class: "count", href: "/leads", style: "text-decoration:underline" }, "Open the Leads desk")), el("div", { class: "tile" }, el("p", {}, `${(n => n === 1 ? "1 owner seeking a co-host matches" : n + " owners seeking a co-host match")(leadsFor(c).length)} your towns and tiers right now. The Leads desk ranks them, drafts your pitch step by step, and tells you when to follow up.`), el("a", { class: "btn primary", href: "/leads" }, "Work my leads"))));
     // Review link: co-hosts share it with past and current clients; it opens the review form on their profile.
     if (c && c.status === "live") { const rlink = `https://pairhost.co/review/${c.slug}`;
