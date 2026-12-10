@@ -2033,7 +2033,7 @@
   const cap = (x) => String(x || "").trim().toLowerCase().replace(/(^|[^a-z0-9])([a-z])/g, (m, a, b) => a + b.toUpperCase());
   function wireWorkMode(form) { const sync = () => { const m = (form.querySelector("input[name=work_mode]:checked") || {}).value || "poconos"; form.querySelectorAll(".wm").forEach((x) => { x.hidden = !x.classList.contains("wm-" + m); }); }; form.addEventListener("change", (e) => { if (e.target.name === "work_mode") sync(); }); sync(); }
   // ---------- Founding places (migration 0051): 10 per county, one remote pool, 100 overall, real counts only ----------
-  const mktLabel = (m) => m === "remote" ? "remote co-hosts" : m + " County";
+  const mktLabel = (m) => m === "remote" ? "remote co-hosts" : HM.COUNTIES.includes(m) ? m + " County" : m;
   function foundingMarket(form) { const o = readForm(form); if (o.work_mode === "remote") return "remote"; if (o.work_mode === "elsewhere") { const k = cap(o.country), r = cap(o.region); return k && r ? k + ", " + r : null; } const towns = [].concat(o.towns || []); const c = towns.length ? (HM.townBySlug(towns[0]) || {}).county : null; return c || ((o.remote_ok || []).length ? "remote" : null); }
   function foundingBlock(form, d) {
     const box = el("div", { class: "note founding-box", style: "margin-top:14px" });
