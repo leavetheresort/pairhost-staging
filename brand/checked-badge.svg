@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="48" viewBox="0 0 220 48" role="img" aria-label="Checked on Pairhost">
+  <rect x="0.5" y="0.5" width="219" height="47" rx="24" fill="#ffffff" stroke="#A23C5A"/>
+  <circle cx="24" cy="24" r="12" fill="#A23C5A"/>
+  <path d="M18.5 24.2l3.9 3.9 7.2-7.6" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="46" y="21" font-family="Montserrat, Helvetica, Arial, sans-serif" font-size="10.5" fill="#5F4A53" letter-spacing="0.6">CHECKED ON</text>
+  <text x="46" y="37" font-family="Montserrat, Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#1A1016">Pairhost</text>
+</svg>

@@ -1,0 +1,13 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["6WGF3B823A.com.discoveredintravels.cohost"],
+        "components": [
+          { "/": "/inbox", "comment": "Inbox" },
+          { "/": "/inbox/*", "comment": "A conversation: pitch and reply push links open the app" }
+        ]
+      }
+    ]
+  }
+}
