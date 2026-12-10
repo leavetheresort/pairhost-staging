@@ -1084,13 +1084,13 @@
     if (!s) { body.replaceChildren(emptyCard("We could not find that request", "Check the link you saved, or start a new request.", ["Get co-host quotes", "/join/owner"], ["Check my listing instead", "/check"])); body.style.cssText = "padding:0;border:0;background:none"; return wrap; }
     const days = Math.max(0, Math.floor((Date.now() - new Date(s.created_at)) / 864e5)); const where = s.town_slug ? HM.townName(s.town_slug) : "your town"; const acc = s.accepted || []; const oq = s.open_questions || [];
     const row = (k, v) => el("div", { style: "display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid #e5e7eb" }, el("span", {}, k), el("b", {}, String(v)));
-    body.replaceChildren(el("h2", {}, acc.length ? `${acc.length} co-host${acc.length > 1 ? "s" : ""} accepted your request` : s.offered ? `Offered to ${s.offered} co-host${s.offered > 1 ? "s" : ""} in ${where}` : `Finding co-hosts in ${where}`),
+    body.replaceChildren(...[el("h2", {}, acc.length ? `${acc.length} co-host${acc.length > 1 ? "s" : ""} accepted your request` : s.offered ? `Offered to ${s.offered} co-host${s.offered > 1 ? "s" : ""} in ${where}` : `Finding co-hosts in ${where}`),
       el("p", { class: "fine", style: "margin:0 0 8px;text-align:left" }, `Sent ${days ? days + " day" + (days > 1 ? "s" : "") + " ago" : "today"}. Most co-hosts reply within a day.`),
       row("Offered to", s.offered), row("Passed or timed out", s.passed), row("Questions asked", s.questions), row("Answered", s.answered), row("Accepted", acc.length),
       acc.length ? el("p", { class: "note", style: "margin-top:12px" }, "Accepted by: ", acc.join(", "), ". They will contact you using the details you left.") : null,
       oq.length ? el("div", { style: "margin-top:14px" }, el("h3", { style: "margin:0 0 4px" }, oq.length > 1 ? "Co-hosts have asked you questions" : "A co-host has asked you a question"), el("p", { class: "fine", style: "text-align:left;margin:0 0 8px" }, "Answer here. Phone numbers and emails are held back from the co-host until you both agree to talk."), ...oq.map((q) => answerBox(q.question, async (txt) => { const { error } = await sb.rpc("lead_status_answer", { p_token: token, p_offer_id: q.id, p_text: txt }); if (error) throw error; viewRequest(token).then((w) => wrap.replaceWith(w)); })))
         : (acc.length ? null : el("p", { class: "fine", style: "text-align:left;margin-top:12px" }, "Nothing to do. We pass the request to the next co-host if one does not reply in 24 hours.")),
-      el("p", { style: "margin-top:12px" }, S.user ? el("a", { class: "btn", href: "/inbox" }, "Open your inbox") : el("a", { class: "btn", href: "/join/owner?mode=private" }, "Make an account to follow this in an inbox")));
+      el("p", { style: "margin-top:12px" }, S.user ? el("a", { class: "btn", href: "/inbox" }, "Open your inbox") : el("a", { class: "btn", href: "/join/owner?mode=private" }, "Make an account to follow this in an inbox"))].filter(Boolean));
     return wrap;
   }
   // Lead card: optional answers a co-host sees on the masked lead (no address, no name, no listing link).
