@@ -893,9 +893,12 @@
     if (isSeeded(c)) return viewSeededProfile(c);
     if (!mine && !VIEWED.has(c.id)) { VIEWED.add(c.id); track("profile_view", { cohost_profile_id: c.id, slug: c.slug }); } // feeds Pro pitch analytics
     const reviewSlot = el("div", {});
+    const contactSlot = el("div", {});
+    if (sb && S.user && !mine) sb.from("cohost_private").select("website, public_contact").eq("cohost_profile_id", c.id).maybeSingle().then(({ data: pv }) => { if (!pv || !(pv.website || pv.public_contact)) return; contactSlot.replaceChildren(el("div", { class: "note", style: "margin:12px 0" }, el("b", {}, "Contact details unlocked"), pv.website ? el("div", {}, el("a", { href: pv.website, target: "_blank", rel: "noopener nofollow", style: "text-decoration:underline" }, pv.website.replace(/^https?:\/\/(www\.)?/, ""))) : null, pv.public_contact && pv.public_contact !== pv.website ? el("div", {}, pv.public_contact) : null)); });
     return el("div", { class: "wrap profile" },
       el("a", { class: "back", href: "/" }, "← Back to co-hosts"),
       el("p", { class: "eyebrow" }, "Co-host profile"),
+      contactSlot,
       el("h1", {}, c.business_name, " ", demoTag(c), c.status !== "live" ? el("span", { class: "chip", style: "margin-left:8px;background:#fff7ed;color:#9a3412;border-color:#fed7aa" }, "Under review") : null),
       el("div", { class: "sub" }, ownerRating(c) ? el("span", {}, `★ ${ownerRating(c).avg.toFixed(2)} · ${ownerRating(c).n} owner review${ownerRating(c).n === 1 ? "" : "s"}`) : null, el("span", {}, (c.towns || []).map(HM.townName).join(" · ")), c.verified ? verifiedBadge() : null, isPro(c) ? proBadge() : null),
       (c.photo_url || (c.portfolio || []).some((p) => !/^Listing \d+$/.test(p.title || ""))) ? el("div", { class: "phero" },
@@ -1055,11 +1058,29 @@
   async function sendQuoteRequest(o, from) {
     const kind = contactKind(o.contact); if (!kind) throw new Error("Enter a mobile phone number or an email address.");
     if (!sb) throw new Error("Quotes are offline in this preview.");
-    const meta = { ...mkMeta({}), phone: kind === "phone" ? o.contact.trim() : null, kind: "quote_request", from, bedrooms: o.beds, link: o.link || null, card: o.card || null };
+    const token = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
+    const meta = { ...mkMeta({}), phone: kind === "phone" ? o.contact.trim() : null, status_token: token, kind: "quote_request", from, bedrooms: o.beds, link: o.link || null, card: o.card || null };
     const { error } = await sb.from("waitlist").insert({ email: kind === "email" ? o.contact.trim() : "", side: `Owner quote request, ${o.beds} BR${kind === "phone" ? ", " + o.contact.trim() : ""}`, town_slug: o.town, source: from, meta });
     if (error) throw new Error(error.message);
+    return token;
   }
-  const quoteDone = () => el("div", { class: "success" }, el("div", { class: "ok" }, "✓"), el("h2", {}, "Two local quotes are on the way"), el("p", { class: "lead" }, "Pairhost will send two quotes from vetted co-hosts in your town, usually within 48 hours. No account needed yet."));
+  const quoteDone = (token) => el("div", { class: "success" }, el("div", { class: "ok" }, "✓"), el("h2", {}, "Two local quotes are on the way"), el("p", { class: "lead" }, "Pairhost will send two quotes from vetted co-hosts in your town, usually within 48 hours. No account needed yet."),
+    token ? el("div", { class: "note" }, el("b", {}, "Follow your request: "), el("a", { href: `/request/${token}` }, "see who has been offered it and who replied"), ". Save this private link; anyone with it can see the status (never your contact details).") : null);
+  async function viewRequest(token) {
+    setMeta("Your request · Pairhost", "Follow your co-host quote request.", "/request"); const m = document.head.querySelector('meta[name="robots"]') || document.head.appendChild(Object.assign(document.createElement("meta"), { name: "robots" })); m.content = "noindex";
+    const wrap = el("div", { class: "wrap board", style: "max-width:720px" }, el("div", { class: "board-hd" }, el("div", {}, el("p", { class: "eyebrow" }, "Your request"), el("h1", {}, "Where your quote request stands"))));
+    const body = el("div", { class: "card", style: "padding:18px" }); wrap.append(body);
+    const { data: s } = sb ? await sb.rpc("lead_status", { p_token: token || "" }) : { data: null };
+    if (!s) { body.replaceChildren(emptyCard("We could not find that request", "Check the link you saved, or start a new request.", ["Get co-host quotes", "/join/owner"], ["Check my listing instead", "/check"])); body.style.cssText = "padding:0;border:0;background:none"; return wrap; }
+    const days = Math.max(0, Math.floor((Date.now() - new Date(s.created_at)) / 864e5)); const where = s.town_slug ? HM.townName(s.town_slug) : "your town"; const acc = s.accepted || [];
+    const row = (k, v) => el("div", { style: "display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid #e5e7eb" }, el("span", {}, k), el("b", {}, String(v)));
+    body.replaceChildren(el("h2", {}, acc.length ? `${acc.length} co-host${acc.length > 1 ? "s" : ""} accepted your request` : s.offered ? `Offered to ${s.offered} co-host${s.offered > 1 ? "s" : ""} in ${where}` : `Finding co-hosts in ${where}`),
+      el("p", { class: "fine", style: "margin:0 0 8px;text-align:left" }, `Sent ${days ? days + " day" + (days > 1 ? "s" : "") + " ago" : "today"}. Most co-hosts reply within a day.`),
+      row("Offered to", s.offered), row("Passed or timed out", s.passed), row("Questions asked", s.questions), row("Answered", s.answered), row("Accepted", acc.length),
+      acc.length ? el("p", { class: "note", style: "margin-top:12px" }, "Accepted by: ", acc.join(", "), ". They will contact you using the details you left.") : el("p", { class: "fine", style: "text-align:left;margin-top:12px" }, "Nothing to do. We pass the request to the next co-host if one does not reply in 24 hours."),
+      el("p", { style: "margin-top:12px" }, el("a", { class: "btn", href: "/join/owner?mode=private" }, "Make an account to follow this in an inbox")));
+    return wrap;
+  }
   // Lead card: optional answers a co-host sees on the masked lead (no address, no name, no listing link).
   function leadCardFields() {
     const sel = (name, label, opts) => field(label, el("select", { name }, el("option", { value: "" }, "Not sure"), ...opts.map((o) => el("option", { value: o }, o))));
@@ -1115,7 +1136,7 @@
       const c = el("input", { name: "contact", required: true, autocomplete: "tel", inputmode: "text", placeholder: "Mobile phone or email", "aria-label": "Mobile phone or email" });
       const lc = leadCardFields();
       const btn = el("button", { class: "btn primary lg", type: "submit" }, "Send me two local co-host quotes");
-      const q = el("form", { class: "form", novalidate: true, onsubmit: async (e) => { e.preventDefault(); btn.disabled = true; try { await sendQuoteRequest({ town: slug, beds: n, link: linkVal, contact: c.value, card: lc.read() }, "check"); funnel("check_contact"); q.replaceWith(quoteDone()); } catch (err) { toast(err.message || String(err), "err"); btn.disabled = false; } } },
+      const q = el("form", { class: "form", novalidate: true, onsubmit: async (e) => { e.preventDefault(); btn.disabled = true; try { const tk = await sendQuoteRequest({ town: slug, beds: n, link: linkVal, contact: c.value, card: lc.read() }, "check"); funnel("check_contact"); q.replaceWith(quoteDone(tk)); } catch (err) { toast(err.message || String(err), "err"); btn.disabled = false; } } },
         el("h3", {}, "Get two local quotes, free"), f.matches.length ? el("p", { class: "check-who" }, "Co-hosts who serve this area: ", ...f.matches.flatMap((m, i) => [i ? ", " : "", el("a", { href: `/cohost/${m.slug}` }, m.business_name)])) : null, c, lc.box, btn, el("p", { class: "fine", style: "text-align:left" }, "Free. No account yet. We use this only to send your quotes. ", el("a", { href: "/privacy", style: "text-decoration:underline" }, "Privacy")));
       const keep = f.pctRange && rev ? rg(money(rev.low * (1 - f.pctRange.high / 100)), money(rev.high * (1 - f.pctRange.low / 100)), " to ") : null;
       return el("div", {}, el("div", { class: "check-result" }, el("p", { class: "eyebrow" }, `${n} BR in ${name}`), keep ? el("h2", {}, "You would keep about ", el("span", {}, keep), " a year") : el("h2", {}, f.pctRange ? "Co-hosts near " + name + " charge about " : "Here is what co-hosting costs in ", f.pctRange ? el("span", {}, f.pctRange.low === f.pctRange.high ? f.pctRange.low + "%" : f.pctRange.low + "% to " + f.pctRange.high + "%") : name), el("p", { class: "hint", style: "margin:6px 0 0" }, "Figures come from Pairhost's own data. An estimate, not a guarantee."), noRev ? el("p", { class: "hint", style: "margin:4px 0 0" }, noRev) : null), tiles, q);
@@ -1132,6 +1153,27 @@
       p.unread.length ? el("p", { class: "fine grade-unread" }, "Could not read: " + p.unread.join(", ") + (p.score == null ? ". Not scored, not guessed." : ".")) : null,
       p.key === "reviews" && f.rating != null && f.rating < 4.8 ? el("p", { class: "grade-flag" }, "Flagged: rating under 4.8") : null,
       el("p", { class: "grade-fix" }, el("b", {}, "Fix: "), p.fix));
+    // Booking terms only show once dates are chosen, so the public page rarely gives them. The owner can type them in
+    // (nothing is sent or stored) and the part is scored here with the same rules as _shared/grade.ts scoreTerms.
+    const termsScore = (mn, cf, nr) => {
+      let s = 0, max = 0; const facts = [];
+      if (mn != null) { max += 50; s += mn <= 2 ? 50 : mn === 3 ? 38 : mn === 4 ? 22 : 10; facts.push(`${mn}-night minimum`); }
+      if (cf != null) { facts.push(`$${cf} cleaning fee`); if (nr > 0) { max += 50; const ratio = cf / (nr * 3); s += ratio <= 0.15 ? 50 : ratio <= 0.25 ? 36 : ratio <= 0.35 ? 20 : 8; facts.push(`about ${Math.round(ratio * 100)}% of a 3-night stay`); } }
+      if (!max) return null;
+      const score = Math.round((s / max) * 100);
+      return { score, grade: score >= 90 ? "A" : score >= 80 ? "B" : score >= 70 ? "C" : score >= 60 ? "D" : "F", facts, fix: mn != null && mn > 2 ? "Lower your minimum stay to 2 nights outside holidays and weekends; short gaps fill at the last minute." : "Keep your cleaning fee under 15% of a typical 3-night stay, or fold it into the nightly rate." };
+    };
+    const termsForm = (onScored) => {
+      const mk = (ph, label) => el("input", { type: "number", min: 0, step: 1, inputmode: "decimal", placeholder: ph, "aria-label": label });
+      const mn = mk("2", "Minimum nights"), cf = mk("150", "Cleaning fee in dollars"), nr = mk("300", "Typical nightly rate in dollars");
+      const val = (i) => (i.value === "" ? null : Math.max(0, Number(i.value)));
+      return el("form", { class: "form terms-form", novalidate: true, onsubmit: (e) => {
+        e.preventDefault(); const r = termsScore(val(mn), val(cf), val(nr));
+        if (!r) return toast("Add your minimum nights, or a cleaning fee with your nightly rate", "err");
+        funnel("grade_terms_entered"); onScored(r);
+      } }, el("p", { class: "hint", style: "margin:0" }, "Airbnb shows these only once dates are picked. Type them from your own calendar to score this part. Nothing is sent or saved."),
+        el("div", { class: "two" }, field("Minimum nights", mn), field("Cleaning fee ($)", cf)), field("Typical nightly rate ($)", nr), el("button", { class: "btn", type: "submit" }, "Score my booking terms"));
+    };
     const showGrade = async (r) => {
       const f = r.facts, g = r.grade, plat = PLAT[r.platform] || "Listing";
       setMeta(g.grade ? `${g.grade} for ${f.title || "your listing"} · Pairhost listing check` : "Listing check · Pairhost", g.overall != null ? `Overall ${g.overall} out of 100 on ${g.scored_parts} of 5 parts: title, photos, reviews, amenities, booking terms. Free listing check by Pairhost.` : "Free listing check by Pairhost.", "/check");
@@ -1141,10 +1183,22 @@
         el("div", {}, el("p", { class: "eyebrow" }, "Your listing report card"), el("h2", {}, f.title || "Your listing"), el("p", { class: "hint", style: "margin:4px 0 0" }, bits),
           el("p", { class: "hint", style: "margin:2px 0 0" }, g.overall != null ? `${g.overall} out of 100, scored on ${g.scored_parts} of 5 parts.${g.scored_parts < 5 ? " The rest could not be read from the public page, so they are not scored." : ""}` : "We could not read enough of the public page to score it.")));
       const cards = el("div", { class: "grade-cards" }, g.parts.map((p) => gradeCard(p, f)));
+      const tp = g.parts.find((p) => p.key === "terms");
+      if (tp && tp.score == null) {
+        const tcard = cards.children[g.parts.indexOf(tp)];
+        tcard.append(termsForm((t) => {
+          const np = { ...tp, score: t.score, grade: t.grade, facts: t.facts, unread: [], fix: t.fix };
+          tcard.replaceWith(gradeCard(np, f));
+          const scored = g.parts.map((p) => (p === tp ? t.score : p.score)).filter((x) => x != null);
+          const ov = Math.round(scored.reduce((a, b) => a + b, 0) / scored.length), lt = ov >= 90 ? "A" : ov >= 80 ? "B" : ov >= 70 ? "C" : ov >= 60 ? "D" : "F";
+          const big = hero.querySelector(".grade-big"); if (big) { big.textContent = lt; big.className = "grade-big g-" + lt; }
+          const hn = hero.querySelectorAll("p.hint")[1]; if (hn) hn.textContent = `${ov} out of 100, scored on ${scored.length} of 5 parts, with the booking terms you entered.`;
+        }));
+      }
       const fixes = el("div", { class: "grade-fixes" }, el("h3", {}, "Your top fixes"), el("ol", {}, g.fixes.map((x) => el("li", {}, x))));
       const ai = r.ai_fixes && r.ai_fixes.length ? el("div", { class: "grade-fixes" }, el("h3", {}, "Title and description ideas"), el("p", { class: "fine", style: "margin:0 0 6px" }, "Written by AI from the facts above, not from your whole page."), el("ol", {}, r.ai_fixes.map((x) => el("li", {}, x)))) : null;
-      // Shared address: an HTML page with the grade in its link preview (crawlers do not run JS), which then sends people to /check?l=<id>.
-      const shareUrl = `${(window.SH_CONFIG || {}).supabaseUrl}/functions/v1/share-report?l=${encodeURIComponent(r.listing_id)}`;
+      // Short shared address pairhost.co/r/<id>: the app rewrites it to /check?l=<id> (GitHub Pages serves 404.html, the app shell, for it). The share-report function still serves og tags but its gateway sends text/plain, so it is not used.
+      const shareUrl = `https://pairhost.co/r/${encodeURIComponent(r.listing_id)}`;
       const share = el("button", { class: "btn", type: "button", onclick: async () => { funnel("grade_share", { platform: r.platform }); try { if (navigator.share) await navigator.share({ title: `${g.grade || ""} for ${f.title || "my listing"} · Pairhost listing check`, url: shareUrl }); else { await navigator.clipboard.writeText(shareUrl); toast("Link copied"); } } catch (e) { /* share sheet closed */ } } }, "Share this report");
       const again = el("button", { class: "btn", type: "button", onclick: () => { gl.value = ""; gout.replaceChildren(); try { history.replaceState(null, "", "/check"); } catch (e) {} gl.focus(); } }, "Check another listing");
       const costHost = el("div", { class: "grade-cost" });
@@ -1226,7 +1280,7 @@
       el("button", { class: "btn primary lg", type: "button", onclick: () => { if (!ts.value) return toast("Choose a town", "err"); funnel("quote_step_2", { mode: "new" }); s1.hidden = true; s2.hidden = false; beds.focus(); } }, "Next"),
       el("p", { class: "fine", style: "text-align:left" }, "Free. Want numbers first? ", el("a", { href: "/check", style: "text-decoration:underline" }, "Check my listing")));
     const form = el("form", { class: "form", novalidate: true, onsubmit: async (e) => { e.preventDefault(); if (!ts.value) { s2.hidden = true; s1.hidden = false; return toast("Choose a town", "err"); } if (beds.value === "") return toast("Enter the bedrooms", "err"); btn.disabled = true;
-      try { await sendQuoteRequest({ town: ts.value, beds: Math.max(0, +beds.value || 0), link: link.value.trim(), contact: c.value }, "quote"); track("quote_submit", { mode: "new" }); form.replaceWith(quoteDone()); } catch (err) { toast(err.message || String(err), "err"); btn.disabled = false; } } },
+      try { const tk = await sendQuoteRequest({ town: ts.value, beds: Math.max(0, +beds.value || 0), link: link.value.trim(), contact: c.value }, "quote"); track("quote_submit", { mode: "new" }); form.replaceWith(quoteDone(tk)); } catch (err) { toast(err.message || String(err), "err"); btn.disabled = false; } } },
       s1, s2);
     form.addEventListener("focusin", () => funnel("quote_step_1", { mode: "new" }));
     return el("div", { class: "wrap board quote-one", style: "max-width:720px" }, el("div", { class: "board-hd" }, el("div", {}, el("p", { class: "eyebrow" }, "Free co-host quotes"), el("h1", {}, "Get two local co\u2011host quotes"), el("p", {}, "Pick your town, then two quick details. Two vetted Poconos co-hosts send you their fees. Free, no account."))), form, el("div", { class: "trust-rule" }, el("p", {}, "Every co-host on Pairhost is approved by Cathleen Cataldo, who co-hosts 11 homes in the Poconos herself.")));
@@ -2061,7 +2115,7 @@
     }
     if (o.offer_status === "accepted") {
       const box = el("div", { class: "note", style: "margin-top:8px;font-size:14px" }, "Loading contact…"); card.append(box);
-      sb.rpc("lead_contact", { p_offer_id: o.offer_id }).then(({ data, error }) => { if (error || !data) return (box.textContent = error ? error.message : "Contact not available."); box.replaceChildren(el("b", {}, "Owner: "), data.name || "Name not given", el("br"), data.email ? el("a", { href: `mailto:${data.email}`, style: "text-decoration:underline" }, data.email) : null, data.email && data.phone ? " · " : null, data.phone ? el("a", { href: `tel:${data.phone}`, style: "text-decoration:underline" }, data.phone) : null, data.thread_id ? [el("br"), el("a", { href: `/inbox/${data.thread_id}`, style: "text-decoration:underline;font-weight:600" }, "Open the conversation")] : el("div", { class: "fine", style: "text-align:left" }, "Reach out within a day. Cathleen introduces you if the owner has no account yet.")); });
+      sb.rpc("lead_contact", { p_offer_id: o.offer_id }).then(({ data, error }) => { if (error || !data) return (box.textContent = error ? error.message : "Contact not available."); box.replaceChildren(el("span", {}, el("b", {}, "Owner: "), data.name || "Name not given", el("br"), data.email ? el("a", { href: `mailto:${data.email}`, style: "text-decoration:underline" }, data.email) : null, data.email && data.phone ? " · " : null, data.phone ? el("a", { href: `tel:${data.phone}`, style: "text-decoration:underline" }, data.phone) : null, data.thread_id ? [el("br"), el("a", { href: `/inbox/${data.thread_id}`, style: "text-decoration:underline;font-weight:600" }, "Open the conversation")] : el("div", { class: "fine", style: "text-align:left" }, "Reach out within a day. Cathleen introduces you if the owner has no account yet."))); });
       if (o.credit_status) card.append(el("p", { class: "fine", style: "text-align:left;margin:6px 0 0" }, o.credit_status === "requested" ? "Credit requested. Cathleen reviews it." : o.credit_status === "credited" ? "Credited." : "Credit request declined."));
       else card.append(el("div", { class: "ft" }, el("span", {}, ""), el("button", { class: "btn", type: "button", onclick: () => {
         const why = el("select", { required: true }, el("option", { value: "" }, "Choose a reason"), el("option", { value: "wrong_contact" }, "The contact is wrong"), el("option", { value: "no_answer" }, "No answer after two messages in 7 days"), el("option", { value: "outside_town" }, "The home is outside the town stated"), el("option", { value: "other" }, "Something else"));
@@ -2085,10 +2139,19 @@
   }
   function adminLeadsSection() {
     const host = el("div", { class: "dash-sec" });
-    const draw = (rows) => {
-      const cnt = (st) => rows.filter((r) => !r.is_test && r.state === st).length;
-      host.replaceChildren(el("div", { class: "results-hd" }, el("h2", {}, "Owner leads"), el("span", { class: "count" }, `New ${cnt("new")} · Offered ${cnt("offered")} · Accepted ${cnt("accepted")} · Credited ${cnt("credited")}`)),
-        rows.some((r) => !r.is_test) ? el("div", { class: "posts" }, rows.filter((r) => !r.is_test).map((r) => el("div", { class: "post" },
+    const draw = (all) => {
+      const rows = all.filter((r) => cfg.staging || !r.is_test);
+      const cnt = (st) => rows.filter((r) => r.state === st).length;
+      const day = 864e5, offs = rows.flatMap((r) => r.offers || []);
+      const newToday = rows.filter((r) => Date.now() - new Date(r.created_at) < day).length;
+      const unanswered = offs.filter((o) => o.question && !o.answer && o.status === "offered").length;
+      const stale = rows.filter((r) => (r.state === "new" || r.state === "offered") && Date.now() - new Date(r.created_at) > day).length;
+      const credits = rows.reduce((n, r) => n + (r.credits || []).filter((c) => c.status === "requested").length, 0);
+      const stat = (n, label, warn) => el("div", { class: "digest-stat" + (warn && n ? " warn" : "") }, el("b", {}, String(n)), el("span", {}, label));
+      host.replaceChildren(el("div", { class: "digest" }, el("h2", {}, "Today's digest"),
+        el("div", { class: "digest-row" }, stat(newToday, "new leads, last 24 h"), stat(unanswered, "questions to answer", true), stat(stale, "leads over 24 h old", true), stat(credits, "credit requests", true))),
+        el("div", { class: "results-hd" }, el("h2", {}, "Owner leads"), el("span", { class: "count" }, `New ${cnt("new")} · Offered ${cnt("offered")} · Accepted ${cnt("accepted")} · Credited ${cnt("credited")}`)),
+        rows.length ? el("div", { class: "posts" }, rows.map((r) => el("div", { class: "post" },
           el("div", { class: "top" }, el("h3", {}, `${r.town_slug ? HM.townName(r.town_slug) : "?"}${r.bedrooms != null ? `, ${r.bedrooms} BR` : ""}`), el("span", { class: "st " + (r.state === "accepted" ? "launching" : "live") }, r.state)),
           el("div", { class: "m" }, `${ago(r.created_at)} · ${r.job || "job not given"}${r.contact ? ` · ${[r.contact.name, r.contact.email, r.contact.phone].filter(Boolean).join(" · ")}` : ""}`),
           r.summary ? el("p", {}, r.summary) : null,
@@ -2620,6 +2683,7 @@
   // render(scroll, keep, restoreY): keep = refresh in place (same page, new data): no scroll reset, no page_view event. restoreY = Back/forward scroll.
   async function render(scroll, keep, restoreY) {
     const my = ++renderSeq;
+    { const m = /^\/r\/(v?\d{4,25})\/?$/.exec(location.pathname); if (m) { try { history.replaceState(history.state, "", `/check?l=${m[1]}`); } catch (e) {} } } // short share address pairhost.co/r/<id>
     const [route, arg] = curPath().replace(/^\//, "").split("/");
     const app = $("#app");
     if ((route === "guides" || route === "ask") && app.querySelector("h1")) return; // pre-rendered guide: keep the static page
@@ -2654,6 +2718,7 @@
     else if (route === "market") app.append(viewMarket());
     else if (route === "check") app.append(viewCheck());
     else if (route === "owner-leads") app.append(viewOwnerLeads());
+    else if (route === "request") app.append(await viewRequest(arg));
     else if (route === "calculator") app.append(viewCalculator());
     else if (route === "help") app.append(viewHelp());
     else if (route === "handover") app.append(await viewHandover(arg));

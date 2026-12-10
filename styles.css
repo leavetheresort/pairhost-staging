@@ -1327,6 +1327,7 @@ table.sweep th{font-weight:600;font-size:.9em}
 .mtable.wrap { min-width: 0; table-layout: auto; }
 .mtable.wrap th, .mtable.wrap td { white-space: normal; overflow-wrap: break-word; vertical-align: top; }
 .mtable.wrap td:first-child { font-weight: 600; width: 22%; }
+@media (max-width: 520px) { .mtable.wrap td:first-child { width: auto; } }
 
 /* Projects: few-item layout */
 .pf-proj-cta{margin:var(--sp-4) 0 var(--sp-5);padding:var(--sp-4);display:flex;gap:var(--sp-3);align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--bg-soft,#fdf6f8)}
@@ -1405,3 +1406,18 @@ table.sweep th{font-weight:600;font-size:.9em}
 .grid:has(+ .tile) { padding-bottom: 0; }
 .board:has(.grid + .tile:last-child) { padding-bottom: var(--sp-5); }
 .board:has(.calc-bar) { padding-bottom: var(--sp-5); }
+
+/* Phone header: the four main links fit without the fade clipping "Markets"; Pricing and Help stay in the footer */
+@media (max-width: 480px) {
+  .nav { -webkit-mask-image: none; mask-image: none; }
+  .nav a { padding: 10px 8px; font-size: 13px; }
+  .nav a[href="/pricing"], .nav a[href="/help"] { display: none !important; }
+}
+
+.digest{border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:18px;background:#fff}
+.digest h2{margin:0 0 10px;font-size:18px}
+.digest-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.digest-stat{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.digest-stat b{display:block;font-size:26px;line-height:1.1}
+.digest-stat span{font-size:13px;color:var(--muted,#5b6470)}
+.digest-stat.warn{border-color:#d9a441;background:#fff8e8}
