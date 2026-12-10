@@ -1486,3 +1486,19 @@ summary { min-height: 44px; }
 .workmode label, .workarea .checks label { max-width: 100%; white-space: normal; text-align: left; }
 .workarea .two { grid-template-columns: 1fr; }
 @media (min-width: 640px) { .workarea .two { grid-template-columns: 1fr 1fr; } }
+
+/* Working site (Dec 10 2026): home, /request, request page */
+.hero3 .hero-cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.step h3 { margin: 0 0 6px; font-size: 17px; font-weight: 600; }
+.privacy2 { padding-block: 0 72px; }
+.privacy2 h2 { font-size: 26px; text-align: center; margin: 0 0 24px; }
+.privacy2 .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 860px; margin: 0 auto; }
+.form-err { margin: 12px 0 0; padding: 10px 14px; border: 1px solid #F3C9C4; background: #fff5f4; color: #9b2c1f; border-radius: 10px; font-size: 15px; }
+.request1 .checks label { align-items: flex-start; }
+.request1 .checks small.hint { font-weight: 400; font-size: 12px; color: var(--ink-3); }
+.kv { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.kv:last-child { border-bottom: 0; }
+.kv span { color: var(--ink-3); }
+.kv b { text-align: right; font-weight: 600; }
+.county .checks { max-width: 100%; }
+@media (max-width: 720px) { .steps { grid-template-columns: 1fr; } .privacy2 .two-col { grid-template-columns: 1fr; } .hero3 .hero-cta .btn { width: 100%; justify-content: center; } }
