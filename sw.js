@@ -1,6 +1,6 @@
 // Pairhost service worker: offline shell for the app files, network-first for everything else.
 // Bump CACHE when shipping a new site build so clients drop the old shell.
-const CACHE = "sh-shell-v191";
+const CACHE = "sh-shell-v192";
 const SHELL = ["/", "/index.html", "/styles.css", "/config.js", "/data.js", "/seed.js", "/app.js", "/manifest.webmanifest", "/icons/icon-192.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
