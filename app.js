@@ -2055,7 +2055,7 @@
       else if (chk) msg.append(el("b", {}, "That code is not valid."), el("span", {}, " You can still join: your first 20 leads are free."));
     };
     const later = () => { clearTimeout(t); t = setTimeout(() => { paint().catch(() => {}); }, 250); };
-    input.addEventListener("input", later); form.addEventListener("change", later);
+    form.addEventListener("input", later); form.addEventListener("change", later);
     box.append(field("Founding code", input), msg); later(); return box;
   }
   function viewJoinCohost(landing) {
