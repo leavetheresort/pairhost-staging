@@ -1,3 +1,8 @@
+/* v211: fonts are served from this site (OFL: Montserrat, Allison), so no third party sees a visitor's IP address. */
+@font-face { font-family: "Montserrat"; font-style: normal; font-weight: 600 800; font-display: swap; src: url(/fonts/montserrat-latin-ext.woff2) format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Montserrat"; font-style: normal; font-weight: 600 800; font-display: swap; src: url(/fonts/montserrat-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Allison"; font-style: normal; font-weight: 400; font-display: swap; src: url(/fonts/allison-latin-ext.woff2) format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Allison"; font-style: normal; font-weight: 400; font-display: swap; src: url(/fonts/allison-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 :root {
   --bg: #ffffff;
   --bg-soft: #FFF7FB;
@@ -1564,3 +1569,21 @@ footer a { display: inline-flex; align-items: center; min-height: 44px; }
   .logo { margin-right: auto; }
 }
 .native-ios .hdr.open .nav a[href="/pricing"] { display: none !important; }
+/* v211: one Sign in on desktop (the button on the right). The nav link is for narrow screens, where the button is hidden, and never shows when signed in. */
+@media (min-width: 901px) { .hdr .nav a.nav-signin { display: none !important; } }
+.hdr .nav a.nav-signin[hidden] { display: none !important; }
+/* v211 form rhythm, one rule for every form: heading, 14 px, label, 6 px, control, 6 px, hint, 22 px to the next field.
+   Sections that wrap fields (account block, areas, remote options) are grids with the same gap, so nothing sits flush. */
+.form { gap: 22px; }
+.form label > .hint { display: block; margin: 0; }
+.form .workarea:not([hidden]), .form .area-row, .form .stack { display: grid; gap: 22px; min-width: 0; }
+#app .form h2.form-sec { margin: 30px 0 -8px; }
+#app .form > h2.form-sec:first-child { margin-top: 0; }
+.form .area-row + .area-row { padding-top: 22px; border-top: 1px solid var(--line); }
+.form .areas { display: grid; gap: 22px; }
+.form > .hint, .form .workarea > .hint { margin: 0; }
+.form .two { gap: 22px 16px; }
+.form > .field-err, .form .workarea > .field-err, .form .stack > .field-err { margin: -16px 0 0; }
+.form .area-row > .two + .field-err { margin: -16px 0 0; }
+.form > p.fine, .form > p.hint { margin-top: 0; margin-bottom: 0; }
+.form > button.btn[type=submit] { margin-top: 0; }
