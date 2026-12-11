@@ -1587,3 +1587,4 @@ footer a { display: inline-flex; align-items: center; min-height: 44px; }
 .form .area-row > .two + .field-err { margin: -16px 0 0; }
 .form > p.fine, .form > p.hint { margin-top: 0; margin-bottom: 0; }
 .form > button.btn[type=submit] { margin-top: 0; }
+.field-err:empty { display: none; }
