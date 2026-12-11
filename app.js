@@ -21,31 +21,16 @@
     return n;
   };
   // Owner rating shown only from real approved reviews (the database rolls it up from them): no review, no number, no placeholder.
-  const ownerRating = (c) => (+c.review_count > 0 && +c.rating > 0 ? { avg: +c.rating, n: +c.review_count } : null);
   const money = (n) => n == null ? "not given" : "$" + Math.round(n).toLocaleString("en-US");
   const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-  const pct = (n) => n == null ? "not given" : Math.round(n * 100) + "%";
   const rg = (a, b, sep) => String(a) === String(b) ? a : `${a}${sep}${b}`; // one value when a range is flat ("25%", not "25–25%")
-  const grad = (hue) => `linear-gradient(135deg, hsl(${hue ?? 180} 45% 62%), hsl(${((hue ?? 180) + 40) % 360} 50% 42%))`;
-  const initials = (s) => (s || "?").split(/\s+/).filter((w) => /^[A-Za-z0-9]/.test(w)).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
   const ago = (iso) => { if (!iso) return ""; const h = (Date.now() - new Date(iso)) / 36e5; return h < 1 ? "just now" : h < 24 ? Math.round(h) + "h ago" : Math.round(h / 24) + "d ago"; };
-  const STAGE = { live: "Live listing", converting: "Converting a home", building: "New build", planning: "Planning", refresh: "Needs a refresh" };
   // Recent sales come from county deed records (docs/10_recently_sold.md): a month, a $50K band, never a name.
   const PLATFORM = { airbnb: "Airbnb", vrbo: "Vrbo", booking: "Booking.com", direct: "Direct booking", other: "Other" };
   const platformOf = (url) => !url ? null : /vrbo|homeaway/i.test(url) ? "vrbo" : /booking\.com/i.test(url) ? "booking" : /airbnb/i.test(url) ? "airbnb" : "direct";
-  const driveNote = (c, townSlug) => { const from = (c.towns || [])[0]; if (!from || !townSlug) return null; if ((c.towns || []).includes(townSlug)) return "serves this town"; const m = HM.driveMinutes(from, townSlug); return m == null ? null : `about ${m} min away`; };
-  const cohostPlatforms = (c) => [...new Set((c.portfolio || []).map((p) => p.platform || platformOf(p.url)).filter(Boolean))];
   // A private card carries only the month (is_mine false): count from the end of that month so a recent sale never drops out of a window.
   // Demo-only until a real sale exists (docs/spikes.md): sold chips, tags, filter and sort stay hidden while every last_sold_at is on a demo listing.
-  const realSales = () => (S.listings || []).some((p) => p.last_sold_at && !p.is_demo);
-  const soldDays = (p) => { if (!p.last_sold_at || !realSales()) return null; const d = new Date(p.last_sold_at + "T12:00:00"); if (p.is_mine === false) d.setMonth(d.getMonth() + 1, 0); const n = Math.floor((Date.now() - d) / 864e5); return n < 0 ? 0 : n; };
-  const soldRecent = (p) => { const d = soldDays(p); return d != null && d <= 180; };
-  const soldLabel = (p) => p.last_sold_at && realSales() ? "Sold " + new Date(p.last_sold_at + "T12:00:00").toLocaleString("en-US", { month: "short", year: "numeric" }) : null;
-  const soldBand = (p) => p.last_sold_price_lo != null && realSales() ? `${money(p.last_sold_price_lo)} to ${money(p.last_sold_price_lo + 50000)}` : null;
   // Private search: owner is switching co-hosts and the feed shows a masked card (see migration 0006).
-  const isPrivateView = (p) => p.private_search && !p.is_mine && !(S.user && p.claimed_by === S.user.id);
-  const placeText = (p) => p.town_slug ? `${HM.townName(p.town_slug)}, PA` : `${p.county || "Poconos"} County, PA`;
-  const privateTag = () => el("span", { class: "tag", style: "background:#1A1016;color:#fff" }, "🔒 Private search");
   const toast = (msg, kind = "ok") => { document.querySelectorAll(".toast:not(#offline-note)").forEach((x) => x.remove()); const t = el("div", { class: "toast " + kind }, msg); document.body.append(t); setTimeout(() => t.remove(), 3800); };
 
   // ---------- State ----------
@@ -106,32 +91,7 @@
   // the close-up barndo was swapped for the dining room on Nov 4. LISTING = the owner's listing photos (Nov 4), hero band only.
   const HOMES = [["aerial-fall", "Aerial view of a Pocono home among fall foliage"], ["backyard-firepit", "Backyard fire pit and Adirondack chairs below a Pocono lake house"], ["balcony-view", "Balcony with a long view over the Pocono hills"], ["dining-valley-view", "Round dining table by sliding doors to a deck with a valley view"], ["barndo-fall", "Barn-style home on a gravel drive among autumn leaves"], ["firepit-adirondack", "Fire pit ringed by Adirondack chairs in the woods"], ["lakehouse-living", "Living room with a stone fireplace and tall windows"]].map(([f, alt]) => ({ src: `/brand/homes/${f}.jpg`, alt }));
   const LISTING = [["living-stone-fireplace", "Living room with a stone fireplace, leather sofas and green armchairs"], ["hot-tub-deck", "Covered hot tub on a deck, a cheese board in front"], ["great-room-windows", "Great room with arched windows and leather sofas"], ["woodstove-den", "Wood stove against a stone wall between two plaid armchairs"], ["golf-sim-room", "Golf simulator room with stools and a live-edge bench"], ["firepit-woods", "String lights and a woodshed in fall woods at dusk"]].map(([f, alt]) => ({ src: `/brand/homes/${f}.jpg`, alt }));
-  const hashStr = (v) => { let h = 0; for (const ch of String(v || "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
-  const homeFor = (key) => HOMES[hashStr(key) % HOMES.length];
-  const homeBg = (key) => `background:linear-gradient(rgba(26,16,22,.10),rgba(26,16,22,.26)),url('${homeFor(key).src}') center/cover no-repeat`;
   // key = fallback photo seed. Never pass it for a masked (private) card.
-  const photoBg = (url, hue, key) => url ? `background:url('${url}') center/cover no-repeat` : key ? homeBg(key) : `background:${grad(hue)}`;
-  const pageBanner = (m) => el("div", { class: "page-banner" }, el("img", { src: m.src, alt: m.alt, loading: "lazy", decoding: "async", width: 1200, height: 400 }));
-  const heroBand = () => {
-    const sets = [[LISTING[0], HOMES[4], LISTING[4], HOMES[0]], [LISTING[1], HOMES[3], LISTING[5], HOMES[2]], [LISTING[2], HOMES[1], LISTING[3], HOMES[5], HOMES[6]]];
-    const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const band = el("div", { class: "hero-band", "aria-label": "Poconos vacation homes" });
-    sets.forEach((set, i) => {
-      const imgs = set.map((m, k) => el("img", { class: "hb-img" + (k ? "" : " on"), alt: m.alt, width: 1200, height: 675, decoding: "async", ...(k ? { "data-src": m.src } : { src: m.src, fetchpriority: i ? "low" : "high" }) }));
-      band.append(el("div", { class: "hb-slot" + (i ? " hb-x" : "") }, imgs));
-      if (reduce) return;
-      let cur = 0;
-      const tick = () => {
-        if (!document.body.contains(band)) return;
-        const nx = (cur + 1) % imgs.length, n = imgs[nx];
-        if (!n.getAttribute("src")) n.src = n.dataset.src;
-        const go = () => { imgs[cur].classList.remove("on"); n.classList.add("on"); cur = nx; setTimeout(tick, 5200 + i * 700); };
-        if (n.complete && n.naturalWidth) go(); else { n.onload = go; n.onerror = () => setTimeout(tick, 8000); }
-      };
-      setTimeout(tick, 4500 + i * 900);
-    });
-    return band;
-  };
 
   // Nothing about co-hosts or listings is read publicly (0053: masked in the database). Signed in, listings_feed returns
   // only your own listings (or all for an admin); there is no offline example data.
@@ -178,76 +138,24 @@
   const emptyCard = (title, body, cta, quiet, h = "h3") => el("div", { class: "empty empty2" }, el("p", { class: "eyebrow" }, "Pairhost"), el(h, { style: h === "h1" ? "font-size:24px;margin:0 0 8px" : null }, title), el("p", {}, body), el("a", { class: "btn primary", href: cta[1] }, cta[0]), quiet ? el("a", { class: "empty-quiet", href: quiet[1] }, quiet[0]) : null);
   const emptyFilters = () => ({ towns: [], county: null, minYears: null, minProperties: null, maxProperties: null, hostingStyle: [], propertyTiers: [], businessType: [], services: [], specialties: [], nearTown: null, miles: 10, feeModel: null, verifiedOnly: false, acceptingOnly: false });
   let F = emptyFilters(); let aiQuery = "";
-  function applyFilters(list, f) {
-    return list.filter((c) => {
-      if (f.towns.length && !f.towns.some((t) => (c.towns || []).includes(t)) && !c.remote_ok) return false;
-      if (f.county && !(c.towns || []).some((t) => (HM.townBySlug(t) || {}).county === f.county) && !c.remote_ok) return false;
-      if (f.nearTown && !c.remote_ok && !(c.towns || []).some((t) => { const m = HM.milesBetween(f.nearTown, t); return m != null && m <= (f.miles || 10); })) return false;
-      if (f.minYears != null && c.years_experience < f.minYears) return false;
-      if (f.minProperties != null && c.properties_managed < f.minProperties) return false;
-      if (f.maxProperties != null && c.properties_managed > f.maxProperties) return false;
-      if (f.hostingStyle.length && (c.hosting_style || []).length && !f.hostingStyle.some((s) => (c.hosting_style || []).includes(s))) return false;
-      if (f.propertyTiers.length && (c.property_tiers || []).length && !f.propertyTiers.some((t) => (c.property_tiers || []).includes(t))) return false;
-      if (f.businessType.length && !f.businessType.includes(c.business_type)) return false;
-      if (f.services.length && (c.services || []).length && !f.services.every((s) => (c.services || []).includes(s))) return false;
-      if ((f.specialties || []).length && !f.specialties.every((s) => (c.specialties || []).includes(s))) return false;
-      if (f.feeModel && c.fee_model !== f.feeModel) return false;
-      if (f.verifiedOnly && !c.verified) return false;
-      if (f.acceptingOnly && !c.accepting_clients) return false;
-      return true;
-    });
-  }
-  function filterChips(f) {
-    const chips = []; const add = (label, undo) => chips.push({ label, undo });
-    f.towns.forEach((t) => add(HM.townName(t), () => (F.towns = F.towns.filter((x) => x !== t))));
-    if (f.county) add(f.county + " County", () => (F.county = null));
-    if (f.nearTown) add(`Within ${f.miles || 10} miles of ${HM.townName(f.nearTown)}`, () => (F.nearTown = null));
-    if (f.minYears != null) add(`${f.minYears}+ years`, () => (F.minYears = null));
-    if (f.minProperties != null) add(`${f.minProperties}+ properties`, () => (F.minProperties = null));
-    if (f.maxProperties != null) add(`≤ ${f.maxProperties} properties`, () => (F.maxProperties = null));
-    f.hostingStyle.forEach((s) => add(T.hostingStyle[s], () => (F.hostingStyle = F.hostingStyle.filter((x) => x !== s))));
-    f.propertyTiers.forEach((s) => add(T.propertyTiers[s], () => (F.propertyTiers = F.propertyTiers.filter((x) => x !== s))));
-    f.businessType.forEach((s) => add(T.businessType[s], () => (F.businessType = F.businessType.filter((x) => x !== s))));
-    f.services.forEach((s) => add(s, () => (F.services = F.services.filter((x) => x !== s))));
-    (f.specialties || []).forEach((s) => add(s, () => (F.specialties = F.specialties.filter((x) => x !== s))));
-    if (f.feeModel) add(T.feeModel[f.feeModel], () => (F.feeModel = null));
-    if (f.verifiedOnly) add("Listing checked only", () => (F.verifiedOnly = false));
-    if (f.acceptingOnly) add("Accepting clients", () => (F.acceptingOnly = false));
-    return chips;
-  }
 
   // ---------- Shared UI ----------
-  const checkIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>';
   // "Jane Doe" -> "Jane D." for the public display name; empty when we do not know the person's name yet.
   const shortName = (full) => { const p = String(full || "").trim().split(/\s+/).filter(Boolean); return p.length > 1 ? `${p[0]} ${p[p.length - 1][0].toUpperCase()}.` : (p[0] || ""); };
-  const demoTag = (x) => x.is_demo ? el("span", { class: "demo" }, "Example") : null;
   // Seeded, unclaimed profiles (migration 0012, docs/growth/seed-cohosts-policy.md): built from the business's own public
   // page, labelled everywhere, never verified, never ranked above a claimed profile, cannot pitch or be messaged.
-  const isSeeded = (c) => c.claim_state === "seeded";
   // Badge wording (docs/trust/approval-checklist.md): say what a person checked. Only checks the data can prove are listed.
   // c.checks is what the admin card recorded at approval (migration 0025); only recorded checks are listed.
-  const checkParts = (c) => { const k = c.checks || {}, n = +k.references_called || 0; return [k.listing ? "one live listing reviewed" : null, n ? `${n} reference${n === 1 ? "" : "s"} called` : null, k.insurance ? "insurance document seen" : null, k.video ? "intro video watched" : null].filter(Boolean); };
-  const profileFeeLine = (c) => c.fee_low == null ? "Fees not provided." : (c.fee_model === "flat" ? `${c.business_name} charges a flat ${rg(money(c.fee_low), money(c.fee_high), " to ")} a month` : `${c.business_name} charges ${c.fee_low === c.fee_high ? c.fee_low : c.fee_low + " to " + c.fee_high}% of booking revenue`) + (c.onboarding_fee ? `, plus a ${money(c.onboarding_fee)} onboarding fee` : "") + (c.min_term_months ? `, ${c.min_term_months}-month minimum` : "") + ".";
-  const seededTag = () => el("span", { class: "badge seeded" }, "Unclaimed · from public sources");
-  const foundingBadge = (c) => c && c.founding && c.status === "live" ? el("span", { class: "badge founding", title: "One of the first co-hosts on Pairhost in this market" }, "\u2605 Founding co-host") : null;
   const shortDate = (iso) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-  const inNativeShell = () => !!(window.SH_NATIVE || location.protocol === "pairhost:");
-  const feeText = (c) => c.fee_low == null ? "Fees not provided" : c.fee_model === "flat" ? `${rg(money(c.fee_low), money(c.fee_high), "–")}/mo` : `${rg(c.fee_low, c.fee_high, "–")}% of revenue`;
   // Short profiles (docs/product/easy-onboarding.md): blank optional fields read as "Not provided", never "0 years", and the headline writes itself.
-  const autoHeadline = (c) => { const names = (c.towns || []).map(HM.townName); const where = names.length ? `Co-host in ${names[0]}${names.length > 1 ? ` and ${names.length - 1} more town${names.length > 2 ? "s" : ""}` : ""}` : "Remote co-host"; const fee = c.fee_low == null ? "" : c.fee_model === "flat" ? ` · ${rg(money(c.fee_low), money(c.fee_high), " to ")} a month` : ` · ${rg(c.fee_low, c.fee_high, " to ")}% of revenue`; return where + fee; };
-  const headlineOf = (c) => c.headline || autoHeadline(c);
   // A headline cut off with "..." that the bio then repeats in full is dropped, so the text shows once.
-  const dupHead = (c) => { const h = String(c.headline || "").trim(), b = String(c.bio || "").trim(); const m = h.match(/^(.*?)\s*(…|\.\.\.)$/); return !!(m && b && b.toLowerCase().startsWith(m[1].toLowerCase())); };
   const expLine = (c) => { const p = []; if (c.years_experience > 0) p.push(pl(c.years_experience, "yr", "yrs")); if (c.properties_managed > 0) p.push(`${pl(c.properties_managed, "property", "properties")}`); return p.length ? p.join(" · ") : "Experience not provided"; };
-  const styleLine = (c) => { const h = c.hosting_style || []; return h.length && h.length < Object.keys(T.hostingStyle).length ? h.map((x) => T.hostingStyle[x]).join(", ") : ""; };
-  const townsText = (c) => { const names = (c.towns || []).map(HM.townName); return names.length > 3 ? names.slice(0, 3).join(", ") + ` +${names.length - 3}` : names.join(", "); };
 
   // Card image: a seeded business's photo_url is its logo (contained on white); a claimed co-host's photo covers; no image gets a quiet monogram.
   // Filter changes update the chips, the results and the filter bar in place. The page does not re-render,
   // so scroll position, the open popover, slider drags and the typed search text all survive.
   // Popovers are position:fixed so the bar's horizontal scroll cannot clip them (it hid every dropdown before Nov 4).
   // Desktop: under the button, kept on screen. Phones: CSS turns the open popover into a bottom sheet.
-  const skeletonGrid = () => el("div", { class: "grid", "aria-busy": "true", "aria-label": "Loading co-hosts" }, [0, 1, 2, 3, 4, 5].map(() => el("div", { class: "card skel" }, el("div", { class: "ph" }), el("div", { class: "body" }, el("div", { class: "sk-line", style: "width:70%" }), el("div", { class: "sk-line", style: "width:90%" }), el("div", { class: "sk-line", style: "width:50%" })))));
   // Per-town page: market data, co-hosts serving the town, properties there. Real URL for search engines.
   // Page copy wired from the other desks' drafts (docs/trust/privacy-and-terms-draft.md, docs/support/faq.md,
   // docs/growth/switching-guide.md, docs/trust/approval-checklist.md). Regenerate with the snippet in docs/00_index.md when they change.
@@ -286,7 +194,6 @@
   // Counts come from the market-summary function (docs/engineering/market-summary.md). If it cannot be reached, the
   // page counts the same way from the data it already loaded (counts only, never which listing).
   // Market Data, two sections that follow the chosen place. Averages come from Pairhost's own profiles and owner-reported listings.
-  const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length;
 
   // ---------- Views ----------
   // ===================== Working site (CEO spec, Dec 10 2026 night: docs/product/working-site-spec.md) =====================
@@ -301,7 +208,8 @@
   // button (role=alert) and marks the field (aria-invalid and a line under it); both go away as soon as the answers pass.
   const fieldErrs = (form) => { form.querySelectorAll(".field-err").forEach((x) => x.remove()); form.querySelectorAll("[aria-invalid]").forEach((x) => { x.removeAttribute("aria-invalid"); x.removeAttribute("aria-describedby"); }); };
   const markField = (form, name, msg) => {
-    const inp = name && form.querySelector(`[name="${name}"]`); if (!inp) return null;
+    // Two controls can share a name (the US State select and the Region text box): mark the one that is enabled and on screen (v213).
+    const all = name ? [...form.querySelectorAll(`[name="${name}"]`)] : []; const inp = all.find((x) => !x.disabled && x.getClientRects().length) || all.find((x) => !x.disabled) || all[0]; if (!inp) return null;
     const id = "err-" + name, line = el("p", { class: "field-err", id }, msg);
     if (["radio", "checkbox"].includes(inp.type)) { const g = inp.closest(".checks") || inp.parentElement; g.after(line); form.querySelectorAll(`[name="${name}"]`).forEach((x) => { x.setAttribute("aria-invalid", "true"); x.setAttribute("aria-describedby", id); }); return g; }
     (inp.closest("label") ? inp.after(line) : inp.parentElement.append(line)); inp.setAttribute("aria-invalid", "true"); inp.setAttribute("aria-describedby", id); return inp;
@@ -551,12 +459,6 @@
       el("h2", {}, "Founding co-hosts"), el("p", {}, "There are 10 founding places per market (a state or region of a country, and one pool for remote co-hosts), 100 in all. A founding co-host joins with a founding code and, once approved, accepts requests free for 12 months, is offered requests that fit before other co-hosts, and has a Founding badge."),
       el("div", { class: "row-btns", style: "margin-top:20px" }, el("a", { class: "btn primary", href: "/request" }, "Find a co-host"), el("a", { class: "btn", href: "/cohosts" }, "Join as a co-host")));
   }
-  const viewPricingNative = viewPricing;
-  function videoEmbed(url) {
-    const yt = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([\w-]{6,})/);
-    if (yt) return el("div", { class: "video" }, el("iframe", { src: `https://www.youtube-nocookie.com/embed/${yt[1]}`, allow: "accelerometer; encrypted-media; picture-in-picture", allowfullscreen: true, loading: "lazy", title: "Intro video" }));
-    return el("a", { class: "btn", href: url, target: "_blank", rel: "noopener" }, "▶ Watch intro video");
-  }
   async function uploadDoc(file, folderName) {
     if (!sb || !S.user) throw new Error(NEED_ACCOUNT);
     if (file.size > 10 * 1024 * 1024) throw new Error("Document must be under 10 MB");
@@ -645,7 +547,6 @@
     return f;
   }
   // Lead card: optional answers a co-host sees on the masked lead (no address, no name, no listing link).
-  const GRADE_TOWN_ALIAS = [["kidder", "lake-harmony"], ["big boulder", "lake-harmony"], ["split rock", "lake-harmony"], ["camelback", "tannersville"], ["penn forest", "jim-thorpe"]];
   // Town slug for a graded listing: the page's own town name first, then the title. Empty when it is not one of our Poconos towns.
   async function callGrade(body) {
     const cfg = window.SH_CONFIG || {}, ac = new AbortController(), to = setTimeout(() => ac.abort(), 25000);
@@ -755,7 +656,6 @@
   }
   // Co-hosts outside the Poconos (the Discovered In Travels audience): leave a town and a listing count, get told when owners ask there.
 
-  let CALC = { town: "", beds: 3 };
 
 
 
@@ -902,7 +802,6 @@
   // After a successful sign-in: go to the target page (or just refresh in place when already there), then run the action that needed the account.
   let afterSignin = null;
   function finishSignin(next, resume) { const n = next || "/me"; if (n === curPath()) rerender(); else go(n); if (resume) setTimeout(resume, 80); setTimeout(() => pushPrePrompt("signin"), 900); }
-  function requireUser(next, why, resume) { if (S.user) return true; openModal(el("div", {}, el("p", { class: "lead", style: "margin-top:24px" }, why || "Sign in to continue."), signinView(next))); afterSignin = resume || null; return false; }
 
   // ---------- Actions ----------
   // ---------- Leads desk: for co-hosts without a sales background ----------
@@ -961,7 +860,6 @@
   const MK_EMAIL_TEXT = "Email me Pairhost news, if Pairhost starts sending it";
   const MK_SMS_TEXT = "Text me about my requests, if Pairhost starts sending texts";
   const HEARD = ["Facebook group", "Instagram or TikTok", "Google search", "A friend or referral", "Cathleen or Discovered In Travels", "Real estate agent or attorney", "Other"];
-  const ticked = (v) => Array.isArray(v) ? v.length > 0 : !!v;
   function readTouch() { try { return JSON.parse(localStorage.getItem("sh_touch") || "null") || {}; } catch (_) { return {}; } }
   // First touch only: the first visit's UTM tags, outside referrer, landing path and ?ref slug stay in this browser until sign-up.
   function captureTouch() {
@@ -1004,7 +902,6 @@
   }
 
   const REMOTE_SERVICES = ["Guest messaging", "Pricing and calendar", "Listing and photo direction", "Reviews and reporting", "Coordinating local cleaners and handymen"];
-  const TIMEZONES = ["UTC-10 Hawaii", "UTC-8 US Pacific", "UTC-7 US Mountain", "UTC-6 US Central, Mexico", "UTC-5 US Eastern, Colombia", "UTC-4 Atlantic, Caribbean", "UTC-3 Brazil, Argentina", "UTC+0 UK, Ireland, Portugal", "UTC+1 Central Europe", "UTC+2 Eastern Europe, South Africa", "UTC+3 East Africa, Turkey", "UTC+5:30 India", "UTC+7 Thailand, Indonesia", "UTC+8 Philippines, Singapore", "UTC+10 Australia East", "UTC+12 New Zealand"];
   const cap = (x) => String(x || "").trim().toLowerCase().replace(/(^|[^a-z0-9])([a-z])/g, (m, a, b) => a + b.toUpperCase());
   // Time zone as a list (walk defect 12c), labelled "Europe/Lisbon (Lisbon)", defaulting to this device's zone.
   function tzSelect(cur) {
@@ -1222,7 +1119,6 @@
   // ---------- Dashboard ----------
   // ---------- Owner leads (lead engine, docs/engineering/lead-engine.md) ----------
   // The co-host sees only the fixed lead-card fields (view lead_cards). Contact details arrive after Accept.
-  const LEAD_PH = "[contact details are shared after the lead is accepted]";
   const leftText = (iso) => { const h = (new Date(iso) - Date.now()) / 36e5; return h <= 0 ? "closed" : h < 1 ? "under 1 hour left" : `${Math.floor(h)} h left`; };
   function leadCard(o, reload) {
     const town = o.place || (o.town_slug ? HM.townName(o.town_slug) : "Place not given") + "";
@@ -1543,7 +1439,6 @@
   }
 
   // Wedge 4 pitch comparison: one column per co-host who pitched the owner's listing.
-  const firstThirtyDays = (body) => { const t = String(body || ""); const m = t.match(/(?:first|30)\s*(?:30\s*)?days?[^.\n]*[.\n]?([^\n]{0,240})/i); if (m) return (m[0] || "").trim().slice(0, 260); const para = t.split(/\n+/).find((x) => x.length > 60) || t; return para.trim().slice(0, 220); };
   // Wedge 1 handover checklist: headings and items from docs/trust/handover-checklist.md. [key, item, note, heading]; keys are stored per thread.
   const HANDOVER = [
     ["h0-1", "Airbnb: owner sends a co-host invitation to the new co-host.", "Choose the permission level together: view, manage reservations, or full access including pricing and payouts view.", "Platform access"],
