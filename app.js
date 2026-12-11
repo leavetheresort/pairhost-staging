@@ -411,42 +411,55 @@
     setMeta("Your request · Pairhost", "Where your co-host request stands.", "/request"); const m = document.head.querySelector('meta[name="robots"]') || document.head.appendChild(Object.assign(document.createElement("meta"), { name: "robots" })); m.content = "noindex";
     const wrap = el("div", { class: "wrap board", style: "max-width:720px" }, el("p", { class: "eyebrow" }, "Your request"));
     // Just sent (?saved=1): say so, show the private link with a Copy link button, and tell the owner plainly to keep it (v212).
-    if (new URLSearchParams(location.search).get("saved") === "1" && TOKEN_RE.test(token)) wrap.append(el("div", { class: "note saved-note", role: "status" }, el("h2", { style: "margin:0 0 6px" }, "Request saved"),
+    const justSaved = new URLSearchParams(location.search).get("saved") === "1" && TOKEN_RE.test(token);
+    const savedNote = !justSaved ? null : el("div", { class: "note saved-note", role: "status" },
       el("p", { style: "margin:0 0 10px" }, "Co-hosts who fit are offered it without your name or contact details. When one accepts, you will see who they are on this page."),
       el("p", { class: "fine", style: "text-align:left;overflow-wrap:anywhere;margin:0 0 10px" }, "Your private link: ", el("span", { class: "code inline", style: "user-select:all" }, fullStatusLink(token))),
       el("div", { class: "row-btns" }, copyLinkBtn(token)),
-      el("p", { class: "fine", style: "text-align:left;margin:12px 0 0" }, "Save this link now: copy it and paste it into your notes, or send it to yourself. Pairhost does not email or text it to you, and anyone with it can see where the request stands. If you clear your browser data or switch phones you will need the link. This device also lists it under Your requests in the menu.")));
+      el("p", { class: "fine", style: "text-align:left;margin:12px 0 0" }, "Save this link now: copy it and paste it into your notes, or send it to yourself. Pairhost does not email or text it to you, and anyone with it can see where the request stands. If you clear your browser data or switch phones you will need the link. This device also lists it under Your requests in the menu."));
     const [{ data: s, error: e1 }, { data: due }] = sb ? await Promise.all([sb.rpc("lead_status", { p_token: token }), sb.rpc("lead_review_due", { p_token: token })]) : [{ data: null }, { data: [] }];
     if (e1 && netText(e1.message)) { wrap.append(el("div", { class: "empty empty2" }, el("h1", { style: "font-size:24px;margin:0 0 8px" }, "Your request could not be loaded"), el("p", {}, "Pairhost could not be reached. Check your connection, then reload this page. Your request is not affected."), el("button", { class: "btn primary", type: "button", onclick: () => location.reload() }, "Reload"))); return wrap; }
     if (!s) { wrap.append(emptyCard("We could not find that request", "Check the link you saved. If it is right and this still shows, write to support@pairhost.co. You can also send a new request.", ["Find a co-host", "/request"], null, "h1")); return wrap; }
     const sent = new Date(s.created_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
     const where = s.place || (s.town_slug ? HM.townName(s.town_slug) : "your area");
     rememberRequest(token, where === "your area" ? "" : where);
-    const mode = { onsite: "on site", remote: "remote", either: "on site or remote" }[s.help_mode || "onsite"];
+    const mode = { onsite: "On site", remote: "Remote", either: "Either: on site or remote" }[s.help_mode || "onsite"];
+    const cap = (v) => { const t = String(v == null ? "" : v).trim(); return t ? t[0].toUpperCase() + t.slice(1) : ""; };
     const acc = Array.isArray(s.accepted_cohosts) ? s.accepted_cohosts : [];
     const oq = s.open_questions || [];
     let h, p;
     if (acc.length) { h = acc.length > 1 ? "Co-hosts accepted your request" : "A co-host accepted your request"; p = "They now have your name and the contact details you left. Here is who they are and how to reach them."; }
     else if (s.state === "closed") { h = "This request is closed"; p = "It was offered to the co-hosts who fit, and none accepted it in time. You can send a new request at any time."; }
-    else if (s.open_offers > 0) { h = "Offered to co-hosts who fit"; p = "Co-hosts who fit your request can see it now, without your name or contact details. None has accepted yet. When one accepts, you will see who they are here."; }
+    else if (s.open_offers > 0) { h = `Offered to ${s.open_offers} co-host${s.open_offers === 1 ? "" : "s"}`; p = "Co-hosts who fit your request can see it now, without your name or contact details. None has accepted yet. When one accepts, you will see who they are here."; }
     else if (s.offered > 0) { h = "Still open"; p = "The co-hosts who fit so far did not accept. Your request stays open and is offered to co-hosts who fit as they join."; }
     else if (s.fit_count === 0) [h, p] = noFitText(s);
-    else { h = "Your request is saved"; p = "Pairhost looks for co-hosts who fit when a request is saved and again every few minutes. Reload this page to see where it stands."; }
+    else { h = justSaved ? "Request saved" : "Your request is saved"; p = "Pairhost is looking for co-hosts who fit. This page checks again every 30 seconds and updates by itself."; }
     const line = (k, v) => v ? el("div", { class: "kv" }, el("span", {}, k), el("b", {}, v)) : null;
     const who = (c) => el("div", { class: "card", style: "padding:14px;margin:10px 0" }, el("h3", { style: "margin:0 0 2px" }, c.name || "Your co-host"), c.business_name && c.business_name !== c.name ? el("p", { style: "margin:0 0 6px" }, c.business_name) : null,
       el("p", { class: "fine", style: "text-align:left;margin:0 0 6px" }, c.place || ""),
       c.email ? el("p", { style: "margin:4px 0" }, "Email: ", el("a", { href: `mailto:${c.email}` }, c.email)) : null,
       c.phone ? el("p", { style: "margin:4px 0" }, "Phone: ", el("a", { href: `tel:${c.phone}` }, c.phone)) : null,
       c.website ? el("p", { style: "margin:4px 0" }, "Website: ", el("a", { href: /^https?:/.test(c.website) ? c.website : "https://" + c.website, target: "_blank", rel: "noopener" }, c.website)) : null);
-    wrap.append(el("div", {}, el("h1", {}, h), el("p", { class: "lead" }, p),
+    wrap.append(el("div", {}, el("h1", {}, h), el("p", { class: "lead" }, p), savedNote,
       ...acc.map(who),
       ...(due || []).map((d) => reviewAfterMatch(token, d, wrap)),
       oq.length ? el("div", { style: "margin-top:14px" }, el("h2", {}, oq.length > 1 ? "Co-hosts asked you questions" : "A co-host asked you a question"), el("p", { class: "fine", style: "text-align:left;margin:0 0 8px" }, "Pick an answer. Co-hosts see who you are only after one accepts."),
         ...oq.map((q) => answerBox(q.question, async (txt) => { const { error } = await sb.rpc("lead_status_answer", { p_token: token, p_offer_id: q.id, p_text: txt }); if (error) throw error; viewRequest(token).then((w) => wrap.replaceWith(w)); }, q.choices))) : null,
       el("div", { class: "card", style: "padding:14px 18px;margin-top:16px" }, el("h2", { style: "font-size:17px;margin:0 0 6px" }, "Your request"),
-        line("Where", s.country && s.country !== "United States" ? `${where}, ${s.country}` : where), line("Help", s.job), line("On site or remote", mode), line("Bedrooms", s.bedrooms == null ? "" : s.bedrooms === 0 ? "Studio" : String(s.bedrooms)), line("Sent", sent)),
+        line("Where", s.country && s.country !== "United States" ? `${where}, ${s.country}` : where), line("Help", cap(s.job)), line("On site or remote", mode), line("Home", cap(s.home_type)), line("Bedrooms", s.bedrooms == null ? "" : s.bedrooms === 0 ? "Studio" : String(s.bedrooms)), line("Bathrooms", s.bathrooms == null ? "" : String(+s.bathrooms)), line("Sleeps", s.sleeps == null ? "" : String(s.sleeps)),
+        line("Features", (s.features || []).map(cap).join(", ")), line("Listed yet", { listed: "Already listed on Airbnb or Vrbo", new: "Not listed yet" }[s.listed] || ""), line("Rating", cap(s.rating_band)), line("Wants to start", cap(s.start_when)),
+        s.note ? el("div", { class: "kv kv-note" }, el("span", {}, "Your note"), el("b", {}, s.note)) : null, line("Sent", sent)),
       el("p", { class: "fine", style: "text-align:left;margin-top:12px" }, "Keep this page's link: Pairhost does not email or text it to you. Anyone with it can see where the request stands, never your contact details. To delete this request, write to support@pairhost.co."),
       S.user ? el("p", {}, el("a", { class: "btn", href: "/me" }, "Your dashboard")) : null));
+    // v213: keep the state line true without a manual reload. Polls every 30 s while the page is open and the request is still moving;
+    // skips a round while the owner is typing an answer, and stops once the page is gone or the request is finished.
+    if (!acc.length && s.state !== "closed") {
+      const timer = setInterval(async () => {
+        if (!document.body.contains(wrap)) return clearInterval(timer);
+        if (document.hidden || wrap.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
+        try { const w = await viewRequest(token); if (document.body.contains(wrap)) { const y = scrollY; wrap.replaceWith(w); scrollTo(0, y); } clearInterval(timer); } catch (_e) { /* try again next round */ }
+      }, 30000);
+    }
     return wrap;
   }
 

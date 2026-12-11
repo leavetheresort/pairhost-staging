@@ -1315,3 +1315,7 @@ footer { padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px)); }
 .grade-big.g-B, .grade-chip.g-B { color: var(--ok); background: var(--ok-bg); border-color: #BFE0CF; }
 .grade-big.g-D, .grade-big.g-F, .grade-chip.g-D, .grade-chip.g-F { color: var(--warn); background: var(--warn-bg); border-color: #F0D2B5; }
 .grade-big.g-na { color: var(--ink-2); background: var(--chip); border-color: var(--line); }
+/* v213: long values (features, the owner's own note) wrap under their label instead of squeezing it. */
+.kv b { text-align: right; font-weight: 600; overflow-wrap: anywhere; }
+.kv.kv-note { flex-direction: column; gap: 4px; }
+.kv.kv-note b { text-align: left; font-weight: 400; white-space: pre-wrap; }
