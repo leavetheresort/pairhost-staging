@@ -311,7 +311,7 @@
     const inp = name && form.querySelector(`[name="${name}"]`); if (!inp) return null;
     const id = "err-" + name, line = el("p", { class: "field-err", id }, msg);
     if (["radio", "checkbox"].includes(inp.type)) { const g = inp.closest(".checks") || inp.parentElement; g.after(line); form.querySelectorAll(`[name="${name}"]`).forEach((x) => { x.setAttribute("aria-invalid", "true"); x.setAttribute("aria-describedby", id); }); return g; }
-    (inp.closest("label") || inp.parentElement).append(line); inp.setAttribute("aria-invalid", "true"); inp.setAttribute("aria-describedby", id); return inp;
+    (inp.closest("label") ? inp.after(line) : inp.parentElement.append(line)); inp.setAttribute("aria-invalid", "true"); inp.setAttribute("aria-describedby", id); return inp;
   };
   // check(o) returns null, one [message, fieldName] pair, or a list of pairs. Every missing field is marked at once, each message sits
   // under its own field, the first one is scrolled to and focused, and all of them stay until that field passes (v211). The box by the
