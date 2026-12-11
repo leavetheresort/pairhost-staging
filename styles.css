@@ -1519,3 +1519,5 @@ summary { min-height: 44px; }
 .form-msg { color: #9b2c1f; }
 .form-msg:empty { min-height: 0 !important; }
 .code.inline { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; background: var(--bg-soft, #faf5f7); padding: 2px 6px; border-radius: 6px; overflow-wrap: anywhere; }
+/* Honeypot on the request form: off screen for people and screen readers, still in the form for scripts that fill every field. */
+.hp-field { position: absolute !important; left: -10000px !important; width: 1px; height: 1px; overflow: hidden; }

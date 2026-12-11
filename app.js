@@ -410,7 +410,7 @@
     form.append(
       el("h2", { class: "form-sec" }, "Where is the home?"),
       el("div", { class: "two" }, field("Country", el("input", { name: "country", list: "ph-req-countries", autocomplete: "country-name", value: "United States", required: true })),
-        field("Town, city or region", el("input", { name: "place", list: "ph-towns", required: true, maxlength: 80, placeholder: "Lake Harmony, PA" }), "No street address. Co-hosts see the town, never the address.")), townList, countryList,
+        field("Town or city, and its region", el("input", { name: "place", list: "ph-towns", required: true, maxlength: 80, placeholder: "Lake Harmony, PA" }), "No street address. In the Poconos, co-hosts see the town. Anywhere else they see only the region and country (for example Galway, County Galway shows as County Galway, Ireland) until one accepts.")), townList, countryList,
       el("div", { class: "two" }, field("Bedrooms", el("select", { name: "bedrooms", required: true }, el("option", { value: "" }, "Choose"), el("option", { value: "0" }, "Studio"), ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => el("option", { value: String(n) }, n === 10 ? "10 or more" : String(n))))),
         field("Listed yet?", el("select", { name: "status", required: true }, el("option", { value: "" }, "Choose"), el("option", { value: "Listed" }, "Listed on Airbnb, Vrbo or similar"), el("option", { value: "Not listed yet" }, "Not listed yet")))),
       el("h2", { class: "form-sec" }, "What help do you want?"),
@@ -422,7 +422,8 @@
       el("div", { class: "two" }, field("Your name", el("input", { name: "name", required: true, autocomplete: "name", maxlength: 80 })),
         field("Email or mobile", el("input", { name: "contact", required: true, autocomplete: "email", maxlength: 120, placeholder: "you@example.com or +1 570 555 0100" }), "Any country. Shared only with a co-host who accepts.")),
       field("Listing link (optional)", el("input", { name: "link", type: "url", inputmode: "url", maxlength: 500, placeholder: "https://www.airbnb.com/rooms/..." }), "Shared only with a co-host who accepts."),
-      field("Anything else? (optional)", el("textarea", { name: "note", rows: 3, maxlength: 600, placeholder: "Hot tub, pets allowed, you live out of state..." }), "Co-hosts see this note with any email, phone number or link removed."),
+      field("Anything else? (optional)", el("textarea", { name: "note", rows: 3, maxlength: 600, placeholder: "Pets allowed, you live out of state..." }), "Co-hosts see this note only after one accepts your request. Before that they see the fixed answers above."),
+      el("div", { class: "hp-field", "aria-hidden": "true" }, el("label", {}, "Leave this empty", el("input", { name: "website", tabindex: "-1", autocomplete: "off" }))),
       el("p", { class: "fine", style: "text-align:left" }, "Already have a co-host? Co-hosts who are offered this request see no name, address, contact details or link unless they accept it."),
       err, el("button", { class: "btn primary lg", type: "submit" }, "Send my request"),
       el("p", { class: "fine", style: "text-align:left;margin-top:8px" }, "Free. Owners never pay Pairhost. Nothing is sent to you by email or text."));
@@ -444,10 +445,13 @@
       return null;
     };
     const validate = liveCheck(form, err, check);
+    let shownAt = Date.now(); // a person needs more than a few seconds for this form; a script does not (M4, with the database limit)
     form.onsubmit = async (e) => {
       e.preventDefault(); const b = form.querySelector("button[type=submit]");
       if (b.disabled || !validate()) return;
       const o = readForm(form);
+      if (String(o.website || "").trim()) { wrap.replaceChildren(el("div", { class: "success" }, el("h1", {}, "Request saved"))); return; }
+      if (Date.now() - shownAt < 4000) { shownAt = 0; return showErr(err, "That was very quick. Check your answers, then press Send my request again."); }
       const place = String(o.place || "").trim(), country = String(o.country || "").trim(), c = contactOf(o.contact);
       if (!sb) return showErr(err, "Requests are offline in this preview.");
       b.disabled = true; b.textContent = "Sending...";
@@ -457,7 +461,7 @@
       const meta = { ...mkMeta({}), kind: "quote_request", from: "request", status_token: token, place: town ? town.name : place, country: us ? "United States" : country, help_mode: o.help_mode, name: String(o.name).trim(),
         phone: c.kind === "phone" ? c.value : null, bedrooms: +o.bedrooms, link: o.link || null, note: String(o.note || "").trim() || null, card: { job: o.job, status: o.status, start: o.start } };
       const { error } = await sb.from("waitlist").insert({ email: c.kind === "email" ? c.value : "", side: `Owner request, ${o.bedrooms} BR`, town_slug: town ? town.slug : null, source: "request", meta });
-      if (error) { b.disabled = false; b.textContent = "Send my request"; return showErr(err, saveFailText("Your request", error)); }
+      if (error) { b.disabled = false; b.textContent = "Send my request"; return showErr(err, /too many requests/i.test(error.message || "") ? error.message : saveFailText("Your request", error)); }
       track("quote_submit", { from: "request", mode: o.help_mode, poconos: !!town }); funnel("request_submit");
       try { localStorage.setItem("ph_last_request", token); } catch (_) {}
       wrap.replaceChildren(el("div", { class: "success" }, el("div", { class: "ok" }, "✓"), el("h1", {}, "Request saved"),
@@ -500,8 +504,8 @@
     wrap.append(el("div", {}, el("h1", {}, h), el("p", { class: "lead" }, p),
       ...acc.map(who),
       ...(due || []).map((d) => reviewAfterMatch(token, d, wrap)),
-      oq.length ? el("div", { style: "margin-top:14px" }, el("h2", {}, oq.length > 1 ? "Co-hosts asked you questions" : "A co-host asked you a question"), el("p", { class: "fine", style: "text-align:left;margin:0 0 8px" }, "Answer here. Any email, phone number or link in your answer is removed until a co-host accepts."),
-        ...oq.map((q) => answerBox(q.question, async (txt) => { const { error } = await sb.rpc("lead_status_answer", { p_token: token, p_offer_id: q.id, p_text: txt }); if (error) throw error; viewRequest(token).then((w) => wrap.replaceWith(w)); }))) : null,
+      oq.length ? el("div", { style: "margin-top:14px" }, el("h2", {}, oq.length > 1 ? "Co-hosts asked you questions" : "A co-host asked you a question"), el("p", { class: "fine", style: "text-align:left;margin:0 0 8px" }, "Pick an answer. Co-hosts see who you are only after one accepts."),
+        ...oq.map((q) => answerBox(q.question, async (txt) => { const { error } = await sb.rpc("lead_status_answer", { p_token: token, p_offer_id: q.id, p_text: txt }); if (error) throw error; viewRequest(token).then((w) => wrap.replaceWith(w)); }, q.choices))) : null,
       el("div", { class: "card", style: "padding:14px 18px;margin-top:16px" }, el("h2", { style: "font-size:17px;margin:0 0 6px" }, "Your request"),
         line("Where", s.country && s.country !== "United States" ? `${where}, ${s.country}` : where), line("Help", s.job), line("On site or remote", mode), line("Bedrooms", s.bedrooms == null ? "" : s.bedrooms === 0 ? "Studio" : String(s.bedrooms)), line("Sent", sent)),
       el("p", { class: "fine", style: "text-align:left;margin-top:12px" }, "Keep this page's link: Pairhost does not email or text it to you. Anyone with it can see where the request stands, never your contact details. To delete this request, write to support@pairhost.co."),
@@ -579,8 +583,13 @@
   // Figures come only from what Pairhost holds: live co-host fees (calcFees) and owner-reported revenue on Pairhost listings.
   // No AirDNA, no invented numbers. A town with fewer than 3 owner reports shows the fee range only.
   // Owner answers a co-host's question. submit(text) throws on failure; the caller re-renders on success.
-  function answerBox(question, submit) {
-    const ta = el("textarea", { rows: 3, maxlength: 600, placeholder: "Your answer", "aria-label": "Your answer", style: "width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px" }); const btn = el("button", { class: "btn primary", type: "submit" }, "Send answer");
+  // A menu question (0056) is answered with one of its choices; an older free-text question keeps a short text answer.
+  function answerBox(question, submit, choices) {
+    if (Array.isArray(choices) && choices.length) {
+      const btns = choices.map((c) => el("button", { type: "button", class: "btn", onclick: async (e) => { btns.forEach((x) => (x.disabled = true)); try { await submit(c); toast("Answer sent"); } catch (err) { btns.forEach((x) => (x.disabled = false)); toast(err.message || "Could not send", "err"); } } }, c));
+      return el("div", { class: "card", style: "padding:12px;margin:8px 0" }, el("p", { style: "margin:0 0 8px" }, el("b", {}, "Question: "), question), el("div", { style: "display:flex;gap:6px;flex-wrap:wrap", role: "group", "aria-label": "Your answer" }, btns));
+    }
+    const ta = el("textarea", { rows: 2, maxlength: 200, placeholder: "A short answer", "aria-label": "Your answer", style: "width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px" }); const btn = el("button", { class: "btn primary", type: "submit" }, "Send answer");
     return el("form", { class: "card", style: "padding:12px;margin:8px 0", onsubmit: async (e) => { e.preventDefault(); if (ta.value.trim().length < 2) return toast("Write an answer first", "err"); btn.disabled = true; try { await submit(ta.value.trim()); toast("Answer sent"); } catch (err) { btn.disabled = false; toast(err.message || "Could not send", "err"); } } },
       el("p", { style: "margin:0 0 8px" }, el("b", {}, "Question: "), question), ta, el("div", { style: "margin-top:8px" }, btn));
   }
@@ -958,7 +967,7 @@
     await loadMe(); await saveContact(d); delete d.password; return true;
   }
   const refNote = () => { const r = pendingRef(); if (!r) return null; const n = el("div", { class: "note", style: "font-size:13px;margin-bottom:12px" }, "Referred by a Pairhost co-host. They will see that you joined, nothing else."); if (sb) sb.rpc("referrer_name", { p_slug: r.slug }).then(({ data }) => { if (data) n.textContent = `Referred by ${data}. They will see that you joined, nothing else. You still choose who you work with.`; }); return n; };
-  const accountStep = (d) => S.user ? el("div", {}, el("div", { class: "note" }, `Signed in as ${S.user.email}.`), consentFields(d)) : el("div", {}, refNote(), appleButton(curPath()), field("Your name", el("input", { name: "full_name", required: true, value: d.full_name || "" })), el("div", { class: "two" }, field("Email", el("input", { type: "email", name: "email", required: true, value: d.email || "" })), field("Password", el("input", { type: "password", name: "password", required: true, minlength: 8, placeholder: "8+ characters" }))), consentFields(d), el("div", { class: "fine", style: "text-align:left" }, "Already have an account? ", el("a", { href: "#", style: "text-decoration:underline", onclick: (e) => { e.preventDefault(); openModal(signinView(curPath())); } }, "Sign in")));
+  const accountStep = (d) => S.user ? el("div", {}, el("div", { class: "note" }, `Signed in as ${S.user.email}.`), consentFields(d)) : el("div", {}, refNote(), appleButton(curPath()), field("Your first and last name", el("input", { name: "full_name", required: true, autocomplete: "name", value: d.full_name || "" })), el("div", { class: "two" }, field("Email", el("input", { type: "email", name: "email", required: true, value: d.email || "" })), field("Password", el("input", { type: "password", name: "password", required: true, minlength: 8, placeholder: "8+ characters" }))), consentFields(d), el("div", { class: "fine", style: "text-align:left" }, "Already have an account? ", el("a", { href: "#", style: "text-decoration:underline", onclick: (e) => { e.preventDefault(); openModal(signinView(curPath())); } }, "Sign in")));
 
   const flag = (v) => v === "on" || v === true || (Array.isArray(v) && v.includes("on"));
   let DIR = null; // live co-host directory for the "hide from" picker
@@ -1039,7 +1048,7 @@
       if (sb) sb.from("cohost_references").select("*").eq("cohost_profile_id", m.id).then(({ data }) => { d.references = (data || []).map((r) => ({ name: r.name, email: r.email, property: r.property })); saveWz("cohost"); }); }
     if (i === 0 && !short) { form.append(accountStep(d), el("button", { class: "btn primary lg", type: "submit" }, "Continue")); form.onsubmit = next(async () => { if (!sb) throw new Error("Accounts are offline in this preview."); await ensureAccount(d, "cohost"); }); }
     if (short) { const sel = d.towns || []; const joinErr = formErr(); form.noValidate = true;
-      form.append(S.user ? el("div", { class: "note" }, `Signed in as ${S.user.email}.`) : el("div", {}, refNote(), appleButton(curPath()), el("div", { class: "two" }, field("Your name", el("input", { name: "full_name", required: true, autocomplete: "name", value: d.full_name || "" })), field("Business name", el("input", { name: "business_name", required: true, value: d.business_name || "" }), "Working solo? Use your own name.")),
+      form.append(S.user ? el("div", { class: "note" }, `Signed in as ${S.user.email}.`) : el("div", {}, refNote(), appleButton(curPath()), el("div", { class: "two" }, field("Your first and last name", el("input", { name: "full_name", required: true, autocomplete: "name", value: d.full_name || "" }), "Owners see your first name and last initial until you accept their request."), field("Business name", el("input", { name: "business_name", required: true, value: d.business_name || "" }), "Working solo? Use your own name.")),
           el("div", { class: "two" }, field("Email", el("input", { type: "email", name: "email", required: true, autocomplete: "email", value: d.email || "" }), "For signing in. An owner sees it only after you accept their request."), field("Mobile phone (optional)", el("input", { type: "tel", name: "phone", autocomplete: "tel", inputmode: "tel", placeholder: "+1 570 555 0100", value: d.phone || S.profile?.phone || "" }), "Any country. Include the country code if you are outside the US. Owners see it only after you accept their request.")),
           field("Password", el("input", { type: "password", name: "password", required: true, minlength: 8, placeholder: "8+ characters", autocomplete: "new-password" }), "At least 8 characters.")),
         S.user ? field("Business name", el("input", { name: "business_name", required: true, value: d.business_name || "" }), "Working solo? Use your own name.") : null,
@@ -1058,7 +1067,7 @@
       wireWorkMode(form);
       const check = (o) => {
         if (!S.user) {
-          if (String(o.full_name || "").trim().length < 2) return ["Type your name.", "full_name"];
+          if (String(o.full_name || "").trim().split(/\s+/).filter((w) => w.length > 0).length < 2) return ["Type your first and last name.", "full_name"];
           if (String(o.business_name || "").trim().length < 2) return ["Type your business name, or your own name if you work solo.", "business_name"];
           if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(o.email || "").trim())) return ["Type the email you will sign in with.", "email"];
           if (o.phone && !anyPhone(o.phone)) return ["That phone number does not look complete. Use digits with the country code, like +351 912 345 678, or leave it empty.", "phone"];
@@ -1085,7 +1094,7 @@
           const { error } = await sb.from("cohost_profiles").insert(row).select().single(); if (error) throw error;
           { await sb.from("profiles").update({ role: S.profile?.role === "owner" ? "both" : "cohost", ...(ph ? { phone: ph } : {}) }).eq("id", S.user.id); }
           WZ.cohost = { done: true }; saveWz("cohost"); await loadMe(); await loadData(); render();
-        } catch (err) { showErr(joinErr, netText(err && err.message) ? saveFailText("Your profile", err) : authText(err)); b.disabled = false; } }; }
+        } catch (err) { showErr(joinErr, netText(err && err.message) ? saveFailText("Your profile", err) : /too many requests/i.test(String(err && err.message)) ? err.message : authText(err)); b.disabled = false; } }; }
     if (!short && i === 1) { form.append(el("div", { class: "two" }, field("Business name", el("input", { name: "business_name", required: true, value: d.business_name || "" })), field("Your name as shown", el("input", { name: "display_name", required: true, value: d.display_name || shortName(d.full_name || S.profile?.full_name || ""), placeholder: "First name and last initial" }))),
       field("Business type", radios("business_type", Object.entries(T.businessType), d.business_type || "solo")),
       el("div", { class: "two" }, field("Years co-hosting", el("input", { type: "number", name: "years_experience", min: 0, max: 40, value: d.years_experience ?? "" })), field("Properties you manage today", el("input", { type: "number", name: "properties_managed", min: 0, value: d.properties_managed ?? "" }))),
@@ -1169,10 +1178,6 @@
   // ---------- Owner leads (lead engine, docs/engineering/lead-engine.md) ----------
   // The co-host sees only the fixed lead-card fields (view lead_cards). Contact details arrive after Accept.
   const LEAD_PH = "[contact details are shared after the lead is accepted]";
-  async function screenedText(text) { // the screen-text function adds the Claude check when a key exists; the database re-applies the rules either way
-    try { const { data, error } = await Promise.race([sb.functions.invoke("screen-text", { body: { text } }), new Promise((r) => setTimeout(() => r({ error: 1 }), 6000))]); if (!error && data && typeof data.text === "string") return data.text; } catch (_) {}
-    return text;
-  }
   const leftText = (iso) => { const h = (new Date(iso) - Date.now()) / 36e5; return h <= 0 ? "closed" : h < 1 ? "under 1 hour left" : `${Math.floor(h)} h left`; };
   function leadCard(o, reload) {
     const town = o.place || (o.town_slug ? HM.townName(o.town_slug) : "Place not given") + "";
@@ -1184,19 +1189,22 @@
       el("div", { class: "top" }, el("h3", {}, `${where}${o.bedrooms != null ? `, ${o.bedrooms === 0 ? "studio" : o.bedrooms + " bedroom"}` : ""}`), el("span", { class: "m" }, o.offer_status === "accepted" ? "Accepted" : open ? leftText(o.expires_at) : o.offer_status === "passed" ? "Passed" : "Closed")),
       o.summary ? el("p", {}, o.summary) : null,
       el("div", { class: "pills" }, facts.map((f) => el("span", { class: "pill" }, f)), modeTxt ? el("span", { class: "pill" }, modeTxt) : null, (o.features || []).map((f) => el("span", { class: "pill" }, f))),
-      o.note ? el("p", { style: "margin:8px 0 0" }, el("b", {}, "Owner's note: "), o.note) : null,
+      o.note ? el("p", { style: "margin:8px 0 0" }, el("b", {}, "Owner's note: "), o.note) : o.offer_status !== "accepted" ? el("p", { class: "fine", style: "text-align:left;margin:6px 0 0" }, o.country && o.country !== "United States" || o.place && !o.town_slug ? "Any note from the owner, and the exact town, are shown after you accept." : "Any note from the owner is shown after you accept.") : null,
       o.match_reason ? el("p", { class: "fine", style: "text-align:left;margin:6px 0 0" }, o.match_reason) : null,
-      el("p", { class: "fine", style: "text-align:left;margin:6px 0 0" }, o.offer_status === "accepted" ? "You accepted this lead. Name and contact are shown below." : `Offered to ${pl(o.offered_count || 1, "co-host", "co-hosts")}. Name and contact are shared after you accept. During prelaunch, accepting is free.`));
+      el("p", { class: "fine", style: "text-align:left;margin:6px 0 0" }, o.offer_status === "accepted" ? "You accepted this lead. Name and contact are shown below." : `Offered to ${pl(o.offered_count || 1, "co-host", "co-hosts")}. Name and contact are shared after you accept. During prelaunch, accepting is free, up to 5 requests a day.`));
     if (o.question) card.append(el("div", { class: "note", style: "font-size:13px;margin-top:8px" }, el("b", {}, "Your question: "), o.question, el("br"), o.answer ? el("span", {}, el("b", {}, "Owner's answer: "), o.answer) : el("span", { class: "fine" }, o.offer_status === "accepted" ? "Waiting for the owner's answer. It will appear here and in your conversation." : "Waiting for the owner's answer. The owner sees your question on their request page.")));
     if (open) {
-      const ask = !o.question ? el("button", { class: "btn", type: "button", onclick: () => {
-        const ta = el("textarea", { rows: 3, maxlength: 400, required: true, placeholder: "e.g. Is the home free in March, and is there a hot tub cover?" });
-        const f = el("form", { class: "form", onsubmit: async (e) => { e.preventDefault(); const b = f.querySelector("button[type=submit]"); b.disabled = true; try { const txt = await screenedText(ta.value.trim()); const { data, error } = await sb.rpc("lead_ask", { p_offer_id: o.offer_id, p_text: txt }); if (error) throw error; closeModal(); if (data && data.includes(LEAD_PH)) toast("Sent. Phone numbers, emails and links are removed until the lead is accepted."); else toast("Question sent. The owner sees it on their request page."); reload(); } catch (err) { toast(err.message, "err"); b.disabled = false; } } },
-          field("Your question (one per lead)", ta, "Phone numbers, emails and links are removed until you accept."), el("button", { class: "btn primary lg", type: "submit" }, "Send question"));
+      // One question per lead, chosen from a fixed list (0056, M1): free text could carry a name or a business to look up.
+      const ask = !o.question ? el("button", { class: "btn", type: "button", onclick: async () => {
+        const { data: menu, error: me } = await sb.from("lead_question_menu").select("id, question").order("sort");
+        if (me || !menu || !menu.length) return toast("The questions could not load. Try again in a minute.", "err");
+        const opts = el("div", { class: "checks", role: "radiogroup", "aria-label": "Questions", style: "display:grid;gap:8px" }, menu.map((q) => el("label", {}, el("input", { type: "radio", name: "qid", value: q.id, required: true }), q.question)));
+        const f = el("form", { class: "form", onsubmit: async (e) => { e.preventDefault(); const qid = (f.querySelector("input[name=qid]:checked") || {}).value; if (!qid) return toast("Choose a question first", "err"); const b = f.querySelector("button[type=submit]"); b.disabled = true; try { const { error } = await sb.rpc("lead_ask", { p_offer_id: o.offer_id, p_text: qid }); if (error) throw error; closeModal(); toast("Question sent. The owner sees it on their request page."); reload(); } catch (err) { toast(err.message, "err"); b.disabled = false; } } },
+          opts, el("p", { class: "fine", style: "text-align:left" }, "The owner answers by picking one of a few short answers. Names and contact details are shared after you accept."), el("button", { class: "btn primary lg", type: "submit" }, "Send question"));
         openModal(el("div", {}, el("h2", {}, "Ask the owner one question"), f)); } }, "Ask one question") : null;
       card.append(el("div", { class: "ft" }, el("span", {}, ""), el("div", { style: "display:flex;gap:6px;flex-wrap:wrap" }, ask,
         el("button", { class: "btn", type: "button", onclick: async (e) => { if (!confirm("Pass on this lead? It moves to the next co-host.")) return; e.target.disabled = true; const { error } = await sb.rpc("pass_lead", { p_offer_id: o.offer_id }); if (error) { e.target.disabled = false; return toast(error.message, "err"); } track("lead_passed"); reload(); } }, "Pass"),
-        el("button", { class: "btn primary", type: "button", onclick: async (e) => { e.target.disabled = true; const { error } = await sb.rpc("accept_lead", { p_offer_id: o.offer_id }); if (error) { e.target.disabled = false; return toast(error.message, "err"); } track("lead_accepted"); toast("Lead accepted. The owner's contact is below."); reload(); } }, "Accept"))));
+        el("button", { class: "btn primary", type: "button", onclick: async (e) => { e.target.disabled = true; const { error } = await sb.rpc("accept_lead", { p_offer_id: o.offer_id }); if (error) { e.target.disabled = false; return toast(netText(error.message) ? "Pairhost could not be reached. Check your connection and try again." : error.message, "err"); } track("lead_accepted"); toast("Lead accepted. The owner's contact is below."); reload(); } }, "Accept"))));
     }
     if (o.offer_status === "accepted") {
       const box = el("div", { class: "note", style: "margin-top:8px;font-size:14px" }, "Loading contact…"); card.append(box);
@@ -1428,7 +1436,7 @@
     if (!S.user) { main.append(el("div", { class: "modal", style: "margin:40px auto;box-shadow:none;border:1px solid var(--line)" }, signinView("/inbox"))); return main; }
     main.append(el("div", { class: "board-hd" }, el("div", {}, el("h1", {}, "Inbox"), el("p", {}, "Conversations about requests a co-host accepted. You both already see each other's contact details."))));
     const oqBox = el("div", {}); main.append(oqBox);
-    sb.rpc("owner_lead_questions").then(({ data: qs }) => { if (!qs || !qs.length) return; oqBox.append(el("div", { class: "note", style: "margin-bottom:14px" }, el("b", {}, qs.length > 1 ? "Co-hosts have questions about your home" : "A co-host has a question about your home"), el("p", { class: "fine", style: "text-align:left;margin:4px 0 0" }, "Answer here. Any email, phone number or link in your answer is removed until a co-host accepts."), ...qs.map((q) => answerBox(q.question, async (txt) => { const { error } = await sb.rpc("owner_answer_question", { p_offer_id: q.offer_id, p_text: txt }); if (error) throw error; oqBox.replaceChildren(); })))); });
+    sb.rpc("owner_lead_questions").then(({ data: qs }) => { if (!qs || !qs.length) return; oqBox.append(el("div", { class: "note", style: "margin-bottom:14px" }, el("b", {}, qs.length > 1 ? "Co-hosts have questions about your home" : "A co-host has a question about your home"), el("p", { class: "fine", style: "text-align:left;margin:4px 0 0" }, "Pick an answer. Co-hosts see who you are only after one accepts."), ...qs.map((q) => answerBox(q.question, async (txt) => { const { error } = await sb.rpc("owner_answer_question", { p_offer_id: q.offer_id, p_text: txt }); if (error) throw error; oqBox.replaceChildren(); }, q.choices)))); });
     const layout = el("div", { class: "inbox" }); main.append(layout); { const h = document.querySelector(".hdr"); if (h) document.documentElement.style.setProperty("--hdr-h", h.offsetHeight + "px"); }
     const list = el("div", { class: "threads" }, el("div", { class: "empty", style: "padding:24px" }, "Loading…")); const pane = el("div", { class: "pane" }); layout.append(list, pane);
     const { data: threads } = await sb.from("threads").select("*").order("last_message_at", { ascending: false, nullsFirst: false });
@@ -1667,6 +1675,14 @@
       (pendRev || []).length ? el("div", { class: "posts" }, pendRev.map((r) => el("div", { class: "post" }, el("div", { class: "top" }, el("h3", {}, r.business_name), el("span", { class: "chip" }, "★".repeat(r.rating))),
         el("p", { style: "margin:0 0 6px" }, r.body), el("div", { class: "m" }, `${r.owner_name} · property town: ${HM.townName(r.property_town)}${r.months_together ? ` · ${r.months_together} months together` : ""} · outside Pairhost`),
         el("div", { class: "ft" }, el("button", { class: "btn", onclick: () => act(() => sb.rpc("admin_decide_review", { p_review_id: r.id, p_approve: false }), "Review rejected") }, "Reject"), el("button", { class: "btn primary", onclick: () => act(() => sb.rpc("admin_decide_review", { p_review_id: r.id, p_approve: true }), "Review approved") }, "Approve"))))) : el("p", { class: "empty", style: "padding:16px 0" }, "No outside reviews waiting.")));
+    // Accept limit (0056, M8): 5 accepted requests per co-host per 24 hours unless lifted here.
+    { const { data: live } = await sb.from("cohost_profiles").select("id, business_name, display_name, accept_daily_cap").eq("status", "live").order("business_name");
+      const pick = el("select", { "aria-label": "Co-host" }, el("option", { value: "" }, "Choose a live co-host"), (live || []).map((c) => el("option", { value: c.id }, `${c.business_name} (now ${c.accept_daily_cap ?? 5} a day)`)));
+      const cap = el("input", { type: "number", min: 0, max: 1000, value: 5, "aria-label": "Accepts per 24 hours", style: "width:110px" });
+      main.append(el("div", { class: "dash-sec", id: "admin-accept-cap" }, el("div", { class: "results-hd" }, el("h2", {}, "Accept limit")),
+        el("p", { class: "fine", style: "text-align:left" }, "Each co-host can accept 5 requests in any 24 hours, so one account cannot collect every owner's details. Raise it for a co-host you trust."),
+        el("form", { class: "form", style: "display:flex;gap:8px;flex-wrap:wrap;align-items:center", onsubmit: (e) => { e.preventDefault(); if (!pick.value) return toast("Choose a co-host", "err"); act(() => sb.rpc("admin_set_accept_cap", { p_id: pick.value, p_cap: cap.value === "" ? null : +cap.value }), "Accept limit saved"); } },
+          pick, cap, el("button", { class: "btn primary", type: "submit" }, "Save limit")))); }
     // Trust: reports and account suspension (migration 0008, docs/trust/abuse-guards.md)
     const [{ data: reports }, { data: users }] = await Promise.all([sb.rpc("admin_reports"), sb.rpc("admin_users")]);
     const suspendBtn = (uid, suspended, label) => el("button", { class: "btn" + (suspended ? "" : " primary"), style: "padding:6px 12px;font-size:13px", onclick: () => { if (suspended) { if (confirm(`Lift the suspension on ${label}?`)) act(() => sb.rpc("admin_suspend_user", { p_user_id: uid, p_suspend: false }), "Suspension lifted"); return; } const why = prompt(`Suspend ${label}? They cannot message, pitch or publish until you lift it. Reason (kept private):`, "Terms violation"); if (why === null) return; act(() => sb.rpc("admin_suspend_user", { p_user_id: uid, p_suspend: true, p_reason: why }), "Account suspended"); } }, suspended ? "Unsuspend" : "Suspend");
