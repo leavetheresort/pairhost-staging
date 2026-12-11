@@ -32,7 +32,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Allison&display=swap">
-  <link rel="stylesheet" href="/styles.css?v=208-094acdd">
+  <link rel="stylesheet" href="/styles.css?v=208-81c2a52">
   <link rel="canonical" href="https://pairhost.co/privacy">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Pairhost", "item": "https://pairhost.co/"}, {"@type": "ListItem", "position": 2, "name": "Privacy policy", "item": "https://pairhost.co/privacy"}]}</script>
 </head>
@@ -41,12 +41,14 @@
   <header class="hdr">
     <div class="wrap">
       <a class="logo" href="/" aria-label="Pairhost home"><span class="wm"><span class="wm-caps">Pair</span><span class="wm-script">host</span></span><span class="tagline">Co-hosts for short-term rentals.</span></a>
-      <nav class="nav" aria-label="Main">
+      <nav class="nav" id="main-nav" aria-label="Main">
         <a href="/request" class="keep">Find a co-host</a>
         <a href="/cohosts" class="keep">Join as a co-host</a>
         <a href="/pricing">Pricing</a>
         <a href="/help">Help</a>
+        <a href="/signin" class="nav-signin">Sign in</a>
       </nav>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-nav">Menu</button>
       <div id="auth-slot" style="display:flex;gap:8px"></div>
     </div>
   </header>
@@ -56,13 +58,13 @@
   <footer>
     <div class="wrap ft">
       <div class="ft-brand"><a class="logo" href="/" aria-label="Pairhost home"><span class="wm"><span class="wm-caps">Pair</span><span class="wm-script">host</span></span></a><p>Co-hosts for short-term rentals.</p><p class="ft-fine">&copy; 2026 Pairhost</p></div>
-      <div class="ft-col"><h2>For owners</h2><a href="/request">Find a co-host</a><a href="/check">Check a listing</a><a href="/guides">Pennsylvania rules guides</a></div>
+      <div class="ft-col"><h2>For owners</h2><a href="/request">Find a co-host</a><a href="/check">Check a listing</a><a href="/guides">Poconos rules guides</a></div>
       <div class="ft-col"><h2>For co-hosts</h2><a href="/cohosts">Join as a co-host</a><a href="/pricing">Pricing</a></div>
       <div class="ft-col"><h2>Pairhost</h2><a href="/help">Help</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:support@pairhost.co">support@pairhost.co</a></div>
     </div>
   </footer>
 
-  <script src="/config.js?v=208-094acdd"></script>
+  <script src="/config.js?v=208-81c2a52"></script>
   <script>
     // Sentry loads after the page is interactive: it only reports errors, so it must not block first paint.
     function shInitSentry() {
@@ -84,8 +86,8 @@
     });
   </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
-  <script src="/data.js?v=208-094acdd"></script>
-  <script src="/app.js?v=208-094acdd"></script>
+  <script src="/data.js?v=208-81c2a52"></script>
+  <script src="/app.js?v=208-81c2a52"></script>
   <script>
     if ("serviceWorker" in navigator && location.protocol === "https:") {
       window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));

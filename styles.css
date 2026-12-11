@@ -1521,3 +1521,46 @@ summary { min-height: 44px; }
 .code.inline { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; background: var(--bg-soft, #faf5f7); padding: 2px 6px; border-radius: 6px; overflow-wrap: anywhere; }
 /* Honeypot on the request form: off screen for people and screen readers, still in the form for scripts that fill every field. */
 .hp-field { position: absolute !important; left: -10000px !important; width: 1px; height: 1px; overflow: hidden; }
+
+/* ===== v209 independent walk fixes (defects 9, 16, 17, 18, 20) ===== */
+/* 17: every control at least 44 px tall (inline links inside sentences excepted). */
+.form .checks label { min-height: 44px; }
+.modal .x { width: 44px; height: 44px; }
+.help-jump .sx-chip, .sx-chip { min-height: 44px; display: inline-flex; align-items: center; }
+footer a { display: inline-flex; align-items: center; min-height: 44px; }
+.fine a, .lead a { display: inline-block; padding: 12px 0; margin: -12px 0; }
+/* 9: radios and checkboxes show the same focus ring as other fields, only for keyboard focus. */
+.form .checks label:focus-within { outline: none; }
+.form .checks label:has(input:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; box-shadow: 0 0 0 4px rgba(162,60,90,.18); }
+.checks input:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+/* 18e: one h2 size on every page. Form section titles are h2 too, in sentence case. */
+#app h2, .doc h2, .modal h2 { font-size: 22px; line-height: 1.3; }
+#app h2.form-sec { font-size: 22px; letter-spacing: 0; text-transform: none; color: var(--ink); margin: 28px 0 6px; font-weight: 700; }
+/* 18f: hints and fine print readable: 14 px, 7.9:1 on white. */
+.hint, .form .hint, .fine { font-size: 14px; color: #5F4A53; }
+/* 18b: every hint has the same gap before the next field. */
+.form label > .hint { display: block; margin: 6px 0 12px; }
+/* 18c, 18d: "short-term" never splits; home sections share one alignment; hero buttons side by side, same width. */
+.nobr { white-space: nowrap; }
+.home3 .how h2, .home3 .privacy2 h2 { text-align: center; }
+.hero3 .hero-cta { flex-direction: row; }
+.hero3 .hero-cta .btn { min-width: 220px; justify-content: center; }
+/* 20: help answers are shown, not hidden in an accordion. */
+.help-doc .faq-item { padding: 14px 0; border-bottom: 1px solid var(--line); }
+.help-doc .faq-item h3 { font-size: 17px; margin: 0 0 6px; }
+.help-doc .faq-item p { margin: 0; color: var(--ink-3); font-size: 15px; line-height: 1.6; }
+/* 18a: the mobile header is one row (logo, Get started, Menu); the links open in a panel under it. */
+.nav-toggle, .nav-signin { display: none; }
+@media (max-width: 760px) {
+  .hdr .wrap { height: 64px !important; flex-wrap: nowrap !important; padding-top: 0 !important; padding-bottom: 0 !important; gap: 8px; }
+  .hdr .nav { display: none !important; }
+  .hdr.open .nav { display: flex !important; flex-direction: column; position: absolute; top: 64px; left: 0; right: 0; width: auto; margin: 0; padding: 6px 16px 14px; background: #fff; border-bottom: 1px solid var(--line); box-shadow: 0 12px 24px rgba(26,16,22,.08); -webkit-mask-image: none; mask-image: none; }
+  .hdr.open .nav { align-items: stretch; }
+  .hdr.open .nav a { display: flex !important; justify-content: flex-start; min-height: 48px; padding: 12px 4px !important; font-size: 16px !important; border-radius: 0 !important; border-bottom: 1px solid var(--line); background: transparent !important; }
+  .hdr.open .nav a:last-child { border-bottom: 0; }
+  .hdr.open .nav a.active::after { display: none; }
+  .hdr.open .nav a.nav-signin:not([hidden]) { display: flex !important; }
+  .nav-toggle { order: 3; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 64px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font: inherit; font-weight: 600; color: var(--ink); }
+  .logo { margin-right: auto; }
+}
+.native-ios .hdr.open .nav a[href="/pricing"] { display: none !important; }
