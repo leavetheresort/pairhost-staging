@@ -2,10 +2,46 @@
   "applinks": {
     "details": [
       {
-        "appIDs": ["6WGF3B823A.com.discoveredintravels.cohost"],
+        "appIDs": [
+          "6WGF3B823A.com.discoveredintravels.cohost"
+        ],
         "components": [
-          { "/": "/inbox", "comment": "Inbox" },
-          { "/": "/inbox/*", "comment": "A conversation: pitch and reply push links open the app" }
+          {
+            "/": "/inbox",
+            "comment": "Inbox"
+          },
+          {
+            "/": "/inbox/*",
+            "comment": "A conversation: pitch and reply push links open the app"
+          },
+          {
+            "/": "/request",
+            "comment": "Owner request"
+          },
+          {
+            "/": "/request/*",
+            "comment": "Request status"
+          },
+          {
+            "/": "/cohosts",
+            "comment": "Join as a co-host"
+          },
+          {
+            "/": "/leads",
+            "comment": "Leads desk"
+          },
+          {
+            "/": "/check",
+            "comment": "Listing check"
+          },
+          {
+            "/": "/r/*",
+            "comment": "A listing report"
+          },
+          {
+            "/": "/requests",
+            "comment": "Your requests"
+          }
         ]
       }
     ]
