@@ -21,7 +21,7 @@
     return n;
   };
   // Owner rating shown only from real approved reviews (the database rolls it up from them): no review, no number, no placeholder.
-  const money = (n) => n == null ? "not given" : "$" + Math.round(n).toLocaleString("en-US");
+  const money = (n) => n == null ? "not given" : Math.round(n).toLocaleString("en-US");  // no currency symbol: co-hosts work in many countries (walk Dec 14, defect 13)
   const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
   const rg = (a, b, sep) => String(a) === String(b) ? a : `${a}${sep}${b}`; // one value when a range is flat ("25%", not "25–25%")
   const ago = (iso) => { if (!iso) return ""; const h = (Date.now() - new Date(iso)) / 36e5; return h < 1 ? "just now" : h < 24 ? Math.round(h) + "h ago" : Math.round(h / 24) + "d ago"; };
@@ -481,7 +481,7 @@
         field("Email or mobile", el("input", { name: "contact", required: true, autocomplete: "off", maxlength: 120, placeholder: `you@example.com or ${countryEg("United States")[1]}` }), "So the co-host who accepts can reach you. Shared only with that co-host; Pairhost itself sends you nothing.")),
       field("Listing link (optional)", el("input", { name: "link", type: "url", inputmode: "url", maxlength: 500, placeholder: "https://www.airbnb.com/rooms/..." }), "Shared only with a co-host who accepts."),
       field("Anything else? (optional)", el("textarea", { name: "note", rows: 3, maxlength: 600, placeholder: "Pets allowed, you live out of state..." }), "Co-hosts see this note only after one accepts your request. Before that they see the fixed answers above."),
-      el("div", { class: "hp-field", "aria-hidden": "true" }, el("label", {}, "Leave this empty", el("input", { name: "website", tabindex: "-1", autocomplete: "off" }))),
+      el("div", { class: "hp-field", "aria-hidden": "true" }, el("label", {}, "Website", el("input", { name: "website", tabindex: "-1", autocomplete: "off" }))),
       el("p", { class: "fine", style: "text-align:left" }, "If you already have a co-host, they cannot tell this request is yours: co-hosts see no name, address, contact details, listing link or note unless they accept it."),
       err, el("button", { class: "btn primary lg", type: "submit" }, "Send my request"),
       el("p", { class: "fine", style: "text-align:left;margin-top:8px" }, "Free. Owners never pay Pairhost. You follow your request on a private page; Pairhost sends no email or text about it."));
@@ -548,18 +548,32 @@
     return wrap;
   }
 
+  // Defect 16: each saved request says where it stands, so two requests for one town can be told apart.
+  function reqStateLine(t) {
+    const line = el("p", { class: "req-state fine", style: "text-align:left;margin:0 0 10px" }, "Checking where it stands\u2026");
+    if (!sb || !TOKEN_RE.test(t)) { line.textContent = ""; return line; }
+    sb.rpc("lead_status", { p_token: t }).then(({ data: s }) => {
+      if (!s) return (line.textContent = "Not found. The link may be wrong.");
+      const acc = (s.accepted_cohosts || []).length ? s.accepted_cohosts[0] : null;
+      const help = s.job ? `${String(s.job).charAt(0).toUpperCase()}${String(s.job).slice(1)}` : "";
+      const st = acc ? `Accepted by ${acc.name || "a co-host"}` : s.state === "closed" ? "Closed: no co-host accepted in time" : s.open_offers > 0 ? `Offered to ${s.open_offers} co-host${s.open_offers === 1 ? "" : "s"}, none accepted yet` : s.offered > 0 ? "Still open" : s.fit_count === 0 ? "Waiting for a co-host who fits" : "Saved";
+      line.replaceChildren(el("span", { class: "chip" + (acc ? " ok" : "") }, st), help ? ` ${help}` : "", s.bedrooms != null ? `, ${s.bedrooms === 0 ? "studio" : s.bedrooms + " bedroom" + (s.bedrooms === 1 ? "" : "s")}` : "");
+    }).catch(() => { line.textContent = ""; });
+    return line;
+  }
   function viewRequests() {
     noindex(); setMeta("Your requests · Pairhost", "Requests sent from this device.", "/requests");
     const list = myRequests();
     const wrap = el("div", { class: "wrap board", style: "max-width:720px" }, el("div", { class: "board-hd" }, el("div", {}, el("h1", {}, "Your requests"), el("p", {}, "Requests you sent from this device. Each one has its own private link."))));
     if (!list.length) { wrap.append(el("div", { class: "empty empty2" }, el("h3", {}, "No requests on this device"), el("p", {}, "A request you send is kept here, and so is any request page you open from its link."), el("a", { class: "btn primary", href: "/request" }, "Find a co-host"))); return wrap; }
     list.forEach((r) => { const card = el("div", { class: "tile req-saved" }, el("h3", { style: "margin:0 0 4px" }, r.place || "Your request"), r.at ? el("p", { class: "fine", style: "text-align:left;margin:0 0 10px" }, "Sent " + new Date(r.at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })) : el("p", { class: "fine", style: "text-align:left;margin:0 0 10px" }, "Opened on this device"),
+      reqStateLine(r.t),
       el("div", { class: "row-btns" }, el("a", { class: "btn primary", href: statusHref(r.t) }, "Open"), copyLinkBtn(r.t), el("button", { class: "btn", type: "button", onclick: () => { forgetRequest(r.t); card.remove(); if (!myRequests().length) render(false, true); } }, "Remove from this device")));
       wrap.append(card); });
     wrap.append(el("p", { class: "fine", style: "text-align:left;margin-top:16px" }, "Removing a request here only forgets the link on this device. The request itself stays open, and the link still works if you saved it elsewhere."), el("p", {}, el("a", { class: "btn", href: "/request" }, "Send another request")));
     return wrap;
   }
-  async function viewRequest(token) {
+  async function viewRequest(token, answered) {
     if (!token) return viewRequestForm();
     setMeta("Your request · Pairhost", "Where your co-host request stands.", "/request"); const m = document.head.querySelector('meta[name="robots"]') || document.head.appendChild(Object.assign(document.createElement("meta"), { name: "robots" })); m.content = "noindex";
     const wrap = el("div", { class: "wrap board", style: "max-width:720px" }, el("p", { class: "eyebrow" }, "Your request"));
@@ -599,11 +613,13 @@
     const tl = el("ol", { class: "rtl" + (s.state === "closed" && !acc.length ? " closed" : ""), "aria-label": "Progress of your request" },
       ["Saved", "Offered", acc.length ? "Accepted" : s.state === "closed" ? "Closed" : "Accepted"].map((t, i) => { const done = i < reached - 1 || (acc.length && i === 2), cur = i === reached - 1 && !(acc.length && i === 2);
         return el("li", { class: done ? "done" : cur ? "cur" : "", "aria-current": cur ? "step" : null }, el("span", { class: "dot", "aria-hidden": "true" }, done ? "\u2713" : String(i + 1)), el("span", {}, t, el("span", { class: "sr-only" }, done ? ": done" : cur ? ": now" : ": not yet"))); }));
-    wrap.append(el("div", {}, el("header", { class: "status-hd" }, el("h1", {}, h), el("p", { class: "lead" }, p)), tl, savedNote,
+    // Defect 10: after the owner answers, the page says so (the question itself leaves the list).
+    const answeredNote = answered ? el("div", { class: "inline-msg ok answered-note", role: "status", tabindex: "-1" }, el("b", {}, "Answer sent. "), `You answered "${answered.q}" with "${answered.a}". The co-host sees your answer on their copy of the request, still without your name or contact details.`) : null;
+    wrap.append(el("div", {}, el("header", { class: "status-hd" }, el("h1", {}, h), el("p", { class: "lead" }, p)), tl, savedNote, answeredNote,
       ...acc.map(who),
       ...(due || []).map((d) => reviewAfterMatch(token, d, wrap)),
       oq.length ? el("div", { style: "margin-top:14px" }, el("h2", {}, oq.length > 1 ? "Co-hosts asked you questions" : "A co-host asked you a question"), el("p", { class: "fine", style: "text-align:left;margin:0 0 8px" }, "Pick an answer. Co-hosts see who you are only after one accepts."),
-        ...oq.map((q) => answerBox(q.question, async (txt) => { const { error } = await sb.rpc("lead_status_answer", { p_token: token, p_offer_id: q.id, p_text: txt }); if (error) throw error; viewRequest(token).then((w) => wrap.replaceWith(w)); }, q.choices))) : null,
+        ...oq.map((q) => answerBox(q.question, async (txt) => { const { error } = await sb.rpc("lead_status_answer", { p_token: token, p_offer_id: q.id, p_text: txt }); if (error) throw error; viewRequest(token, { q: q.question, a: txt }).then((w) => { wrap.replaceWith(w); const n = w.querySelector(".answered-note"); if (n) n.focus(); }); }, q.choices))) : null,
       el("div", { class: "card req-summary" }, el("h2", {}, "Your request"),
         line("Where", s.country && s.country !== "United States" ? `${where}, ${s.country}` : where), line("Help", cap(s.job)), line("On site or remote", mode), line("Home", cap(s.home_type)), line("Bedrooms", s.bedrooms == null ? "" : s.bedrooms === 0 ? "Studio" : String(s.bedrooms)), line("Bathrooms", s.bathrooms == null ? "" : String(+s.bathrooms)), line("Sleeps", s.sleeps == null ? "" : String(s.sleeps)),
         line("Features", (s.features || []).map(cap).join(", ")), line("Listed yet", { listed: "Already listed on Airbnb or Vrbo", new: "Not listed yet" }[s.listed] || ""), line("Rating", cap(s.rating_band)), line("Wants to start", cap(s.start_when)),
@@ -690,12 +706,15 @@
   // A menu question (0056) is answered with one of its choices; an older free-text question keeps a short text answer.
   function answerBox(question, submit, choices) {
     if (Array.isArray(choices) && choices.length) {
-      const btns = choices.map((c) => el("button", { type: "button", class: "btn", onclick: async (e) => { btns.forEach((x) => (x.disabled = true)); try { await submit(c); toast("Answer sent"); } catch (err) { btns.forEach((x) => (x.disabled = false)); toast(err.message || "Could not send", "err"); } } }, c));
-      return el("div", { class: "card", style: "padding:12px;margin:8px 0" }, el("p", { style: "margin:0 0 8px" }, el("b", {}, "Question: "), question), el("div", { style: "display:flex;gap:6px;flex-wrap:wrap", role: "group", "aria-label": "Your answer" }, btns));
+      const box = el("div", { class: "card", style: "padding:12px;margin:8px 0" });
+      const btns = choices.map((c) => el("button", { type: "button", class: "btn", onclick: async () => { btns.forEach((x) => (x.disabled = true)); cardMsg(box, ""); try { await submit(c); } catch (err) { btns.forEach((x) => (x.disabled = false)); cardMsg(box, err.message || "Your answer could not be sent. Try again.", "err"); } } }, c));
+      box.append(el("p", { style: "margin:0 0 8px" }, el("b", {}, "Question: "), question), el("div", { style: "display:flex;gap:6px;flex-wrap:wrap", role: "group", "aria-label": "Your answer" }, btns));
+      return box;
     }
     const ta = el("textarea", { rows: 2, maxlength: 200, placeholder: "A short answer", "aria-label": "Your answer", style: "width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px" }); const btn = el("button", { class: "btn primary", type: "submit" }, "Send answer");
-    return el("form", { class: "card", style: "padding:12px;margin:8px 0", onsubmit: async (e) => { e.preventDefault(); if (ta.value.trim().length < 2) return toast("Write an answer first", "err"); btn.disabled = true; try { await submit(ta.value.trim()); toast("Answer sent"); } catch (err) { btn.disabled = false; toast(err.message || "Could not send", "err"); } } },
+    const f = el("form", { class: "card", style: "padding:12px;margin:8px 0", onsubmit: async (e) => { e.preventDefault(); if (ta.value.trim().length < 2) return cardMsg(f, "Write an answer first.", "err"); btn.disabled = true; cardMsg(f, ""); try { await submit(ta.value.trim()); } catch (err) { btn.disabled = false; cardMsg(f, err.message || "Your answer could not be sent. Try again.", "err"); } } },
       el("p", { style: "margin:0 0 8px" }, el("b", {}, "Question: "), question), ta, el("div", { style: "margin-top:8px" }, btn));
+    return f;
   }
   // Z5: one question, 14 days after a co-host accepts: did you hire them, 1 to 5, a sentence. The private status link proves the request is theirs.
   function reviewAfterMatch(token, d, host) {
@@ -843,9 +862,12 @@
   // In-app account deletion (App Review 5.1.1(v)); the delete-account function removes rows, files, billing and the sign-in.
   function deleteAccountDialog() {
     const inp = el("input", { placeholder: "Type DELETE", autocomplete: "off", "aria-label": "Type DELETE to confirm" }); const b = el("button", { class: "btn danger lg", disabled: true }, "Delete my account for good");
-    inp.oninput = () => { b.disabled = inp.value.trim() !== "DELETE"; };
-    const f = el("form", { class: "form", onsubmit: async (e) => { e.preventDefault(); b.disabled = true; b.textContent = "Deleting…"; track("account_delete_requested"); const { error } = await callFn("delete-account", { confirm: "DELETE" }); if (error) { toast(error.message, "err"); b.disabled = false; b.textContent = "Delete my account for good"; return; } try { await sb.auth.signOut(); } catch (_) {} S.user = null; S.profile = null; S.myCohost = null; S.standing = null; closeModal(); await loadData(); renderHeader(); go("/"); toast("Your account is deleted. Thank you for trying Pairhost."); } },
-      el("p", {}, "This cannot be undone. Type DELETE to confirm."), inp, b);
+    // Defect 16: typing something else says what is needed, next to the box (the button stays off until it matches).
+    const hint = el("p", { class: "inline-msg", role: "status", "aria-live": "polite", hidden: true });
+    inp.oninput = () => { const v = inp.value.trim(); b.disabled = v !== "DELETE"; hint.hidden = !v || v === "DELETE" || "DELETE".startsWith(v.toUpperCase()) && v.length < 6;
+      hint.textContent = v.toUpperCase() === "DELETE" ? "Type DELETE in capital letters." : "Type the word DELETE, in capitals, to turn on the button."; };
+    const f = el("form", { class: "form", onsubmit: async (e) => { e.preventDefault(); if (inp.value.trim() !== "DELETE") { hint.hidden = false; hint.textContent = "Type the word DELETE, in capitals, to turn on the button."; return; } b.disabled = true; b.textContent = "Deleting…"; track("account_delete_requested"); const { error } = await callFn("delete-account", { confirm: "DELETE" }); if (error) { toast(error.message, "err"); b.disabled = false; b.textContent = "Delete my account for good"; return; } try { await sb.auth.signOut(); } catch (_) {} S.user = null; S.profile = null; S.myCohost = null; S.standing = null; closeModal(); await loadData(); renderHeader(); go("/"); toast("Your account is deleted. Thank you for trying Pairhost."); } },
+      el("p", {}, "This cannot be undone. Type DELETE to confirm."), inp, hint, b);
     openModal(el("div", {}, el("h2", {}, "Delete your account?"), el("p", { class: "lead" }, "Removes your profile, your conversations, photos, documents and your sign-in."), f));
   }
 
@@ -1017,7 +1039,7 @@
       const o = readForm(form);
       if (key === "cohost" && "pf_title_0" in o) { // step 4 renders from portfolio/references, not from the raw field names
         const old = WZ.cohost.portfolio || [];
-        o.portfolio = [0, 1, 2].map((k) => ({ title: o[`pf_title_${k}`] || "", url: o[`pf_url_${k}`] || null, platform: o[`pf_platform_${k}`] || null, bedrooms: +o[`pf_bed_${k}`] || null, tier: o[`pf_tier_${k}`], rating: +o[`pf_rating_${k}`] || null, review_count: +o[`pf_reviews_${k}`] || null, photo: (old[k] || {}).photo || null }));
+        o.portfolio = [0, 1, 2].map((k) => ({ title: o[`pf_title_${k}`] || "", url: o[`pf_url_${k}`] || null, platform: o[`pf_platform_${k}`] || null, bedrooms: +o[`pf_bed_${k}`] || null, tier: o[`pf_tier_${k}`] || null, rating: +o[`pf_rating_${k}`] || null, review_count: +o[`pf_reviews_${k}`] || null, photo: (old[k] || {}).photo || null }));
         o.references = [0, 1].map((k) => ({ name: o[`ref_name_${k}`] || "", email: o[`ref_email_${k}`] || "", property: o[`ref_property_${k}`] || "" }));
       }
       Object.assign(WZ[key], o);
@@ -1063,6 +1085,7 @@
     if (S.user) { await saveContact(d); return true; }
     const { data, error } = await sb.auth.signUp({ email: d.email, password: d.password, options: { data: { full_name: d.full_name, role, mk: mkMeta(d) } } });
     if (error) { if (/already registered|already been registered|already exists/i.test(error.message)) { const { error: e2 } = await sb.auth.signInWithPassword({ email: d.email, password: d.password }); if (e2) throw new Error("That email already has a Pairhost account and this password does not match it. Sign in instead (link below), or use Forgot password."); } else throw error; }
+    d._created = !error && !!(data && data.user && data.session);  // a new account made by this submit (not an existing one signed in)
     if (data && data.user && !data.session) throw new Error("Check your email to confirm your account, then come back to this page. Your answers are saved.");
     await loadMe(); await saveContact(d); delete d.password; return true;
   }
@@ -1081,7 +1104,10 @@
   // Time zone as a list (walk defect 12c), labelled "Europe/Lisbon (Lisbon)", defaulting to this device's zone.
   function tzSelect(cur) {
     let dev = ""; try { dev = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (_) {}
-    let zones = []; try { zones = Intl.supportedValuesOf("timeZone"); } catch (_) {}
+    // Defect 13: some engines list old IANA aliases (Africa/Asmera, Asia/Calcutta); show the current names, once each.
+    const TZ_NEW = { "Africa/Asmera": "Africa/Asmara", "Asia/Calcutta": "Asia/Kolkata", "Asia/Katmandu": "Asia/Kathmandu", "Asia/Saigon": "Asia/Ho_Chi_Minh", "Asia/Rangoon": "Asia/Yangon", "Europe/Kiev": "Europe/Kyiv", "America/Godthab": "America/Nuuk", "Atlantic/Faeroe": "Atlantic/Faroe", "Pacific/Truk": "Pacific/Chuuk", "Pacific/Ponape": "Pacific/Pohnpei", "Pacific/Enderbury": "Pacific/Kanton", "America/Buenos_Aires": "America/Argentina/Buenos_Aires", "America/Catamarca": "America/Argentina/Catamarca", "America/Cordoba": "America/Argentina/Cordoba", "America/Jujuy": "America/Argentina/Jujuy", "America/Mendoza": "America/Argentina/Mendoza", "America/Indianapolis": "America/Indiana/Indianapolis", "America/Louisville": "America/Kentucky/Louisville", "Asia/Ulan_Bator": "Asia/Ulaanbaatar", "Asia/Choibalsan": "Asia/Ulaanbaatar" };
+    let zones = []; try { zones = [...new Set(Intl.supportedValuesOf("timeZone").map((z) => TZ_NEW[z] || z))].sort(); } catch (_) {}
+    if (cur && TZ_NEW[cur]) cur = TZ_NEW[cur]; if (dev && TZ_NEW[dev]) dev = TZ_NEW[dev];
     if (!zones.length) zones = ["America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles", "America/Mexico_City", "America/Toronto", "Europe/London", "Europe/Dublin", "Europe/Lisbon", "Europe/Madrid", "Europe/Paris", "Europe/Rome", "Asia/Manila", "Australia/Sydney"];
     const pick = cur || dev; if (pick && !zones.includes(pick)) zones = [pick, ...zones];
     return el("select", { name: "timezone" }, zones.map((z) => el("option", { value: z, selected: z === pick }, `${z.replace(/_/g, " ")}`)));
@@ -1114,7 +1140,7 @@
   const mktLabel = (m) => m === "remote" ? "remote co-hosts" : HM.COUNTIES.includes(m) ? m + " County" : m;
   // Same rule as SQL founding_market_for (0058): the first on-site area ("Pennsylvania, United States"), else the remote pool.
   function foundingMarket(form) { const on = [...form.querySelectorAll("input[name=work_on]:checked")].map((x) => x.value); const ed = form._areas;
-    const a = on.includes("onsite") && ed ? ed.read()[0] : null; if (a && (a.admin || (a.towns || []).length)) return areaLabel(a); return on.includes("remote") ? "remote" : null; }
+    const a = on.includes("onsite") && ed ? ed.read()[0] : null; if (a && a.admin) return areaLabel(a); if (a && a.country && !on.includes("remote")) return { pending: true }; return on.includes("remote") ? "remote" : null; }
   function foundingBlock(form, d) {
     const box = el("div", { class: "note founding-box", style: "margin-top:14px" });
     let q = ""; try { q = new URLSearchParams(location.search).get("code") || ""; if (q) sessionStorage.setItem("ph_code", q); else q = sessionStorage.getItem("ph_code") || ""; } catch (_) {}
@@ -1122,7 +1148,9 @@
     const msg = el("div", { class: "founding-msg", "aria-live": "polite" });
     let board = null, t = null;
     const paint = async () => {
-      const market = foundingMarket(form), code = input.value.trim(); d.code = code;
+      let market = foundingMarket(form); const code = input.value.trim(); d.code = code;
+      // Defect 7: founding places are per state or region, so with only a town chosen there is no market to count yet.
+      if (market && market.pending) { msg.replaceChildren(el("span", {}, "Choose the state or region of your first area to see the founding places left there.")); return; }
       if (!board && sb) { const r = await sb.rpc("founding_board"); board = r.data || null; }
       let row = market && board && (board.markets || []).find((x) => x.market === market);
       if (market && !row && sb) { const r = await sb.rpc("founding_left", { p_market: market }); if (typeof r.data === "number") row = { market, left: r.data }; }
@@ -1165,10 +1193,10 @@
       : el("div", { class: "wrap wizard cohost-one" }, el("h1", {}, "Edit your co-host profile"), el("p", { class: "sub" }, "Five short steps. Pairhost reads this when reviewing your profile, and it decides which requests are offered to you. Owners see your name, business and contact details only after you accept their request."), stepper(steps, i), el("p", { class: "qstep-n" }, `Step ${i + 1} of ${steps.length}`));
     const form = wizardForm();
     const back = (to) => el("button", { class: "btn", type: "button", onclick: () => stepBack("cohost", to, form) }, "Back");
-    const next = (fn) => async (e) => { e.preventDefault(); const b = form.querySelector("button[type=submit]"); b.disabled = true; try { Object.assign(d, readForm(form)); if (fn) await fn(); d.step = i + 1; saveWz("cohost"); render(); } catch (err) { toast(err.message || String(err), "err"); b.disabled = false; } };
+    const next = (fn) => async (e) => { e.preventDefault(); const b = form.querySelector("button[type=submit]"); b.disabled = true; formMsg(form, ""); try { Object.assign(d, readForm(form)); if (fn) await fn(); d.step = i + 1; saveWz("cohost"); render(); } catch (err) { formMsg(form, err.message || String(err)); b.disabled = false; } };
     const m = editing ? S.myCohost : null;
     const needAccount = () => { try { Object.assign(d, readForm(form)); } catch (_) {} d.step = 0; saveWz("cohost"); toast(NEED_ACCOUNT, "err"); render(); };
-    if (m && !d.prefilled) { Object.assign(d, { business_name: m.business_name, display_name: m.display_name, business_type: m.business_type, years_experience: m.years_experience, properties_managed: m.properties_managed, headline: m.headline, towns: m.towns, remote_ok: m.remote_ok ? ["yes"] : [], hosting_style: m.hosting_style, property_tiers: m.property_tiers, services: m.services, specialties: m.specialties || [], capacity_open: m.capacity_open, bed_min: m.bed_min, bed_max: m.bed_max, capacity_when: m.capacity_when, fee_model: m.fee_model, fee_low: m.fee_low, fee_high: m.fee_high, onboarding_fee: m.onboarding_fee, min_term_months: m.min_term_months, response_time_hours: m.response_time_hours, bio: m.bio, how_i_work: m.how_i_work, properties_i_take_on: m.properties_i_take_on, intro_video_url: m.intro_video_url, insured: m.insured ? ["yes"] : [], registered_business: m.registered_business ? ["yes"] : [], insurance_doc_path: m.insurance_doc_path, portfolio: m.portfolio, photo_url: m.photo_url, prefilled: true }); saveWz("cohost");
+    if (m && !d.prefilled) { Object.assign(d, { business_name: m.business_name, display_name: m.display_name, business_type: m.business_type, years_experience: m.years_experience || null, properties_managed: m.properties_managed || null, headline: m.headline, towns: m.towns, remote_ok: m.remote_ok ? ["yes"] : [], hosting_style: m.hosting_style, property_tiers: m.property_tiers, services: m.services, specialties: m.specialties || [], capacity_open: m.capacity_open, bed_min: m.bed_min, bed_max: m.bed_max, capacity_when: m.capacity_when, fee_model: m.fee_model, fee_low: m.fee_low, fee_high: m.fee_high, onboarding_fee: m.onboarding_fee, min_term_months: m.min_term_months, response_time_hours: m.response_time_hours, bio: m.bio, how_i_work: m.how_i_work, properties_i_take_on: m.properties_i_take_on, intro_video_url: m.intro_video_url, insured: m.insured ? ["yes"] : [], registered_business: m.registered_business ? ["yes"] : [], insurance_doc_path: m.insurance_doc_path, portfolio: m.portfolio, photo_url: m.photo_url, prefilled: true }); saveWz("cohost");
       if (sb) sb.from("cohost_references").select("*").eq("cohost_profile_id", m.id).then(({ data }) => { d.references = (data || []).map((r) => ({ name: r.name, email: r.email, property: r.property })); saveWz("cohost"); }); }
     if (i === 0 && !short) { form.append(accountStep(d), el("button", { class: "btn primary lg", type: "submit" }, "Continue")); form.onsubmit = next(async () => { if (!sb) throw new Error("Accounts are offline in this preview."); await ensureAccount(d, "cohost"); }); }
     if (short) { const sel = d.towns || []; const joinErr = formErr(); form.noValidate = true;
@@ -1186,6 +1214,9 @@
         foundingBlock(form, d),
         joinErr, el("button", { class: "btn primary lg", type: "submit" }, "Join as a co-host"), el("p", { class: "fine", style: "text-align:left;margin:8px 0 0" }, "Free. No card. Owners never see your email, phone, website, surname or business name until you accept their request. Fees, style and photos come after, in Finish your profile."));
       wireWorkMode(form);
+      // Defect 14: the join form keeps a draft on this device (never the password), like /request does.
+      { const keep = () => { try { const o = readForm(form); delete o.password; delete d.password; Object.assign(d, o); d.work_on = [].concat(o.work_on || []); if (form._areas) d.areas = form._areas.read(); saveWz("cohost"); } catch (_) {} };
+        const later = () => { clearTimeout(form._keep); form._keep = setTimeout(keep, 400); }; form.addEventListener("input", later); form.addEventListener("change", later); }
       { const ph = form.querySelector("input[name=phone]"), ct = form.querySelector("select[name=area_country_0]");
         const eg = () => { if (!ph) return; ph.placeholder = ct && form.querySelector("input[name=work_on][value=onsite]:checked") ? countryEg(ct.value)[1] : "+ country code and number"; };
         form.addEventListener("input", eg); form.addEventListener("change", eg); eg(); }
@@ -1215,15 +1246,21 @@
           const on = [].concat(o.work_on || []); d.work_on = on; const onsite = on.includes("onsite"), remote = on.includes("remote");
           const areas = onsite ? form._areas.read() : []; d.areas = areas; const mode = onsite && remote ? "both" : remote ? "remote" : "onsite";
           let ph = null; if (o.phone) { ph = anyPhone(o.phone); d.phone = ph; }
+          // Defect 6: check the join limit before an account exists, so a limited visitor is never left with a half-account.
+          const fresh = !S.user;
+          if (fresh) { const { data: jc } = await sb.rpc("cohost_join_check"); if (jc && jc.ok === false) throw new Error(jc.message); }
           await ensureAccount(d, "cohost"); if (!S.user) throw new Error("Could not sign you in. Try again.");
           if (S.myCohost) { WZ.cohost = {}; saveWz("cohost"); go("/me"); toast("You already have a co-host profile. Here it is."); return; }
           const towns = []; const dn = d.display_name || shortName(d.full_name || S.profile?.full_name || "") || "Co-host";
           const row = { user_id: S.user.id, slug: d.business_name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Math.random().toString(36).slice(2, 6), business_name: d.business_name, display_name: dn, business_type: "solo", headline: null, towns, counties: [...new Set(towns.map((t) => (HM.townBySlug(t) || {}).county).filter(Boolean))], remote_ok: remote, work_mode: mode, onsite, remote, areas, country: areas[0] ? nameOfCountry(areas[0].country) : null, region: areas[0] ? areas[0].admin : null, remote_services: remote ? [].concat(d.remote_services || []) : [], languages: remote ? String(d.languages || "English").split(",").map((x) => x.trim()).filter(Boolean).slice(0, 8) : [], timezone: remote ? d.timezone || null : null, invite_code: (d.code || "").trim().toUpperCase() || null, years_experience: 0, properties_managed: 0, hosting_style: [], property_tiers: [], services: onsite ? [].concat(d.services || []) : [], specialties: [], capacity_open: 1, capacity_when: "now", accepting_clients: true, fee_model: "percentage", fee_low: null, fee_high: null, portfolio: [], hue: Math.floor(Math.random() * 360) };
           track("cohost_profile_submitted", { areas: areas.length, short: true, mode }); track("join_submit");
-          const { error } = await sb.from("cohost_profiles").insert(row).select().single(); if (error) throw error;
+          const { error } = await sb.from("cohost_profiles").insert(row).select().single();
+          if (error) { if (fresh && d._created) { delete d._created; try { await callFn("delete-account", { confirm: "DELETE" }); } catch (_) {} try { await sb.auth.signOut(); } catch (_) {} S.user = null; S.profile = null; S.myCohost = null; renderHeader();
+              throw new Error((/too many requests/i.test(error.message || "") ? error.message.replace(/\.?$/, ".") : "Your profile could not be saved: " + (error.message || "unknown error") + ".") + " The account was not kept, so you can try again with the same email."); }
+            throw error; }
           { await sb.from("profiles").update({ role: S.profile?.role === "owner" ? "both" : "cohost", ...(ph ? { phone: ph } : {}) }).eq("id", S.user.id); }
           WZ.cohost = { done: true }; saveWz("cohost"); await loadMe(); await loadData(); render();
-        } catch (err) { showErr(joinErr, netText(err && err.message) ? saveFailText("Your profile", err) : /too many requests/i.test(String(err && err.message)) ? err.message : authText(err)); b.disabled = false; } }; }
+        } catch (err) { showErr(joinErr, netText(err && err.message) ? saveFailText("Your profile", err) : /too many (requests|sign-ups)|was not kept/i.test(String(err && err.message)) ? err.message : authText(err)); b.disabled = false; } }; }
     if (!short && i === 1) { form.append(el("div", { class: "two" }, field("Business name", el("input", { name: "business_name", required: true, value: d.business_name || "" })), field("Your name as shown", el("input", { name: "display_name", required: true, value: d.display_name || shortName(d.full_name || S.profile?.full_name || ""), placeholder: "First name and last initial" }))),
       field("Business type", radios("business_type", Object.entries(T.businessType), d.business_type || "solo")),
       el("div", { class: "two" }, field("Years co-hosting", el("input", { type: "number", name: "years_experience", min: 0, max: 40, value: d.years_experience ?? "" })), field("Properties you manage today", el("input", { type: "number", name: "properties_managed", min: 0, value: d.properties_managed ?? "" }))),
@@ -1235,7 +1272,7 @@
         workChoice(d.work_on ?? workOnOf(cur)),
         el("div", { class: "workarea wa-onsite" }, el("h2", { class: "form-sec" }, "Areas you cover on site"), ed.node),
         el("div", { class: "workarea wa-remote" }, el("h2", { class: "form-sec" }, "What can you do remotely?"), checks("remote_services", REMOTE_SERVICES, d.remote_services || cur.remote_services || []),
-          el("div", { class: "two" }, field("Languages you speak", el("input", { name: "languages", value: d.languages_text ?? (cur.languages || []).join(", "), placeholder: "English, Spanish" }), "Separate with commas."), field("Your time zone", tzSelect(d.timezone ?? cur.timezone)))),
+          el("div", { class: "two" }, field("Languages you speak", el("input", { name: "languages", value: d.languages_text ?? ((cur.languages || []).join(", ") || "English"), placeholder: "English, Spanish" }), "Separate with commas."), field("Your time zone", tzSelect(d.timezone ?? cur.timezone)))),
         el("div", { class: "row-btns" }, back(1), el("button", { class: "btn primary lg", type: "submit" }, "Continue")));
       wireWorkMode(form);
       form.onsubmit = next(async () => { const o = readForm(form); const on = [].concat(o.work_on || []); const onsite = on.includes("onsite"), remote = on.includes("remote");
@@ -1247,20 +1284,25 @@
         if (m) { const patch = { onsite, remote, areas, work_mode: onsite && remote ? "both" : remote ? "remote" : "onsite", ...(remote ? { remote_services: [].concat(o.remote_services || []), languages: String(o.languages || "").split(",").map((x) => x.trim()).filter(Boolean).slice(0, 8), timezone: o.timezone || null } : {}) };
           const { error } = await sb.from("cohost_profiles").update(patch).eq("id", m.id); if (error) throw error; Object.assign(m, patch); } });
     }
+    // Remote only (from this edit's Where step, else the saved profile): no on-site services to ask for.
+    const remoteOnly = (d.work_on || []).length ? !d.work_on.includes("onsite") : !!(m && m.work_mode === "remote");
     if (!short && i === 3) { form.append(
       field("Hosting style", checks("hosting_style", Object.entries(T.hostingStyle), d.hosting_style || [])),
       field("Property tiers you take on", checks("property_tiers", Object.entries(T.propertyTiers), d.property_tiers || [])),
-      m && m.work_mode === "remote" && !(d.work_on || []).includes("onsite") ? null : field("Services on site", checks("services", T.services, d.services || [])),
+      remoteOnly ? null : field("Services on site", checks("services", T.services, d.services || [])),
       field("Specialties", checks("specialties", T.specialties, d.specialties || []), "Optional."),
       el("h4", {}, "Capacity"),
       el("div", { class: "two" }, field("How many more properties can you take on?", el("input", { type: "number", name: "capacity_open", min: 0, max: 50, required: true, value: d.capacity_open ?? "" }), "0 means you are full: no new requests are offered to you until you raise it."), field("Starting when?", el("input", { name: "capacity_when", value: d.capacity_when || "now", placeholder: "now, Jan 2027" }))),
       field("Home sizes you take (bedrooms)", el("div", { class: "two" }, el("input", { type: "number", name: "bed_min", min: 0, max: 20, placeholder: "Fewest", "aria-label": "Fewest bedrooms", value: d.bed_min ?? "" }), el("input", { type: "number", name: "bed_max", min: 0, max: 20, placeholder: "Most", "aria-label": "Most bedrooms", value: d.bed_max ?? "" })), "Optional. Requests outside your range are not offered to you. Leave both blank for any size."),
       el("h4", {}, "Fees"),
       field("Fee model", radios("fee_model", Object.entries(T.feeModel), d.fee_model || "percentage")),
-      el("div", { class: "three" }, field("Fee from", el("input", { type: "number", name: "fee_low", min: 0, required: true, value: d.fee_low ?? "" }), "% or $ per month"), field("Fee to", el("input", { type: "number", name: "fee_high", min: 0, required: true, value: d.fee_high ?? "" })), field("Typical reply time (hours)", el("input", { type: "number", name: "response_time_hours", min: 1, max: 72, value: d.response_time_hours ?? "" }))),
-      el("div", { class: "two" }, field("One-time onboarding fee ($)", el("input", { type: "number", name: "onboarding_fee", min: 0, value: d.onboarding_fee ?? "" }), "Enter 0 if none."), field("Minimum term (months)", el("input", { type: "number", name: "min_term_months", min: 0, max: 36, value: d.min_term_months ?? "" }), "Leave blank for no minimum.")),
+      el("div", { class: "three" }, field("Fee from", el("input", { type: "number", name: "fee_low", min: 0, required: true, value: d.fee_low ?? "" }), "% or an amount per month"), field("Fee to", el("input", { type: "number", name: "fee_high", min: 0, required: true, value: d.fee_high ?? "" })), field("Typical reply time (hours)", el("input", { type: "number", name: "response_time_hours", min: 1, max: 72, value: d.response_time_hours ?? "" }))),
+      el("div", { class: "two" }, field("One-time onboarding fee", el("input", { type: "number", name: "onboarding_fee", min: 0, value: d.onboarding_fee ?? "" }), "Enter 0 if none."), field("Minimum term (months)", el("input", { type: "number", name: "min_term_months", min: 0, max: 36, value: d.min_term_months ?? "" }), "Leave blank for no minimum.")),
       el("div", { class: "row-btns" }, back(2), el("button", { class: "btn primary lg", type: "submit" }, "Continue")));
-      form.onsubmit = next(async () => { const o = readForm(form); if (!o.hosting_style.length || !o.property_tiers.length || (!o.services.length && !(m && m.work_mode === "remote"))) throw new Error(m && m.work_mode === "remote" ? "Pick at least one hosting style and tier." : "Pick at least one hosting style, tier and service on site."); if (o.bed_min !== "" && o.bed_max !== "" && +o.bed_min > +o.bed_max) throw new Error("Fewest bedrooms must be at most the most."); }); }
+      form.onsubmit = next(async () => { const o = readForm(form); if (!o.hosting_style.length || !o.property_tiers.length || (!remoteOnly && !(o.services || []).length)) { const miss = [!o.hosting_style.length && "a hosting style", !o.property_tiers.length && "a property tier", !remoteOnly && !(o.services || []).length && "a service you do on site"].filter(Boolean);
+        const bad = { hosting_style: !o.hosting_style.length, property_tiers: !o.property_tiers.length, services: !remoteOnly && !(o.services || []).length };
+        Object.entries(bad).forEach(([n, v]) => form.querySelectorAll(`input[name=${n}]`).forEach((x) => x.setAttribute("aria-invalid", v ? "true" : "false")));
+        throw new Error("Pick " + miss.join(", ").replace(/, ([^,]*)$/, " and $1") + "."); } if (o.bed_min !== "" && o.bed_max !== "" && +o.bed_min > +o.bed_max) throw new Error("Fewest bedrooms must be at most the most."); }); }
     if (!short && i === 4) {
       const preview = { ...d, preview: true, business_name: d.business_name || "Your business name", display_name: d.display_name || d.business_name || "Your name", photo_url: d.photo_url, towns: d.towns || [], remote_ok: (d.remote_ok || []).includes("yes"), hosting_style: d.hosting_style || [], property_tiers: d.property_tiers || [], services: d.services || [], capacity_open: d.capacity_open != null && d.capacity_open !== "" ? +d.capacity_open : null, slug: "preview", status: "live", hue: m?.hue ?? 160, rating: m?.rating, review_count: m?.review_count || 0, verified: m?.verified || false, accepting_clients: true };
       const refs = d.references || [];
@@ -1271,7 +1313,7 @@
         field("Properties I take on", el("textarea", { name: "properties_i_take_on" }, d.properties_i_take_on || ""), "Tiers, sizes, what you decline."),
         field("30-second intro video (optional)", el("input", { name: "intro_video_url", type: "url", value: d.intro_video_url || "", placeholder: "YouTube, TikTok or Instagram link" }), "A short video of you talking about how you host."),
         el("h4", {}, "Properties you run (up to 3)"), el("p", { class: "hint" }, "Public listings you manage today, with the rating and review count shown on each. The person who reviews your profile may open one."),
-        ...[0, 1, 2].map((k) => { const pf = (d.portfolio || [])[k] || {}; return el("div", { class: "note", style: "margin-bottom:10px" }, el("div", { class: "three" }, field(`Property ${k + 1} name`, el("input", { name: `pf_title_${k}`, value: pf.title || "" })), field("Listing link", el("input", { name: `pf_url_${k}`, type: "url", value: pf.url || "", placeholder: "Airbnb, Vrbo, Booking or your own site" })), field("Platform", el("select", { name: `pf_platform_${k}` }, [["", "From the link"], ...Object.entries(PLATFORM).filter(([v]) => v !== "other")].map(([v, l]) => el("option", { value: v, selected: pf.platform === v }, l)))), field("Bedrooms · tier", el("div", { style: "display:flex;gap:6px" }, el("input", { type: "number", name: `pf_bed_${k}`, min: 0, value: pf.bedrooms || "", style: "width:70px" }), el("select", { name: `pf_tier_${k}` }, Object.entries(T.propertyTiers).map(([v, l]) => el("option", { value: v, selected: pf.tier === v }, l)))))),
+        ...[0, 1, 2].map((k) => { const pf = (d.portfolio || [])[k] || {}; return el("div", { class: "note", style: "margin-bottom:10px" }, el("div", { class: "three" }, field(`Property ${k + 1} name`, el("input", { name: `pf_title_${k}`, value: pf.title || "" })), field("Listing link", el("input", { name: `pf_url_${k}`, type: "url", value: pf.url || "", placeholder: "Airbnb, Vrbo, Booking or your own site" })), field("Platform", el("select", { name: `pf_platform_${k}` }, [["", "From the link"], ...Object.entries(PLATFORM).filter(([v]) => v !== "other")].map(([v, l]) => el("option", { value: v, selected: pf.platform === v }, l)))), field("Bedrooms · tier", el("div", { style: "display:flex;gap:6px" }, el("input", { type: "number", name: `pf_bed_${k}`, min: 0, value: pf.bedrooms || "", style: "width:70px" }), el("select", { name: `pf_tier_${k}` }, el("option", { value: "" }, "Choose a tier"), Object.entries(T.propertyTiers).map(([v, l]) => el("option", { value: v, selected: pf.tier === v }, l)))))),
           el("div", { class: "three" }, field("Guest rating", el("input", { type: "number", name: `pf_rating_${k}`, min: 0, max: 5, step: 0.01, value: pf.rating || "", placeholder: "4.92" })), field("Review count", el("input", { type: "number", name: `pf_reviews_${k}`, min: 0, value: pf.review_count || "" })), field("Photo", el("input", { type: "file", name: `pf_photo_${k}`, accept: "image/*" }), pf.photo ? "On file" : null))); }),
         el("h4", {}, "Trust"),
         el("label", { class: "switch" }, el("input", { type: "checkbox", name: "insured", value: "yes", checked: (d.insured || []).includes("yes") }), "I carry business or liability insurance"),
@@ -1279,7 +1321,7 @@
         field("Insurance certificate (optional, private)", el("input", { type: "file", name: "insurance_doc", accept: "image/*,application/pdf" }), d.insurance_doc_path ? "On file. Only the people who review profiles at Pairhost can open it." : "Seen only by the people who review profiles at Pairhost."),
         el("h4", {}, "Owner references (2, private)"), el("p", { class: "hint" }, "Owners you work with today, whom Pairhost may contact while reviewing your profile. Never shown to anyone else."),
         ...[0, 1].map((k) => { const r = refs[k] || {}; return el("div", { class: "three" }, field(`Reference ${k + 1} name`, el("input", { name: `ref_name_${k}`, value: r.name || "" })), field("Email", el("input", { name: `ref_email_${k}`, type: "email", value: r.email || "" })), field("Their property", el("input", { name: `ref_property_${k}`, value: r.property || "", placeholder: "Lakeside A-frame" }))); }),
-        el("div", { class: "note" }, m ? "Saving updates your profile at once. It changes which requests are offered to you; owners still see nothing until you accept their request." : "Every profile is reviewed before it goes live; the review may open a listing you run or contact a reference. Once approved, requests that fit you are offered to you."),
+        el("div", { class: "note" }, m && m.status === "live" ? "Changes to where you work, what you offer, fees and your text save at once and the profile stays live. A new business name, shown name or photo sends it back to review first; requests that fit are offered again once it is approved." : m ? "Saving updates your profile at once. It changes which requests are offered to you; owners still see nothing until you accept their request." : "Every profile is reviewed before it goes live; the review may open a listing you run or contact a reference. Once approved, requests that fit you are offered to you."),
         el("div", { class: "row-btns" }, back(3), el("button", { class: "btn primary lg", type: "submit" }, m ? "Save changes" : "Submit for review")));
       form.onsubmit = async (e) => { e.preventDefault(); const b = form.querySelector("button[type=submit]"); b.disabled = true;
         try { if (!sb) throw new Error("Accounts are offline in this preview."); if (!S.user) return needAccount();
@@ -1287,7 +1329,7 @@
           const pf = form.querySelector("input[name=photo]").files[0]; if (pf) { toast("Uploading photo…"); d.photo_url = await uploadPhoto(pf, "profile"); }
           const doc = form.querySelector("input[name=insurance_doc]").files[0]; if (doc) { toast("Uploading document…"); d.insurance_doc_path = await uploadDoc(doc, "insurance"); }
           const old = Array.isArray(d.portfolio) ? d.portfolio : []; const portfolio = [];
-          for (const k of [0, 1, 2]) { if (!o[`pf_title_${k}`]) continue; const f = form.querySelector(`input[name=pf_photo_${k}]`).files[0]; const photo = f ? await uploadPhoto(f, `portfolio-${k}`) : (old[k] || {}).photo || null; portfolio.push({ title: o[`pf_title_${k}`], url: o[`pf_url_${k}`] || null, platform: o[`pf_platform_${k}`] || platformOf(o[`pf_url_${k}`]) || null, bedrooms: +o[`pf_bed_${k}`] || null, tier: o[`pf_tier_${k}`], rating: +o[`pf_rating_${k}`] || null, review_count: +o[`pf_reviews_${k}`] || null, photo, checked: (old[k] || {}).url === (o[`pf_url_${k}`] || null) ? (old[k] || {}).checked : undefined }); }
+          for (const k of [0, 1, 2]) { if (!o[`pf_title_${k}`]) continue; const f = form.querySelector(`input[name=pf_photo_${k}]`).files[0]; const photo = f ? await uploadPhoto(f, `portfolio-${k}`) : (old[k] || {}).photo || null; portfolio.push({ title: o[`pf_title_${k}`], url: o[`pf_url_${k}`] || null, platform: o[`pf_platform_${k}`] || platformOf(o[`pf_url_${k}`]) || null, bedrooms: +o[`pf_bed_${k}`] || null, tier: o[`pf_tier_${k}`] || null, rating: +o[`pf_rating_${k}`] || null, review_count: +o[`pf_reviews_${k}`] || null, photo, checked: (old[k] || {}).url === (o[`pf_url_${k}`] || null) ? (old[k] || {}).checked : undefined }); }
           const references = [0, 1].map((k) => ({ name: o[`ref_name_${k}`], email: o[`ref_email_${k}`], property: o[`ref_property_${k}`] || null })).filter((r) => r.name && r.email);
           const slug = m?.slug || (d.business_name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Math.random().toString(36).slice(2, 6));
           const row = { user_id: S.user.id, slug, business_name: d.business_name, display_name: d.display_name, business_type: d.business_type, headline: d.headline || null, bio: d.bio || null, how_i_work: d.how_i_work || null, properties_i_take_on: d.properties_i_take_on || null, ...(d.work_on ? { onsite: d.work_on.includes("onsite"), remote: d.work_on.includes("remote"), areas: d.areas || [], work_mode: d.work_on.includes("onsite") && d.work_on.includes("remote") ? "both" : d.work_on.includes("remote") ? "remote" : "onsite" } : {}), years_experience: +d.years_experience || 0, properties_managed: +d.properties_managed || 0, hosting_style: d.hosting_style || [], property_tiers: d.property_tiers || [], services: d.services || [], specialties: [].concat(d.specialties || []), capacity_open: d.capacity_open === "" || d.capacity_open == null ? null : +d.capacity_open, capacity_when: d.capacity_when || "now", bed_min: d.bed_min === "" || d.bed_min == null ? null : +d.bed_min, bed_max: d.bed_max === "" || d.bed_max == null ? null : +d.bed_max, accepting_clients: !(d.capacity_open !== "" && d.capacity_open != null && +d.capacity_open === 0), fee_model: d.fee_model, fee_low: +d.fee_low, fee_high: +d.fee_high, onboarding_fee: d.onboarding_fee === "" || d.onboarding_fee == null ? null : +d.onboarding_fee, min_term_months: +d.min_term_months || null, response_time_hours: +d.response_time_hours || null, intro_video_url: d.intro_video_url || null, insured: flag(d.insured) || (d.insured || []).includes("yes"), registered_business: flag(d.registered_business) || (d.registered_business || []).includes("yes"), insurance_doc_path: d.insurance_doc_path || null, portfolio, hue: m?.hue ?? Math.floor(Math.random() * 360), photo_url: d.photo_url || m?.photo_url || null };
@@ -1297,8 +1339,9 @@
           await sb.from("cohost_references").delete().eq("cohost_profile_id", saved.id);
           if (references.length) { const { error: e2 } = await sb.from("cohost_references").insert(references.map((r) => ({ ...r, cohost_profile_id: saved.id }))); if (e2) throw e2; }
           await sb.from("profiles").update({ role: S.profile?.role === "owner" ? "both" : "cohost" }).eq("id", S.user.id);
-          WZ.cohost = {}; saveWz("cohost"); await loadMe(); await loadData(); go("/me"); toast(editing ? "Profile saved" : "Submitted. Every profile is reviewed before it goes live. Check your dashboard for the result.");
-        } catch (err) { toast(err.message || String(err), "err"); b.disabled = false; } };
+          const backToReview = editing && m.status === "live" && saved.status === "pending";
+          WZ.cohost = {}; saveWz("cohost"); await loadMe(); await loadData(); go("/me"); toast(backToReview ? "Saved. Your business name, shown name or photo changed, so the profile is back in review." : editing ? "Saved. Your profile stays live." : "Submitted. Every profile is reviewed before it goes live. Check your dashboard for the result.");
+        } catch (err) { formMsg(form, err.message || String(err)); b.disabled = false; } };
     }
     (col || wrap).append(form); if (short) col.append(el("p", { class: "fine", style: "text-align:left;margin-top:14px" }, "Own a home and want a co-host? ", el("a", { href: "/request", style: "text-decoration:underline" }, "Find a co-host"), el("br"), "Already joined? ", el("a", { href: "#", style: "text-decoration:underline", onclick: (e) => { e.preventDefault(); openModal(signinView("/me")); } }, "Sign in")));
     return wrap;
@@ -1308,6 +1351,10 @@
   // ---------- Owner leads (lead engine, docs/engineering/lead-engine.md) ----------
   // The co-host sees only the fixed lead-card fields (view lead_cards). Contact details arrive after Accept.
   const leftText = (iso) => { const h = (new Date(iso) - Date.now()) / 36e5; return h <= 0 ? "closed" : h < 1 ? "under 1 hour left" : `${Math.floor(h)} h left`; };
+  // Inline message on a card or form (walk Dec 14, defect 11: messages sit next to what they are about, not in a toast).
+  // A form's error sits just above its buttons and is read out (walk Dec 14, defect 13: no toast-only errors).
+  function formMsg(form, text) { let m = form.querySelector(":scope > .inline-msg.form-msg"); if (!m) { m = el("p", { class: "inline-msg err form-msg", role: "alert" }); const btns = [...form.querySelectorAll(":scope > .row-btns")].pop(); form.insertBefore(m, btns || null); } m.textContent = text; m.hidden = !text; if (text) m.scrollIntoView({ block: "nearest", behavior: reducedMotion() ? "auto" : "smooth" }); return m; }
+  function cardMsg(host, text, kind) { let m = host.querySelector(":scope > .inline-msg"); if (!m) { m = el("p", { class: "inline-msg", role: "status", "aria-live": "polite" }); host.append(m); } m.className = "inline-msg " + (kind || "info"); m.textContent = text; m.hidden = !text; return m; }
   function leadCard(o, reload) {
     const town = o.place || (o.town_slug ? HM.townName(o.town_slug) : "Place not given") + "";
     const where = o.country && o.country !== "United States" && !town.endsWith(o.country) ? `${town}, ${o.country}` : town;
@@ -1315,18 +1362,21 @@
     const facts = [o.bedrooms != null ? `${o.bedrooms} bed` : null, o.bathrooms != null ? `${o.bathrooms} bath` : null, o.sleeps != null ? `sleeps ${o.sleeps}` : null, o.home_type, o.listed === "listed" ? "already listed" : o.listed === "new" ? "not listed yet" : null, o.rating_band ? `rating ${o.rating_band.toLowerCase()}` : null, o.job, o.start_when ? `start: ${o.start_when.toLowerCase()}` : null].filter(Boolean);
     const open = o.offer_status === "offered" && new Date(o.expires_at) > new Date();
     const card = el("div", { class: "post lead-card", "data-offer": o.offer_id },
-      el("div", { class: "top" }, el("h3", {}, `${where}${o.bedrooms != null ? `, ${o.bedrooms === 0 ? "studio" : o.bedrooms + " bedroom"}` : ""}`), el("span", { class: "m" }, o.offer_status === "accepted" ? "Accepted" : open ? leftText(o.expires_at) : o.offer_status === "passed" ? "Passed" : "Closed")),
+      el("div", { class: "top" }, el("h3", {}, `${where}${o.bedrooms != null ? `, ${o.bedrooms === 0 ? "studio" : o.bedrooms + " bedroom"}` : ""}`), el("span", { class: "m" }, o.offer_status === "accepted" ? "Accepted" : open ? leftText(o.expires_at) : o.offer_status === "passed" ? "Passed" : o.closed_by_accept ? "Taken" : "Closed")),
       o.summary ? el("p", {}, o.summary) : null,
       el("div", { class: "pills" }, facts.map((f) => el("span", { class: "pill" }, f)), modeTxt ? el("span", { class: "pill" }, modeTxt) : null, (o.features || []).map((f) => el("span", { class: "pill" }, f))),
-      o.offer_status !== "accepted" ? el("p", { class: "locked" }, ico("lock"), "Owner's name, contact details and listing link: shared after you accept") : null,
-      o.note ? el("p", { style: "margin:8px 0 0" }, el("b", {}, "Owner's note: "), o.note) : o.offer_status !== "accepted" ? el("p", { class: "fine", style: "text-align:left;margin:6px 0 0" }, o.country && o.country !== "United States" || o.place && !o.town_slug ? "Any note from the owner, and the exact town, are shown after you accept." : "Any note from the owner is shown after you accept.") : null,
+      open ? el("p", { class: "locked" }, ico("lock"), "Owner's name, contact details and listing link: shared after you accept") : null,
+      open ? el("p", { class: "fine", style: "text-align:left;margin:6px 0 0" }, o.country && o.country !== "United States" || o.place && !o.town_slug ? "Any note from the owner, and the exact town, are shown after you accept." : "Any note from the owner is shown after you accept.") : null,
       o.match_reason ? el("p", { class: "fine", style: "text-align:left;margin:6px 0 0" }, o.match_reason) : null,
-      el("p", { class: "fine", style: "text-align:left;margin:6px 0 0" }, o.offer_status === "accepted" ? "You accepted this lead. Name and contact are shown below." : `Offered to ${pl(o.offered_count || 1, "co-host", "co-hosts")}. Name and contact are shared after you accept. During prelaunch, accepting is free, up to 5 requests a day.`));
+      el("p", { class: "fine card-state", style: "text-align:left;margin:6px 0 0" }, o.offer_status === "accepted" ? "You accepted this request. The owner's name, contact and note are below."
+        : open ? `Offered to ${pl(o.offered_count || 1, "co-host", "co-hosts")}. The first to accept gets it, and only they see the owner's name and contact. During prelaunch, accepting is free, up to 5 requests a day.`
+        : o.closed_by_accept ? "Another co-host accepted this request first. Nothing was shared with you, and it does not count toward your daily limit."
+        : o.offer_status === "passed" ? "You passed on this request. Nothing was shared." : "This offer closed after 24 hours without an accept. Nothing was shared."));
     if (o.question) card.append(el("div", { class: "note", style: "font-size:13px;margin-top:8px" }, el("b", {}, "Your question: "), o.question, el("br"), o.answer ? el("span", {}, el("b", {}, "Owner's answer: "), o.answer) : el("span", { class: "fine" }, o.offer_status === "accepted" ? "Waiting for the owner's answer. It will appear here and in your conversation." : "Waiting for the owner's answer. The owner sees your question on their request page.")));
     if (open) {
       // One question per lead, chosen from a fixed list (0056, M1): free text could carry a name or a business to look up.
       const ask = !o.question ? el("button", { class: "btn", type: "button", onclick: async () => {
-        const { data: menu, error: me } = await sb.from("lead_question_menu").select("id, question").order("sort");
+        const { data: menu, error: me } = await sb.from("lead_question_menu").select("id, question").eq("active", true).order("sort");
         if (me || !menu || !menu.length) return toast("The questions could not load. Try again in a minute.", "err");
         const opts = el("div", { class: "checks", role: "radiogroup", "aria-label": "Questions", style: "display:grid;gap:8px" }, menu.map((q) => el("label", {}, el("input", { type: "radio", name: "qid", value: q.id, required: true }), q.question)));
         const f = el("form", { class: "form", onsubmit: async (e) => { e.preventDefault(); const qid = (f.querySelector("input[name=qid]:checked") || {}).value; if (!qid) return toast("Choose a question first", "err"); const b = f.querySelector("button[type=submit]"); b.disabled = true; try { const { error } = await sb.rpc("lead_ask", { p_offer_id: o.offer_id, p_text: qid }); if (error) throw error; closeModal(); toast("Question sent. The owner sees it on their request page."); reload(); } catch (err) { toast(err.message, "err"); b.disabled = false; } } },
@@ -1334,11 +1384,13 @@
         openModal(el("div", {}, el("h2", {}, "Ask the owner one question"), f)); } }, "Ask one question") : null;
       card.append(el("div", { class: "ft" }, el("span", {}, ""), el("div", { style: "display:flex;gap:6px;flex-wrap:wrap" }, ask,
         el("button", { class: "btn", type: "button", onclick: async (e) => { if (!confirm("Pass on this lead? It moves to the next co-host.")) return; e.target.disabled = true; const { error } = await sb.rpc("pass_lead", { p_offer_id: o.offer_id }); if (error) { e.target.disabled = false; return toast(error.message, "err"); } track("lead_passed"); reload(); } }, "Pass"),
-        el("button", { class: "btn primary", type: "button", onclick: async (e) => { e.target.disabled = true; const { error } = await sb.rpc("accept_lead", { p_offer_id: o.offer_id }); if (error) { e.target.disabled = false; return toast(netText(error.message) ? "Pairhost could not be reached. Check your connection and try again." : error.message, "err"); } track("lead_accepted"); toast("Lead accepted. The owner's contact is below."); reload(); } }, "Accept"))));
+        el("button", { class: "btn primary", type: "button", onclick: async (e) => { e.target.disabled = true; e.target.classList.add("is-loading"); const { error } = await sb.rpc("accept_lead", { p_offer_id: o.offer_id }); e.target.classList.remove("is-loading");
+          if (error) { const taken = /accepted this request first/.test(error.message || ""); e.target.disabled = taken; cardMsg(card, netText(error.message) ? "Pairhost could not be reached. Check your connection and try again." : error.message, taken ? "info" : "err"); if (taken) { track("lead_accept_taken"); setTimeout(reload, 2500); } return; }
+          track("lead_accepted"); reload(); } }, "Accept"))));
     }
     if (o.offer_status === "accepted") {
       const box = el("div", { class: "note saved-note", style: "margin-top:8px;font-size:14px" }, "Loading contact…"); card.append(box);
-      sb.rpc("lead_contact", { p_offer_id: o.offer_id }).then(({ data, error }) => { if (error || !data) return (box.textContent = error ? error.message : "Contact not available."); box.replaceChildren(el("span", {}, el("b", {}, "Owner: "), data.name || "Name not given", el("br"), data.email ? el("a", { href: `mailto:${data.email}`, style: "text-decoration:underline" }, data.email) : null, data.email && data.phone ? " · " : null, data.phone ? el("a", { href: `tel:${data.phone}`, style: "text-decoration:underline" }, data.phone) : null, data.listing_url ? [el("br"), "Listing: ", el("a", { href: /^https?:/.test(data.listing_url) ? data.listing_url : "https://" + data.listing_url, target: "_blank", rel: "noopener", style: "text-decoration:underline" }, data.listing_url)] : null, data.note ? [el("br"), el("b", {}, "Owner's note in full: "), data.note] : null, data.thread_id ? [el("br"), el("a", { href: `/inbox/${data.thread_id}`, style: "text-decoration:underline;font-weight:600" }, "Open the conversation")] : el("div", { class: "fine", style: "text-align:left" }, "Contact the owner directly. They see your name and contact details on their request page."))); });
+      sb.rpc("lead_contact", { p_offer_id: o.offer_id }).then(({ data, error }) => { if (error || !data) return (box.textContent = error ? error.message : "Contact not available."); box.replaceChildren(el("span", {}, el("b", {}, "Owner: "), data.name || "Name not given", el("br"), data.email ? el("a", { href: `mailto:${data.email}`, style: "text-decoration:underline" }, data.email) : null, data.email && data.phone ? " · " : null, data.phone ? el("a", { href: `tel:${data.phone}`, style: "text-decoration:underline" }, data.phone) : null, data.listing_url ? [el("br"), "Listing: ", el("a", { href: /^https?:/.test(data.listing_url) ? data.listing_url : "https://" + data.listing_url, target: "_blank", rel: "noopener", style: "text-decoration:underline" }, data.listing_url)] : null, data.note ? [el("br"), el("b", {}, "Owner's note: "), data.note] : null, data.thread_id ? [el("br"), el("a", { href: `/inbox/${data.thread_id}`, style: "text-decoration:underline;font-weight:600" }, "Open the conversation")] : el("div", { class: "fine", style: "text-align:left" }, "Contact the owner directly. They see your name and contact details on their request page."))); });
       if (o.credit_status) card.append(el("p", { class: "fine", style: "text-align:left;margin:6px 0 0" }, o.credit_status === "requested" ? "Reported. Pairhost reviews it." : o.credit_status === "credited" ? "Reviewed: the report was upheld." : "Reviewed: the report was not upheld."));
       else card.append(el("div", { class: "ft" }, el("span", {}, ""), el("button", { class: "btn", type: "button", onclick: () => {
         const why = el("select", { required: true }, el("option", { value: "" }, "Choose a reason"), el("option", { value: "wrong_contact" }, "The contact is wrong"), el("option", { value: "no_answer" }, "No answer after two messages in 7 days"), el("option", { value: "outside_town" }, "The home is not where the request says"), el("option", { value: "other" }, "Something else"));
@@ -1377,10 +1429,12 @@
   function adminErrorsSection() {
     const host = el("div", { class: "dash-sec" });
     sb.from("events").select("props,created_at").eq("name", "client_error").gte("created_at", new Date(Date.now() - 7 * 864e5).toISOString()).order("created_at", { ascending: false }).limit(1000).then(({ data }) => {
-      const m = new Map(); (data || []).filter((r) => !(r.props && r.props.team)).forEach((r) => { const k = (r.props.msg || "?") + "|" + (r.props.where || ""); const o = m.get(k) || { msg: r.props.msg || "?", where: r.props.where || "", n: 0, vids: new Set(), last: r.created_at }; o.n++; if (r.props.vid) o.vids.add(r.props.vid); m.set(k, o); });
+      // Defect 8: errors fixed in an earlier release stop showing; only this release's errors are listed, older ones are counted.
+      const rel = (window.SH_CONFIG && SH_CONFIG.release) || ""; const all = (data || []).filter((r) => !(r.props && r.props.team)); const older = rel ? all.filter((r) => (r.props.v || "") !== rel).length : 0;
+      const m = new Map(); all.filter((r) => !rel || (r.props.v || "") === rel).forEach((r) => { const k = (r.props.msg || "?") + "|" + (r.props.where || ""); const o = m.get(k) || { msg: r.props.msg || "?", where: r.props.where || "", n: 0, vids: new Set(), last: r.created_at }; o.n++; if (r.props.vid) o.vids.add(r.props.vid); m.set(k, o); });
       const rows = [...m.values()].sort((a, b) => b.n - a.n).slice(0, 10);
-      host.replaceChildren(el("div", { class: "results-hd" }, el("h2", {}, "Errors, last 7 days"), el("span", { class: "count" }, "Uncaught browser errors")),
-        rows.length ? el("div", { class: "posts" }, rows.map((x) => el("div", { class: "post" }, el("div", { class: "top" }, el("h3", {}, x.msg), el("span", { class: "st live" }, `${x.n} times · ${x.vids.size || 1} visitors`)), el("p", { class: "fine" }, `${x.where} · last ${new Date(x.last).toLocaleString()}`)))) : el("p", { class: "hint" }, "No errors logged yet."));
+      host.replaceChildren(el("div", { class: "results-hd" }, el("h2", {}, "Errors, last 7 days"), el("span", { class: "count" }, rel ? `Uncaught browser errors in ${rel}${older ? `; ${older} from earlier releases not shown` : ""}` : "Uncaught browser errors")),
+        rows.length ? el("div", { class: "posts" }, rows.map((x) => el("div", { class: "post" }, el("div", { class: "top" }, el("h3", {}, x.msg), el("span", { class: "st live" }, `${x.n} times · ${x.vids.size || 1} visitors`)), el("p", { class: "fine" }, `${x.where} · last ${new Date(x.last).toLocaleString()}`)))) : el("p", { class: "hint" }, rel ? "No errors logged in this release." : "No errors logged yet."));
     });
     return host;
   }
@@ -1409,7 +1463,7 @@
         grp("Co-host approvals waiting", (pending || []).length, (pending || []).map((c) => row(`${c.business_name} (${workText(c)}), waiting ${ago(c.created_at).replace(" ago", "")}`, el("button", { class: "btn primary", onclick: go("admin-approvals") }, "Review"))), "Nobody waiting."),
         grp("Leads with no taker after 24 h", noTaker.length, noTaker.map((r) => row(`${town(r)}, ${ago(r.created_at)}, ${r.state}`, el("button", { class: "btn primary", onclick: go("admin-leads") }, "Open lead"))), "Every lead under a day old or taken."),
         grp("Questions unanswered", qs.length, qs.map(([r, o]) => row(`${o.business_name} asked about ${town(r)}: ${o.question}`, el("button", { class: "btn primary", onclick: go("admin-leads") }, "Answer"))), "No owner questions waiting."),
-        grp("Credit requests", cr.length, cr.map(([r, c]) => row(`${town(r)}: ${String(c.reason || "").replace(/_/g, " ")}${c.note ? ", " + c.note : ""}`, el("span", { class: "day-btns" }, el("button", { class: "btn", onclick: () => decide(c.id, false) }, "Decline"), el("button", { class: "btn primary", onclick: () => decide(c.id, true) }, "Credit")))), "No credit requests."),
+        grp("Credit requests", cr.length, cr.map(([r, c]) => row(`${c.business_name || "A co-host"} on ${town(r)}: ${String(c.reason || "").replace(/_/g, " ")}${c.note ? `. "${c.note}"` : ""}`, el("span", { class: "day-btns" }, el("button", { class: "btn", onclick: () => decide(c.id, false) }, "Decline"), el("button", { class: "btn primary", onclick: () => decide(c.id, true) }, "Credit")))), "No credit requests."),
         grp("Reviews waiting", (revs || []).length, (revs || []).map((r) => row(`${r.business_name}: ${r.rating} stars, outside review`, el("button", { class: "btn primary", onclick: go("admin-reviews") }, "Open"))), "Nothing to approve."));
     };
     let revsCache = [];
@@ -1439,7 +1493,7 @@
             el("b", {}, o.business_name), ` · ${o.status}${o.status === "offered" ? ", " + leftText(o.expires_at) : ""}${o.credit_rate != null && o.credit_rate > 30 ? ` · credit rate ${o.credit_rate}% (review)` : ""}`,
             o.question ? el("div", {}, el("b", {}, "Question: "), o.question) : null,
             o.question && !o.answer && (o.status === "offered" || o.status === "accepted") ? (() => { const a = el("input", { placeholder: "Owner's answer (contact details are removed)", style: "width:100%;margin-top:6px" }); return el("div", {}, a, el("button", { class: "btn", style: "margin-top:6px", onclick: async () => { if (!a.value.trim()) return; const { error } = await sb.rpc("admin_answer_lead", { p_offer_id: o.id, p_text: a.value }); if (error) return toast(error.message, "err"); toast("Answer saved"); load(); } }, "Save answer")); })() : o.answer ? el("div", {}, el("b", {}, "Answer: "), o.answer) : null))),
-          (r.credits || []).filter((c) => c.status === "requested").map((c) => el("div", { class: "note", style: "font-size:13px;margin-top:6px;overflow-wrap:anywhere" }, el("div", {}, `Credit requested: ${c.reason.replace(/_/g, " ")}${c.note ? ", " + c.note : ""}`), el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;margin-top:8px" }, el("button", { class: "btn", onclick: async () => { const { error } = await sb.rpc("admin_decide_credit", { p_credit_id: c.id, p_approve: false }); if (error) return toast(error.message, "err"); load(); } }, "Decline"), el("button", { class: "btn primary", onclick: async () => { const { error } = await sb.rpc("admin_decide_credit", { p_credit_id: c.id, p_approve: true }); if (error) return toast(error.message, "err"); load(); } }, "Credit")))))) ) : el("div", { class: "tile" }, el("p", {}, "No owner requests yet. They appear when an owner sends the form on /request.")));
+          (r.credits || []).filter((c) => c.status === "requested").map((c) => el("div", { class: "note", style: "font-size:13px;margin-top:6px;overflow-wrap:anywhere" }, el("div", {}, `Credit requested by ${c.business_name || "a co-host"}: ${c.reason.replace(/_/g, " ")}${c.note ? `. "${c.note}"` : ""}`), el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;margin-top:8px" }, el("button", { class: "btn", onclick: async () => { const { error } = await sb.rpc("admin_decide_credit", { p_credit_id: c.id, p_approve: false }); if (error) return toast(error.message, "err"); load(); } }, "Decline"), el("button", { class: "btn primary", onclick: async () => { const { error } = await sb.rpc("admin_decide_credit", { p_credit_id: c.id, p_approve: true }); if (error) return toast(error.message, "err"); load(); } }, "Credit")))))) ) : el("div", { class: "tile" }, el("p", {}, "No owner requests yet. They appear when an owner sends the form on /request.")));
     };
     const load = () => sb.rpc("admin_leads").then(({ data, error }) => { if (error) return host.replaceChildren(el("div", { class: "note" }, "Could not load leads: " + error.message)); draw(data || []); });
     host.append(el("div", { class: "tile" }, el("p", {}, "Loading leads…"))); if (sb) load(); return host;
@@ -1534,7 +1588,7 @@
     if (!S.user) return el("div", { class: "wrap board" }, el("div", { class: "modal", style: "margin:40px auto;box-shadow:none;border:1px solid var(--line)" }, signinView("/me")));
     const c = S.myCohost;
     const main = el("div", { class: "wrap board" }, el("div", { class: "board-hd" }, el("div", { class: "me-hd" }, el("div", { class: "avatar", "aria-hidden": "true" }, String(S.profile?.full_name || S.user.email || "P").trim().charAt(0).toUpperCase()), el("div", {}, el("h1", {}, `Hi${S.profile?.full_name ? ", " + S.profile.full_name.split(" ")[0] : ""}`), el("p", {}, S.user.email))),
-      el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" }, c ? el("a", { class: "btn", href: "/leads" }, "Requests") : el("a", { class: "btn primary", href: "/request" }, "Find a co-host"))));
+      el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" }, isCohostSide() ? el("a", { class: "btn primary", href: "/leads" }, "Requests offered to you") : el("a", { class: "btn primary", href: "/request" }, "Find a co-host"))));
     if (c) {
       const st = c.status === "live" ? ["Live", "launching"] : c.status === "pending" ? ["Waiting for review", "live"] : c.status === "suspended" ? ["Suspended", "underperforming"] : [c.status, "underperforming"];
       main.append(el("div", { class: "dash-sec" }, el("div", { class: "results-hd" }, el("h2", {}, "My co-host profile")),
@@ -1547,11 +1601,11 @@
           el("div", { class: "ft" }, el("a", { class: "btn", href: "/cohosts", onclick: () => { WZ.cohost = { step: 1 }; saveWz("cohost"); } }, c.bio || c.fee_low != null ? "Edit profile" : "Finish your profile"), el("span", {})))));
       if (c.status === "live" && sb) main.append(ownerLeadsSection(), cohostStatsSection());
     }
-    if (sb) main.append(ownerRequestsSection());
-    if (sb) { const g = ownerGradesSection(); g.hidden = true; main.append(g); new MutationObserver(() => { g.hidden = !g.querySelector(".gr-card"); }).observe(g, { childList: true, subtree: true }); }
-    if (!c) main.append(el("div", { class: "dash-sec" }, el("div", { class: "tile" }, el("p", {}, "Are you a co-host? Join to be offered requests that fit you."), el("a", { class: "btn", href: "/cohosts" }, "Join as a co-host"))));
+    if (sb && isOwnerSide()) main.append(ownerRequestsSection());
+    if (sb && isOwnerSide()) { const g = ownerGradesSection(); g.hidden = true; main.append(g); new MutationObserver(() => { g.hidden = !g.querySelector(".gr-card"); }).observe(g, { childList: true, subtree: true }); }
     if (S.profile?.is_admin) main.append(el("div", { class: "dash-sec" }, el("a", { class: "btn", href: "/admin" }, "Admin panel")));
-    main.append(el("div", { class: "dash-sec" }, el("a", { class: "btn", href: "/preferences" }, "Email and text choices")));
+    main.append(el("div", { class: "dash-sec" }, el("div", { class: "results-hd" }, el("h2", {}, "Account")), el("div", { class: "tile acct-tile" },
+      el("p", {}, `Signed in as ${S.user.email}.`), el("div", { class: "row-btns" }, el("a", { class: "btn", href: "/preferences" }, "Email and text choices"), el("button", { class: "btn primary", type: "button", onclick: signOut }, "Sign out")))));
     if (sb) main.append(el("div", { class: "dash-sec danger" }, el("div", { class: "results-hd" }, el("h2", {}, "Delete account")), el("div", { class: "tile" }, el("p", {}, "Delete your account: your profile, conversations, photos, documents and your sign-in."), el("button", { class: "btn danger", onclick: deleteAccountDialog }, "Delete my account"))));
     return main;
   }
@@ -1774,16 +1828,15 @@
     const main = el("div", { class: "wrap board" });
     if (!S.user) { main.append(el("div", { class: "modal", style: "margin:40px auto;box-shadow:none;border:1px solid var(--line)" }, signinView("/admin"))); return main; }
     if (!S.profile?.is_admin) { main.append(el("div", { class: "empty" }, "Admin only.")); return main; }
-    main.append(el("div", { class: "board-hd" }, el("div", {}, el("h1", {}, "Admin"), el("p", {}, "Approve co-hosts, watch owner requests, answer reset requests and reports."))));
+    main.append(el("div", { class: "board-hd" }, el("div", {}, el("h1", {}, "Admin"), el("p", {}, "Approve co-hosts, watch owner requests, handle reports."))));
     const [{ data: stats }, { data: pending }] = await Promise.all([sb.rpc("admin_stats"), sb.from("cohost_profiles").select("*").eq("status", "pending").order("created_at")]);
-    const STAT = { users: "accounts", cohosts_live: "co-hosts live", cohosts_pending: "co-hosts waiting", reports_open: "open reports", threads: "conversations" };
+    const STAT = { users: "accounts", cohosts_live: "co-hosts live (joined themselves, not seeded)", cohosts_pending: "co-hosts waiting", reports_open: "open reports", threads: "conversations" };
     if (stats) main.append(el("div", { class: "stats-grid" }, Object.entries(STAT).filter(([k]) => k in stats).map(([k, label]) => el("div", { class: "stat" }, el("b", {}, stats[k]), el("span", {}, label)))));
     main.append(adminDaySection(pending));
     main.append(adminFoundingSection());
     main.append(adminLeadsSection());
     main.append(adminMarketsSection());
     main.append(adminErrorsSection());
-    main.append(resetRequestsSection());
     main.append(contactsSection());
     const act = async (fn, msg) => { const { error } = await fn(); if (error) return toast(error.message, "err"); toast(msg); await loadData(); rerender(); };
     const checklist = el("details", { class: "more", style: "margin-bottom:14px" }, el("summary", {}, "Checklist: the two-minute version"), el("ol", { style: "margin:10px 0 0;padding-left:20px;font-size:14px;color:#444" }, APPROVAL_STEPS.map((t) => el("li", { style: "margin-bottom:6px" }, t))), el("p", { class: "fine", style: "text-align:left;margin-top:8px" }, "Full version, disqualifiers and the six paste-ready messages: docs/trust/approval-checklist.md."));
@@ -1798,7 +1851,13 @@
           const cb = (key, label) => el("label", { style: "display:flex;gap:6px;align-items:center;font-size:13px" }, el("input", { type: "checkbox", onchange: (e) => { k[key] = e.target.checked; } }), label);
           const refs = el("select", { onchange: (e) => { k.references_called = +e.target.value; } }, [0, 1, 2].map((n) => el("option", { value: n }, n)));
           return el("div", { class: "note", style: "margin:8px 0;display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:13px" }, el("b", {}, "What you checked (shown to owners):"), cb("listing", "Live listing reviewed"), el("label", { style: "display:flex;gap:6px;align-items:center" }, "References called", refs), cb("insurance", "Insurance document seen"), cb("video", "Intro video watched")); })(),
-        el("div", { class: "ft" }, el("button", { class: "btn", onclick: () => act(() => sb.rpc("admin_set_cohost_status", { p_id: c.id, p_status: "suspended" }), "Rejected") }, "Reject"), el("div", { style: "display:flex;gap:6px" }, el("button", { class: "btn", onclick: () => act(() => sb.rpc("admin_set_cohost_status", { p_id: c.id, p_status: "live", p_verified: false, p_checks: c._chk }), "Live. Requests that fit are offered to this co-host.") }, "Approve"), el("button", { class: "btn primary", onclick: () => { if (!c._chk.listing) return toast("Verify means you checked a live listing. Tick \"Live listing reviewed\" first.", "err"); act(() => sb.rpc("admin_set_cohost_status", { p_id: c.id, p_status: "live", p_verified: true, p_checks: c._chk }), "Live, checked. Requests that fit are offered to this co-host."); } }, "Approve + verify")))))) : el("div", { class: "tile" }, el("p", {}, "Nothing waiting."))));
+        el("div", { class: "ft" }, el("button", { class: "btn", onclick: () => { if (!confirm(`Reject ${c.business_name}? The profile is not offered requests and any founding place it held is freed. You can undo this under Rejected co-hosts.`)) return; act(() => sb.rpc("admin_set_cohost_status", { p_id: c.id, p_status: "suspended" }), `Rejected ${c.business_name}. Undo it under Rejected co-hosts.`); } }, "Reject"), el("div", { style: "display:flex;gap:6px" }, el("button", { class: "btn", onclick: () => act(() => sb.rpc("admin_set_cohost_status", { p_id: c.id, p_status: "live", p_verified: false, p_checks: c._chk }), "Live. Requests that fit are offered to this co-host.") }, "Approve"), el("button", { class: "btn primary", onclick: () => { if (!c._chk.listing) return toast("Verify means you checked a live listing. Tick \"Live listing reviewed\" first.", "err"); act(() => sb.rpc("admin_set_cohost_status", { p_id: c.id, p_status: "live", p_verified: true, p_checks: c._chk }), "Live, checked. Requests that fit are offered to this co-host."); } }, "Approve + verify")))))) : el("div", { class: "tile" }, el("p", {}, "Nothing waiting."))));
+    // Defect 7: Reject can be undone. Rejected (suspended) co-hosts who joined themselves, newest first, with Move back to review.
+    { const { data: rej } = await sb.from("cohost_profiles").select("id, business_name, display_name, updated_at, created_at, founding, founding_market").eq("status", "suspended").not("user_id", "is", null).eq("claim_state", "claimed").order("created_at", { ascending: false }).limit(20);
+      main.append(el("div", { class: "dash-sec", id: "admin-rejected" }, el("div", { class: "results-hd" }, el("h2", {}, `Rejected co-hosts (${(rej || []).length})`)),
+        (rej || []).length ? el("div", { class: "posts" }, rej.map((c) => el("div", { class: "post" }, el("div", { class: "top" }, el("h3", {}, c.business_name), el("span", { class: "m" }, ago(c.updated_at || c.created_at))),
+          el("div", { class: "m" }, c.founding ? `Held a founding place in ${mktLabel(c.founding_market)}; it is free while rejected and comes back on undo if the market still has room.` : "No founding place."),
+          el("div", { class: "ft" }, el("span", {}), el("button", { class: "btn", onclick: () => act(() => sb.rpc("admin_set_cohost_status", { p_id: c.id, p_status: "pending" }), `${c.business_name} is back in review.`) }, "Move back to review"))))) : el("p", { class: "hint" }, "Nobody rejected."))); }
     { const { data: ar } = await sb.from("profiles").select("id").eq("is_admin", true); ADMIN_IDS = new Set((ar || []).map((x) => x.id)); }
     const { data: pendRev } = await sb.rpc("admin_pending_reviews");
     main.append(el("div", { class: "dash-sec", id: "admin-reviews" }, el("div", { class: "results-hd" }, el("h2", {}, `Reviews awaiting approval (${(pendRev || []).length})`)),
@@ -1806,7 +1865,7 @@
         el("p", { style: "margin:0 0 6px" }, r.body), el("div", { class: "m" }, `${r.owner_name} · property town: ${HM.townName(r.property_town)}${r.months_together ? ` · ${r.months_together} months together` : ""} · outside Pairhost`),
         el("div", { class: "ft" }, el("button", { class: "btn", onclick: () => act(() => sb.rpc("admin_decide_review", { p_review_id: r.id, p_approve: false }), "Review rejected") }, "Reject"), el("button", { class: "btn primary", onclick: () => act(() => sb.rpc("admin_decide_review", { p_review_id: r.id, p_approve: true }), "Review approved") }, "Approve"))))) : el("p", { class: "empty", style: "padding:16px 0" }, "No outside reviews waiting.")));
     // Accept limit (0056, M8): 5 accepted requests per co-host per 24 hours unless lifted here.
-    { const { data: live } = await sb.from("cohost_profiles").select("id, business_name, display_name, accept_daily_cap").eq("status", "live").order("business_name");
+    { const { data: live } = await sb.from("cohost_profiles").select("id, business_name, display_name, accept_daily_cap").eq("status", "live").eq("claim_state", "claimed").not("user_id", "is", null).order("business_name");
       const pick = el("select", { "aria-label": "Co-host" }, el("option", { value: "" }, "Choose a live co-host"), (live || []).map((c) => el("option", { value: c.id }, `${c.business_name} (now ${c.accept_daily_cap ?? 5} a day)`)));
       const cap = el("input", { type: "number", min: 0, max: 1000, value: 5, "aria-label": "Accepts per 24 hours", style: "width:110px" });
       main.append(el("div", { class: "dash-sec", id: "admin-accept-cap" }, el("div", { class: "results-hd" }, el("h2", {}, "Accept limit")),
@@ -1848,13 +1907,38 @@
   const leadsSeenKey = () => "sh_leads_seen_" + (S.user ? S.user.id : "");
   function newLeadCount() { return 0; } // the old property feed is gone; offered requests show on /leads and the dashboard
   function markLeadsSeen() { try { localStorage.setItem(leadsSeenKey(), String(Date.now())); } catch (_) {} renderHeader(); }
+  // Which side a signed-in person is on (walk Dec 14, defect 9): a co-host sees co-host items, an owner owner items; "both" sees both.
+  const isCohostSide = () => !!S.myCohost || ["cohost", "both"].includes(S.profile?.role);
+  const isOwnerSide = () => !isCohostSide() || S.profile?.role === "both";
+  document.addEventListener("click", (e) => { document.querySelectorAll("details.acct[open]").forEach((d) => { if (!d.contains(e.target)) d.open = false; }); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") document.querySelectorAll("details.acct[open]").forEach((d) => { d.open = false; d.querySelector("summary").focus(); }); });
   function renderHeader() {
     const si = $(".nav-signin"); if (si) si.hidden = !!S.user;
-    { const nav = $("#main-nav"); let yr = $(".nav-requests"); const n = myRequests().length;
+    const nav = $("#main-nav");
+    { let yr = $(".nav-requests"); const n = myRequests().length && (!S.user || isOwnerSide());
       if (nav && n && !yr) { yr = el("a", { href: "/requests", class: "nav-requests keep" }, "Your requests"); nav.insertBefore(yr, $(".nav-signin") || null); } else if (yr && !n) yr.remove(); }
+    if (nav) {
+      const co = S.user && isCohostSide(), ow = S.user && isOwnerSide();
+      nav.querySelectorAll('a[href="/request"]').forEach((a) => { a.hidden = !!S.user && !ow; });
+      nav.querySelectorAll('a[href="/cohosts"]').forEach((a) => { a.hidden = !!S.user; });
+      nav.querySelectorAll(".nav-acct").forEach((a) => a.remove());
+      if (S.user) nav.append(...[co ? el("a", { href: "/leads", class: "nav-acct keep" }, "Requests offered to you") : null, el("a", { href: "/inbox", class: "nav-acct keep" }, "Inbox"), el("a", { href: "/me", class: "nav-acct keep" }, "Dashboard"),
+        el("a", { href: "#", class: "nav-acct nav-signout", onclick: (e) => { e.preventDefault(); signOut(); } }, "Sign out")].filter(Boolean));
+    }
     const slot = $("#auth-slot"); if (!slot) return; slot.innerHTML = "";
-    if (S.user) slot.append(...[newLeadCount() ? el("a", { class: "btn", href: "/leads" }, "Leads", el("span", { class: "bdg" }, newLeadCount())) : null, el("a", { class: "btn", href: "/inbox" }, "Inbox", S.unread ? el("span", { class: "bdg" }, S.unread) : null), el("a", { class: "btn primary", href: "/me" }, S.profile?.full_name ? S.profile.full_name.split(" ")[0] : "Dashboard")].filter(Boolean));
-    else slot.append(el("button", { class: "btn ghost", onclick: () => openModal(signinView(curPath())) }, "Sign in"), el("button", { class: "btn primary", onclick: () => openModal(roleChooser()) }, "Get started"));
+    if (S.user) {
+      const first = S.profile?.full_name ? S.profile.full_name.split(" ")[0] : "Account";
+      const acct = el("details", { class: "acct" }, el("summary", { class: "btn primary", "aria-label": `Account menu for ${first}` }, first),
+        el("div", { class: "acct-menu", role: "menu" }, el("span", { class: "acct-who" }, S.user.email),
+          isCohostSide() ? el("a", { href: "/leads", role: "menuitem" }, "Requests offered to you") : null,
+          isOwnerSide() && myRequests().length ? el("a", { href: "/requests", role: "menuitem" }, "Your requests") : null,
+          el("a", { href: "/me", role: "menuitem" }, "Dashboard"), el("a", { href: "/inbox", role: "menuitem" }, "Inbox"),
+          S.profile?.is_admin ? el("a", { href: "/admin", role: "menuitem" }, "Admin") : null,
+          el("button", { type: "button", role: "menuitem", onclick: () => { acct.open = false; signOut(); } }, "Sign out")));
+      acct.addEventListener("click", (e) => { if (e.target.closest("a")) acct.open = false; });
+      slot.append(el("a", { class: "btn", href: "/inbox" }, "Inbox", S.unread ? el("span", { class: "bdg" }, S.unread) : null), acct);
+    }
+    else slot.append(el("button", { class: "btn ghost hdr-signin", onclick: () => openModal(signinView(curPath())) }, "Sign in"), el("button", { class: "btn primary hdr-start", onclick: () => openModal(roleChooser()) }, "Get started"));
   }
   // Role first: every new person picks a side before they see a form. Returning users sign in; the account remembers the side.
   function doors() {
