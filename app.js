@@ -1215,7 +1215,7 @@
         joinErr, el("button", { class: "btn primary lg", type: "submit" }, "Join as a co-host"), el("p", { class: "fine", style: "text-align:left;margin:8px 0 0" }, "Free. No card. Owners never see your email, phone, website, surname or business name until you accept their request. Fees, style and photos come after, in Finish your profile."));
       wireWorkMode(form);
       // Defect 14: the join form keeps a draft on this device (never the password), like /request does.
-      { const keep = () => { try { const o = readForm(form); delete o.password; delete d.password; Object.assign(d, o); d.work_on = [].concat(o.work_on || []); if (form._areas) d.areas = form._areas.read(); saveWz("cohost"); } catch (_) {} };
+      { const keep = () => { try { const o = readForm(form); delete o.password; Object.assign(d,  /* saveWz leaves the password out of storage; d keeps it for a submit in flight */ o); d.work_on = [].concat(o.work_on || []); if (form._areas) d.areas = form._areas.read(); saveWz("cohost"); } catch (_) {} };
         const later = () => { clearTimeout(form._keep); form._keep = setTimeout(keep, 400); }; form.addEventListener("input", later); form.addEventListener("change", later); }
       { const ph = form.querySelector("input[name=phone]"), ct = form.querySelector("select[name=area_country_0]");
         const eg = () => { if (!ph) return; ph.placeholder = ct && form.querySelector("input[name=work_on][value=onsite]:checked") ? countryEg(ct.value)[1] : "+ country code and number"; };
