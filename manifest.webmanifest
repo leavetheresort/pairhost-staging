@@ -1,20 +1,21 @@
 {
   "name": "Pairhost",
   "short_name": "Pairhost",
-  "description": "Pairing rental owners with the right co-host. Co-hosts find owners and pitch on homes before they are listed.",
+  "description": "Find a co-host for your short-term rental. Co-hosts who fit are offered your request without your name or contact details. When one accepts, you are introduced.",
   "start_url": "/?source=pwa",
   "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",
-  "theme_color": "#0f766e",
+  "theme_color": "#ffffff",
   "icons": [
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
   ],
   "shortcuts": [
-    { "name": "Property feed", "url": "/properties", "description": "Homes seeking a co-host" },
-    { "name": "Projects", "url": "/projects", "description": "Homes being converted or built" },
-    { "name": "Inbox", "url": "/inbox" }
+    { "name": "Find a co-host", "url": "/request", "description": "Ask for a co-host, free" },
+    { "name": "Join as a co-host", "url": "/cohosts" },
+    { "name": "Your requests", "url": "/requests" }
   ]
 }
