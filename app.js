@@ -1925,7 +1925,10 @@
       if (S.user) nav.append(...[co ? el("a", { href: "/leads", class: "nav-acct keep" }, "Requests offered to you") : null, el("a", { href: "/inbox", class: "nav-acct keep" }, "Inbox"), el("a", { href: "/me", class: "nav-acct keep" }, "Dashboard"),
         el("a", { href: "#", class: "nav-acct nav-signout", onclick: (e) => { e.preventDefault(); signOut(); } }, "Sign out")].filter(Boolean));
     }
-    const slot = $("#auth-slot"); if (!slot) return; slot.innerHTML = "";
+    const slot = $("#auth-slot"); if (!slot) return;
+    // A header refresh (unread count, profile load) must not shut an account menu the person has open, or drop their focus in it.
+    const was = slot.querySelector("details.acct[open]"); const focusTxt = was && was.contains(document.activeElement) ? document.activeElement.textContent : null;
+    slot.innerHTML = "";
     if (S.user) {
       const first = S.profile?.full_name ? S.profile.full_name.split(" ")[0] : "Account";
       const acct = el("details", { class: "acct" }, el("summary", { class: "btn primary", "aria-label": `Account menu for ${first}` }, first),
@@ -1937,6 +1940,7 @@
           el("button", { type: "button", role: "menuitem", onclick: () => { acct.open = false; signOut(); } }, "Sign out")));
       acct.addEventListener("click", (e) => { if (e.target.closest("a")) acct.open = false; });
       slot.append(el("a", { class: "btn", href: "/inbox" }, "Inbox", S.unread ? el("span", { class: "bdg" }, S.unread) : null), acct);
+      if (was) { acct.open = true; if (focusTxt != null) { const f = [...acct.querySelectorAll("summary, a, button")].find((x) => x.textContent === focusTxt); if (f) f.focus(); } }
     }
     else slot.append(el("button", { class: "btn ghost hdr-signin", onclick: () => openModal(signinView(curPath())) }, "Sign in"), el("button", { class: "btn primary hdr-start", onclick: () => openModal(roleChooser()) }, "Get started"));
   }
