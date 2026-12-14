@@ -1180,7 +1180,7 @@
     WZ_SEEN.cohost = true;
     const steps = short ? ["Join"] : ["Account", "Business", "Where", "Work & fees", "About & review"]; const i = short ? 0 : Math.min(d.step || 0, 4);
     if (short) { funnel("join_view"); funnel(`join_step_${i + 1}`); }
-    const why = (icon, h, p) => el("li", {}, el("div", { class: "ic" }, ico(icon)), el("div", {}, el("h3", {}, h), el("p", {}, p)));
+    const why = (icon, h, p) => el("li", {}, el("div", { class: "ic" }, ico(icon)), el("div", {}, el("p", { class: "why-t" }, h), el("p", {}, p)));  // not a heading: the h1 is followed by the form's h2s (Lighthouse heading order)
     const col = short ? el("div", { class: "req-main" }) : null;
     const wrap = short
       ? el("div", { class: "wrap cohost-one join-landing" },
