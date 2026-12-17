@@ -22,8 +22,9 @@
   const COHOST_RE = /co-host\w*/gi, NB_SKIP = /^(SCRIPT|STYLE|TEXTAREA|OPTION|TITLE|NOSCRIPT|CODE)$/;
   const nbSweep = (root) => { if (!root || root.nodeType === 8) return; const w = document.createTreeWalker(root.nodeType === 3 ? root.parentNode || root : root, 4); const hits = [];
     for (let n = root.nodeType === 3 ? root : w.nextNode(); n; n = root.nodeType === 3 ? null : w.nextNode()) { const pe = n.parentElement; if (pe && !NB_SKIP.test(pe.tagName) && !pe.classList.contains("nb") && /co-host/i.test(n.nodeValue)) hits.push(n); }
-    hits.forEach((n) => { const t = n.nodeValue, f = document.createDocumentFragment(); let last = 0; t.replace(COHOST_RE, (m, i) => { if (i > last) f.append(t.slice(last, i)); const sp = document.createElement("span"); sp.className = "nb"; sp.textContent = m; f.append(sp); last = i + m.length; return m; });
-      if (last < t.length) f.append(t.slice(last)); n.replaceWith(f); }); };
+    hits.forEach((n) => { const t = n.nodeValue, f = document.createDocumentFragment(); let last = 0;
+      const cd = getComputedStyle(n.parentElement).display, host = /flex|grid/.test(cd) ? f.appendChild(document.createElement("span")) : f; t.replace(COHOST_RE, (m, i) => { if (i > last) host.append(t.slice(last, i)); const sp = document.createElement("span"); sp.className = "nb"; sp.textContent = m; host.append(sp); last = i + m.length; return m; });
+      if (last < t.length) host.append(t.slice(last)); n.replaceWith(f); }); };
   if (typeof MutationObserver !== "undefined") { let q = [], raf = 0; new MutationObserver((ms) => { ms.forEach((m) => m.addedNodes.forEach((x) => { if (x.nodeType === 1 || x.nodeType === 3) q.push(x); })); if (!raf) raf = requestAnimationFrame(() => { raf = 0; const batch = q; q = []; batch.forEach((x) => { if (x.isConnected) nbSweep(x); }); }); }).observe(document.documentElement, { childList: true, subtree: true });
     nbSweep(document.body); }
   const money = (n) => n == null ? "not given" : Math.round(n).toLocaleString("en-US");  // no currency symbol: co-hosts work in many countries (walk Dec 14, defect 13)
