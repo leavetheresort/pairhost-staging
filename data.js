@@ -5,7 +5,7 @@ HM.TAXONOMY = {
   businessType: { "family-run": "Family-run", solo: "Solo operator", "small-team": "Small team", agency: "Agency", national: "National company" },
   feeModel: { percentage: "% of revenue", flat: "Flat monthly", hybrid: "Hybrid" },
   services: ["Guest messaging", "Dynamic pricing", "Cleaning coordination", "Maintenance", "Listing setup", "Design & staging", "Licensing & permits", "Owner reporting", "Hot tub & pool care", "Photography"],
-  specialties: ["Direct bookings", "Property inspections", "Concierge services", "Cleaning and turnovers", "Maintenance and repairs", "Photography", "Pricing and revenue management", "Guest messaging", "Design and setup", "Hot tubs & pools", "Lake houses", "Ski-season turnover", "Pet-friendly homes", "Luxury staging", "New-build launches", "Large groups (10+)", "Permits & STR licensing"],
+  specialties: ["Direct bookings", "Property inspections", "Concierge services", "Cleaning and turnovers", "Maintenance and repairs", "Pricing and revenue management", "Design and setup", "Hot tubs & pools", "Lake houses", "Ski-season turnover", "Pet-friendly homes", "Luxury staging", "New-build launches", "Large groups (10+)", "Permits & STR licensing"],
   propertyTypes: ["Cabin", "Chalet", "House", "Lake house", "Lodge", "Cottage", "Townhome", "Farmhouse", "A-frame", "Condo", "Other"],
 };
 HM.TOWNS = [
