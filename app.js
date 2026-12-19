@@ -204,8 +204,11 @@
   const REQ_KEY = "ph_requests", TOKEN_RE = /^[0-9a-f]{32}$/;
   const myRequests = () => { try { const a = JSON.parse(localStorage.getItem(REQ_KEY) || "[]"); const list = (Array.isArray(a) ? a : []).filter((x) => x && TOKEN_RE.test(x.t));
     const old = localStorage.getItem("ph_last_request"); if (old && TOKEN_RE.test(old) && !list.some((x) => x.t === old)) list.push({ t: old, at: null, place: "" }); return list; } catch (_) { return []; } };
-  const rememberRequest = (t, place) => { if (!TOKEN_RE.test(String(t || ""))) return; try { const list = myRequests(); const i = list.findIndex((x) => x.t === t);
-    const row = { t, at: i >= 0 && list[i].at ? list[i].at : Date.now(), place: String(place || (i >= 0 ? list[i].place : "") || "").slice(0, 120) };
+  const reqKey = (contact, place, country, jobs) => { const c = contactOf(contact); const raw = [c ? (c.kind === "email" ? c.value : c.value.replace(/\D/g, "")) : "", String(place || "").trim().toLowerCase(), String(country || "").trim().toLowerCase(), [].concat(jobs || []).map((x) => String(x).trim().toLowerCase()).sort().join("+")].join("|");
+    let h1 = 0xdeadbeef, h2 = 0x41c6ce57; for (let i = 0; i < raw.length; i++) { const ch = raw.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909); return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36); };
+  const rememberRequest = (t, place, k) => { if (!TOKEN_RE.test(String(t || ""))) return; try { const list = myRequests(); const i = list.findIndex((x) => x.t === t);
+    const row = { t, at: i >= 0 && list[i].at ? list[i].at : Date.now(), place: String(place || (i >= 0 ? list[i].place : "") || "").slice(0, 120) }; const kk = k || (i >= 0 ? list[i].k : null); if (kk) row.k = kk;
     if (i >= 0) list.splice(i, 1); list.unshift(row); localStorage.setItem(REQ_KEY, JSON.stringify(list.slice(0, 20))); } catch (_) {} renderHeader(); };
   const forgetRequest = (t) => { try { localStorage.setItem(REQ_KEY, JSON.stringify(myRequests().filter((x) => x.t !== t))); if (localStorage.getItem("ph_last_request") === t) localStorage.removeItem("ph_last_request"); } catch (_) {} renderHeader(); };
   const fullStatusLink = (t) => `${/^https?:$/.test(location.protocol) ? location.origin : "https://pairhost.co"}${statusHref(t)}`;
@@ -443,7 +446,7 @@
       if (error) { b.disabled = false; b.textContent = "Send my request"; return showErr(err, /too many requests/i.test(error.message || "") ? error.message : saveFailText("Your request", error)); }
       track("quote_submit", { from: "request", mode: o.help_mode, poconos: !!town }); funnel("request_submit");
       try { sessionStorage.removeItem(DRAFT); } catch (_) {}
-      rememberRequest(token, withCountry(town ? town.name + ", Pennsylvania" : place, us ? "United States" : country));
+      rememberRequest(token, withCountry(town ? town.name + ", Pennsylvania" : place, us ? "United States" : country), reqKey(o.contact, town ? town.name : place, us ? "United States" : country, o.job));
       history.replaceState({}, "", statusHref(token)); go(statusHref(token) + "&saved=1");
     };
     form.classList.add("numbered");
@@ -478,7 +481,7 @@
     wrap.append(el("p", { class: "fine", style: "text-align:left;margin-top:16px" }, "Removing a request here only forgets the link on this device. The request itself stays open, and the link still works if you saved it elsewhere."), el("p", {}, el("a", { class: "btn", href: "/request" }, "Send another request")));
     return wrap;
   }
-  async function viewRequest(token, answered) {
+  async function viewRequest(token, answered, repeatNote) {
     if (!token) return viewRequestForm();
     setMeta("Your request · Pairhost", "Where your co-host request stands.", "/request"); const m = document.head.querySelector('meta[name="robots"]') || document.head.appendChild(Object.assign(document.createElement("meta"), { name: "robots" })); m.content = "noindex";
     const wrap = el("div", { class: "wrap board", style: "max-width:720px" }, el("p", { class: "eyebrow" }, "Your request"));
@@ -490,6 +493,16 @@
       el("p", { class: "fine", style: "text-align:left;margin:12px 0 0" }, "Save this link now: copy it and paste it into your notes, or send it to yourself. Pairhost does not email or text it to you, and anyone with it can see where the request stands. If you clear your browser data or switch phones you will need the link. This device also lists it under Your requests in the menu."));
     const [{ data: s, error: e1 }, { data: due }] = sb ? await Promise.all([sb.rpc("lead_status", { p_token: token }), sb.rpc("lead_review_due", { p_token: token })]) : [{ data: null }, { data: [] }];
     if (e1 && netText(e1.message)) { wrap.append(el("div", { class: "empty empty2" }, el("h1", { style: "font-size:24px;margin:0 0 8px" }, "Your request could not be loaded"), el("p", {}, "Pairhost could not be reached. Check your connection, then reload this page. Your request is not affected."), el("button", { class: "btn primary", type: "button", onclick: () => location.reload() }, "Reload"))); return wrap; }
+    if (!s && sb && TOKEN_RE.test(token)) {
+      const { data: rp } = await sb.rpc("lead_repeat_check", { p_token: token });
+      if (rp && rp.repeat) {
+        const mine = myRequests().find((x) => x.t === token), horizon = Date.now() - 25 * 36e5;
+        const cands = [rp.earlier_token, ...(mine && mine.k ? myRequests().filter((x) => x.k === mine.k && x.t !== token && x.at && x.at > horizon).map((x) => x.t) : [])].filter((t) => t && TOKEN_RE.test(t) && t !== token);
+        forgetRequest(token);
+        for (const t of cands) { const { data: es } = await sb.rpc("lead_status", { p_token: t }); if (es) { try { history.replaceState({}, "", statusHref(t)); } catch (_) {} return viewRequest(t, answered, true); } }
+        wrap.append(emptyCard("You already sent this request", "We did not send it again, so co-hosts are not asked twice. Open the link you saved when you sent it to see where it stands. Lost the link? Write to support@pairhost.co.", ["Back to home", "/"], null, "h1")); return wrap;
+      }
+    }
     if (!s) { wrap.append(emptyCard("We could not find that request", "Check the link you saved. If it is right and this still shows, write to support@pairhost.co. You can also send a new request.", ["Find a co-host", "/request"], null, "h1")); return wrap; }
     const sent = new Date(s.created_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
     const where = s.place || (s.town_slug ? HM.townName(s.town_slug) : "your area");
@@ -523,7 +536,8 @@
         el("button", { class: "btn primary", type: "button", onclick: draft }, "Ask for specific help instead"));
     })();
     const answeredNote = answered ? el("div", { class: "inline-msg ok answered-note", role: "status", tabindex: "-1" }, el("b", {}, "Answer sent. "), `You answered "${answered.q}" with "${answered.a}". The co-host sees your answer on their copy of the request, still without your name or contact details.`) : null;
-    wrap.append(el("div", {}, el("header", { class: "status-hd" }, el("h1", {}, h), el("p", { class: "lead" }, p)), tl, narrowNote, savedNote, answeredNote,
+    const repeatBox = !repeatNote ? null : el("div", { class: "note saved-note", role: "status" }, el("p", { style: "margin:0" }, "You already sent this request. This is where it stands."));
+    wrap.append(el("div", {}, repeatBox, el("header", { class: "status-hd" }, el("h1", {}, h), el("p", { class: "lead" }, p)), tl, narrowNote, savedNote, answeredNote,
       ...acc.map(who),
       ...(due || []).map((d) => reviewAfterMatch(token, d, wrap)),
       oq.length ? el("div", { style: "margin-top:14px" }, el("h2", {}, oq.length > 1 ? "Co-hosts asked you questions" : "A co-host asked you a question"), el("p", { class: "fine", style: "text-align:left;margin:0 0 8px" }, "Pick an answer. Co-hosts see who you are only after one accepts."),
@@ -537,7 +551,7 @@
     if (!acc.length && s.state !== "closed") {
       const sig = (x) => x ? [x.state, x.open_offers, x.offered, x.fit_count, x.no_fit, x.passed, (x.accepted_cohosts || []).length, (x.open_questions || []).length].join("|") : "";
       const first = sig(s), t0 = Date.now(), undecided = !(s.offered > 0 || s.open_offers > 0 || s.fit_count === 0);
-      const swap = async () => { const w = await viewRequest(token); if (document.body.contains(wrap)) { const y = scrollY; wrap.replaceWith(w); scrollTo(0, y); } };
+      const swap = async () => { const w = await viewRequest(token, undefined, repeatNote); if (document.body.contains(wrap)) { const y = scrollY; wrap.replaceWith(w); scrollTo(0, y); } };
       const busy = () => document.hidden || wrap.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
       const tick = async () => {
         if (!document.body.contains(wrap)) return;
