@@ -69,7 +69,7 @@
   <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
   <link rel="preload" href="/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/allison-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/styles.css?v=217-4b71554">
+  <link rel="stylesheet" href="/styles.css?v=218-03d1f8f">
   <link rel="canonical" href="https://pairhost.co/guides/short-term-rental-rules-middle-smithfield-township-pa">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Short-term rental rules in Middle Smithfield Township, PA (2026)", "description": "Middle Smithfield Township short-term rental license, 14-person cap, one car per bedroom, 15-mile local contact, 1-hour response, noise monitors, fines.", "image": "https://pairhost.co/brand/og/home.png", "mainEntityOfPage": "https://pairhost.co/guides/short-term-rental-rules-middle-smithfield-township-pa", "publisher": {"@type": "Organization", "name": "Pairhost"}}</script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Pairhost", "item": "https://pairhost.co/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://pairhost.co/guides"}, {"@type": "ListItem", "position": 3, "name": "Short-term rental rules in Middle Smithfield Township, PA (2026)", "item": "https://pairhost.co/guides/short-term-rental-rules-middle-smithfield-township-pa"}]}</script>
@@ -105,7 +105,7 @@
     </div>
   </footer>
 
-  <script src="/config.js?v=217-4b71554"></script>
+  <script src="/config.js?v=218-03d1f8f"></script>
   <script>
     // Sentry loads after the page is interactive: it only reports errors, so it must not block first paint.
     function shInitSentry() {
@@ -135,15 +135,16 @@
     // v218: if the app is slow to start, say so; if one of its scripts fails, say that instead of leaving text with no form. The app removes this note the moment it starts.
     (function () {
       var n = document.getElementById("boot-note"), w = window;
-      function show(html) { if (!n || w.__phStarted) return; n.innerHTML = html; n.hidden = false; }
-      w.__phBootFail = function () { show('<p><b>This page did not load fully.</b></p><p>Reload to try again.</p><button type="button" class="btn primary" onclick="location.reload()">Reload</button>'); };
+      var failed = false;
+      function show(html, final) { if (!n || w.__phStarted || (failed && !final)) return; if (final) failed = true; n.innerHTML = html; n.hidden = false; }
+      w.__phBootFail = function () { show('<p><b>This page did not load fully.</b></p><p>Reload to try again.</p><button type="button" class="btn primary" onclick="location.reload()">Reload</button>', true); };
       if (/^\/(request|cohosts)(\/|$)/.test(location.pathname)) setTimeout(function () { show("<p>Loading the form...</p>"); }, 1500);
       setTimeout(w.__phBootFail, 20000);
     })();
   </script>
   <script src="/vendor/supabase.min.js"></script>
-  <script src="/data.js?v=217-4b71554" onerror="__phBootFail()"></script>
-  <script src="/app.js?v=217-4b71554" onerror="__phBootFail()"></script>
+  <script src="/data.js?v=218-03d1f8f" onerror="__phBootFail()"></script>
+  <script src="/app.js?v=218-03d1f8f" onerror="__phBootFail()"></script>
   <script>
     if ("serviceWorker" in navigator && location.protocol === "https:") {
       window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));

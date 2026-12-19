@@ -1,6 +1,6 @@
 /* Pairhost: Supabase-backed single page app (working-site spec, docs/product/working-site-spec.md).
-   Routes: /  /request  /request/status?t=<token> (and old /request/<token>)  /cohosts  /me  /leads  /inbox[/<id>]  /admin
-           /check  /pricing  /help  /privacy  /terms  /signin  /preferences  /handover/<id>. Removed routes go home; unknown ones show a not-found page. */
+   Routes: /  /request  /request/status?t=<token> (and old /request/<token>)  /cohosts  /me  /leads  /admin
+           /check  /pricing  /help  /privacy  /terms  /signin  /preferences. Removed routes go home; /inbox and /handover go to /me; unknown ones show a not-found page. */
 (function () {
   const T = HM.TAXONOMY;
   const cfg = window.SH_CONFIG || {};
@@ -108,7 +108,6 @@
       else { S.meState = "ready"; S.profile = p; S.myCohost = c; }
       if (S.meState === "error") { renderHeader(); if (!S.loaded) rerender(); return; }
       if (p && p.must_change_password) forcePasswordModal();
-      sb.rpc("unread_count").then(({ data }) => { S.unread = data || 0; renderHeader(); });
       sb.rpc("my_standing").then(({ data }) => { S.standing = data || null; standingBanner(); });
       recordReferral(); askForPush();
       try { if (!sessionStorage.getItem("sh_claimed_" + user.id)) { sessionStorage.setItem("sh_claimed_" + user.id, "1"); sb.rpc("claim_my_contact", { mk: readTouch() }).then(({ data }) => { S.contact = data || null; }); } } catch (_) {}
@@ -132,8 +131,8 @@
   const shortName = (full) => { const p = String(full || "").trim().split(/\s+/).filter(Boolean); return p.length > 1 ? `${p[0]} ${p[p.length - 1][0].toUpperCase()}.` : (p[0] || ""); };
   const shortDate = (iso) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   const expLine = (c) => { const p = []; if (c.years_experience > 0) p.push(pl(c.years_experience, "yr", "yrs")); if (c.properties_managed > 0) p.push(`${pl(c.properties_managed, "property", "properties")}`); return p.length ? p.join(" · ") : "Experience not provided"; };
-  const LEGAL = {"privacy": [["Who we are", ["Pairhost is run by Discovered In Travels in Pennsylvania, USA. It introduces short-term rental owners to co-hosts. Questions about this policy go to support@pairhost.co."]], ["What we store when an owner asks for a co-host", ["The answers on the request form: the country and the town, city or region of the home, bedrooms, whether it is listed, the help wanted, on site or remote, when to start, your name, the email or mobile number you give, and, if you add them, a listing link and a note. We also store a random code for your private request page, the date, and where you came from (the website that sent you, campaign tags in the link, and the first Pairhost page you opened). No account is needed."]], ["What we store when a co-host joins", ["Your name, business name, email, a password (stored only as a secure hash by our database provider), your mobile number if you give one, where you work (the areas you cover on site: country, state or region and any towns you list; or remote), the services you offer, and for remote co-hosts the languages and time zone you give. If you enter a founding code we store it. Anything you add later to your profile, such as fees, a photo, listing links, an insurance certificate or owner references, is stored too."]], ["Other things we store", ["Your conversations on Pairhost, the question a co-host picks about a request and the answer the owner picks, and reviews written after an introduction.", "If you use Check a listing: the public listing link you paste and what we read from that public page (such as the title, the number of photos, the rating and reviews, the amenities and the results). We keep it so the report can be opened again from its link and so the same page is not read more than about once a week. Nothing about you is attached to it unless you are signed in, in which case the report is also kept on your dashboard.", "Usage events: which pages are opened and which form steps are reached (never what you type), and error reports from the website, with a random visitor code kept in your browser's local storage and your account id when you are signed in. We set no tracking cookies and use no advertising trackers.", "To stop floods of fake requests and sign-ups, we keep a one-way hash of the network address a request or sign-up comes from, with a count per hour and per day. The hash cannot be turned back into the address."]], ["Who sees what", ["Visitors and other users never see a co-host's business name, surname, website, phone, email or account id. Pairhost has no public co-host pages; what can be read without signing in is limited to a first name and initial and a county or region, never a list of towns. This is enforced in the database, not only on screen.", "Before a co-host accepts, co-hosts who fit the request see only fixed facts: the place (the state or region and the country, never the town), the bedrooms, whether it is listed, the help wanted, on site or remote, and when to start. They do not see your name, contact details, listing link or note.", "A co-host may ask one question from a fixed list (for example, who cleans the home now), and you answer by choosing one of the answers shown. No free text passes between you before acceptance.", "When a co-host accepts your request, that co-host sees your name, the contact details you gave, your listing link, your note and the exact town, and your request page shows that co-host's name as they show it on their profile, their business name and email, where they work, and their phone and website if they gave them.", "People who run Pairhost can see all of the above to review co-hosts, handle reports and keep the service working."]], ["Who processes it for us", ["Supabase stores the database, sign-ins and server functions (United States). GitHub Pages serves the website. Sentry receives error reports from the website and the app, without your name, email or account id. In the iOS app, Apple delivers notifications and Sign in with Apple. We do not sell personal data."]], ["Email and text messages", ["Pairhost sends no email and no text messages about requests or profiles today, to owners or co-hosts. An owner's private request page is where they see what happens; a co-host's dashboard is where they see requests offered to them.", "If you forget your password, write to support@pairhost.co from your account email and we reset it."]], ["The iOS app", ["The Pairhost iOS app shows this website inside a native shell. It keeps your sign-in on the device and asks for photo access only when you choose to add a photo. If you allow notifications, we store the notification token Apple gives your device, linked to your account, and use it only to tell you about requests offered to you, answers to questions and messages. It does not collect your location."]], ["Keeping and deleting data", ["We keep your data while your account exists or until you ask us to delete it. You can delete your account from your dashboard. To delete a request made without an account, write to support@pairhost.co from the email on the request, or give the mobile number on it. You can also ask for a copy of your data."]], ["Your rights", ["You can see, correct, export or delete your data on request. Laws where you live may give you further rights; write to us and we will honor them. Pairhost is not for anyone under 18."]], ["Changes", ["We post changes here with a new date."]]], "terms": [["The service", ["Pairhost is run by Discovered In Travels. An owner asks for a co-host; co-hosts who fit are offered the request without the owner's name or contact details; when one accepts, both sides see each other's details. Pairhost is not a party to any agreement between an owner and a co-host and does not guarantee anyone's work, revenue or occupancy.", "Every profile is reviewed before it goes live. That review checks what the co-host told us; it is not a guarantee of their work."]], ["Accounts", ["You must be 18 or older and give accurate information. One profile per co-hosting business. You are responsible for what happens under your account. Owners can ask for a co-host without an account."]], ["What it costs", ["Free to join. Owners never pay. Co-hosts pay per request they accept; during prelaunch every request is free and the price will be published before any charge."]], ["Founding co-hosts", ["There are 10 founding places per market (a state or region of a country, and one pool for remote co-hosts), 100 in all. A founding co-host joins with a founding code and, once approved, accepts requests free for 12 months, is offered requests that fit before other co-hosts, and has a Founding badge. A place is held when you join with a valid founding code and is confirmed when your profile is approved. Pairhost makes no promise about how many requests anyone receives."]], ["Requests and introductions", ["Each co-host a request is offered to has 24 hours to accept it. A request is offered to up to 3 co-hosts at a time and stays open until one accepts, or until 6 co-hosts who fit have each had 24 hours without accepting; then it closes and the owner's page says so. Before a co-host accepts, co-hosts who fit the request see only fixed facts: the place (the state or region and the country, never the town), the bedrooms, whether it is listed, the help wanted, on site or remote, and when to start. They do not see the owner's name, contact details, listing link or note.", "A co-host may ask one question from a fixed list (for example, who cleans the home now), and the owner answers by choosing one of the answers shown. No free text passes between them before acceptance.", "When a co-host accepts an owner's request, that co-host sees the owner's name, the contact details the owner gave, the listing link, the note and the exact town, and the owner's request page shows that co-host's name as they show it on their profile, their business name and email, where they work, and their phone and website if they gave them.", "A co-host may accept up to 5 requests in 24 hours while Pairhost is new; an admin can raise this. A co-host must not try to identify or contact an owner before accepting, and must use an owner's details only for that request."]], ["Conduct", ["No spam, harassment, discrimination, false information or scraping. No promises of guaranteed income or occupancy. We may remove content and suspend or close accounts that break these terms."]], ["The iOS app", ["The iOS app is licensed to you for personal use on Apple devices you own or control, under these terms and Apple's standard end-user terms. Apple is not responsible for the app or its content. Apple and its subsidiaries are third-party beneficiaries of this section and may enforce it."]], ["Intellectual property", ["You keep what you post and give us a license to show it on Pairhost to run the service. The Pairhost name and site are ours."]], ["Liability", ["The service is provided as is. To the extent permitted by law, we are not liable for the acts of any owner or co-host you meet here, and our total liability to you is limited to the fees you paid us in the prior 12 months, or $100 if you paid none."]], ["Ending your account", ["You may delete your account from your dashboard at any time. We may suspend or close accounts that break these terms."]], ["Governing law and changes", ["These terms are governed by the laws of Pennsylvania. We post changes here with a new date."]]]};
-  const FAQ = [{"g": "For owners", "q": "What does it cost an owner?", "a": "Nothing. Owners never pay Pairhost, and Pairhost takes no share of what you agree with your co-host."}, {"g": "For owners", "q": "Where can my home be?", "a": "Anywhere. You can ask for a co-host from any country. On-site requests are offered to co-hosts who work where your home is; remote requests go to co-hosts who work remotely. If no co-host who fits has joined yet, your request page says so and the request stays open until one does."}, {"g": "For owners", "q": "Who sees my name and contact details?", "a": "Only a co-host who accepts your request. Before that, co-hosts who fit the request see only fixed facts: the place (the state or region and the country, never the town), the bedrooms, whether it is listed, the help wanted, on site or remote, and when to start. They do not see your name, contact details, listing link or note. A co-host may ask one question from a fixed list (for example, who cleans the home now), and you answer by choosing one of the answers shown. No free text passes between you before acceptance. When a co-host accepts your request, that co-host sees your name, the contact details you gave, your listing link, your note and the exact town, and your request page shows that co-host's name as they show it on their profile, their business name and email, where they work, and their phone and website if they gave them."}, {"g": "For owners", "q": "How do I know what happened to my request?", "a": "Open your request page, the link shown when you sent it. It says whether the request is open, offered, or accepted, shows any question a co-host asks with the answers to choose from, and shows who accepted. Pairhost does not email or text you about it, so keep that link; the device you sent it from also keeps it under Your requests. Each co-host a request is offered to has 24 hours to accept it. A request is offered to up to 3 co-hosts at a time and stays open until one accepts, or until 6 co-hosts who fit have each had 24 hours without accepting; then it closes and your page says so."}, {"g": "For owners", "q": "I already have a co-host. Will they find out?", "a": "Co-hosts never see your name, listing link, note or contact details unless they accept the request themselves. Your current co-host sees a request only if it fits them, and only the fixed facts listed above. To be safe, you can describe the place by region."}, {"g": "For owners", "q": "What is Check a listing?", "a": "A quick rule-based check of a public Airbnb or Vrbo page: title, photos, reviews, amenities and booking terms, with suggestions. It reads only the public page and does not predict bookings or earnings."}, {"g": "For co-hosts", "q": "What does it cost a co-host?", "a": "Joining is free. Co-hosts pay per request they accept; during prelaunch every request is free and the price will be published before any charge."}, {"g": "For co-hosts", "q": "Can I join from any country, or remotely?", "a": "Yes. Pick On site and choose your country and state or region, or pick Remote and tick what you do remotely. Requests that fit where and how you work are offered to you."}, {"g": "For co-hosts", "q": "What happens after I join?", "a": "Every profile is reviewed before it goes live. Your dashboard shows the result. Once approved, requests that fit you appear on your dashboard; each one has 24 hours to accept. You may ask the owner one question from a fixed list, and you may accept up to 5 requests in 24 hours for now."}, {"g": "For co-hosts", "q": "What do owners see about me?", "a": "Nothing before you accept. When you accept a request, that owner sees your name as you show it on your profile, your business name and email, where you work, and your phone and website if you gave them, on their request page. Pairhost has no public co-host pages; without signing in, only your first name and initial and your state or region and country can be read."}, {"g": "For co-hosts", "q": "What is a founding code?", "a": "There are 10 founding places per market (a state or region of a country, and one pool for remote co-hosts), 100 in all. A founding co-host joins with a founding code and, once approved, accepts requests free for 12 months, is offered requests that fit before other co-hosts, and has a Founding badge. The join form shows how many places are left for your market."}, {"g": "Account", "q": "How do I delete my account?", "a": "From your dashboard, Delete account. To delete a request you made without an account, write to support@pairhost.co."}, {"g": "Account", "q": "I forgot my password.", "a": "Write to support@pairhost.co from your account email and we reset it. You choose a new password the next time you sign in. Pairhost sends no reset links and no text messages."}];
+  const LEGAL = {"privacy": [["Who we are", ["Pairhost is run by Discovered In Travels in Pennsylvania, USA. It introduces short-term rental owners to co-hosts. Questions about this policy go to support@pairhost.co."]], ["What we store when an owner asks for a co-host", ["The answers on the request form: the country and the town, city or region of the home, bedrooms, whether it is listed, the help wanted, on site or remote, when to start, your name, the email or mobile number you give, and, if you add them, a listing link and a note. We also store a random code for your private request page, the date, and where you came from (the website that sent you, campaign tags in the link, and the first Pairhost page you opened). No account is needed."]], ["What we store when a co-host joins", ["Your name, business name, email, a password (stored only as a secure hash by our database provider), your mobile number if you give one, where you work (the areas you cover on site: country, state or region and any towns you list; or remote), the services you offer, and for remote co-hosts the languages and time zone you give. If you enter a founding code we store it. If you added more to your profile in an earlier version, such as fees, a photo, listing links, an insurance certificate or owner references, we still hold it."]], ["Other things we store", ["Conversations stored by earlier versions of Pairhost the question a co-host picks about a request and the answer the owner picks, and reviews written after an introduction.", "If you use Check a listing: the public listing link you paste and what we read from that public page (such as the title, the number of photos, the rating and reviews, the amenities and the results). We keep it so the report can be opened again from its link and so the same page is not read more than about once a week. Nothing about you is attached to it unless you are signed in, in which case the report is also kept on your dashboard.", "Usage events: which pages are opened and which form steps are reached (never what you type), and error reports from the website, with a random visitor code kept in your browser's local storage and your account id when you are signed in. We set no tracking cookies and use no advertising trackers.", "To stop floods of fake requests and sign-ups, we keep a one-way hash of the network address a request or sign-up comes from, with a count per hour and per day. The hash cannot be turned back into the address."]], ["Who sees what", ["Visitors and other users never see a co-host's business name, surname, website, phone, email or account id. Pairhost has no public co-host pages and no page on pairhost.co lists co-hosts. What can be read without signing in is limited to masked facts: a first name and initial, the state or region and country, the services offered, languages, a rating and review count, and whether a founding place is held. Never a list of towns. This is enforced in the database, not only on screen.", "Before the owner chooses them, co-hosts who fit the request see only fixed facts: the place (the state or region and the country, never the town), whether help is wanted on site or remote, the help wanted, the bedrooms, whether the home is listed, when to start, a short summary Pairhost writes from those facts, and whether you changed the request after it was offered. A request sent through an older version of the form can also carry bathrooms, how many it sleeps, the type of home, its features and a rating range, and co-hosts see those too. They do not see your name, contact details, listing link or note.", "A co-host may ask one question from a fixed list (for example, who cleans the home now), and you answer by choosing one of the answers shown. The only free text before you choose is the note a co-host may add when they put themselves forward, and Pairhost checks it for contact details.", "When you choose a co-host, that co-host sees your name, the contact details you gave, your listing link, your note and the exact town, and your request page shows that co-host's name as they entered it, their business name and email, where they work, and their phone and website when Pairhost has them on file.", "People who run Pairhost can see all of the above to review co-hosts, handle reports and keep the service working."]], ["Who processes it for us", ["Supabase stores the database, sign-ins and server functions (United States). GitHub Pages serves the website. Sentry receives error reports from the website and the app, without your name, email or account id. In the iOS app, Apple delivers notifications and Sign in with Apple. We do not sell personal data."]], ["Email and text messages", ["Pairhost sends no email and no text messages about requests or profiles today, to owners or co-hosts. Notifications in the iOS app are described below. An owner's private request page is where they see what happens; a co-host's dashboard is where they see requests offered to them.", "If you forget your password, write to support@pairhost.co from your account email and we reset it."]], ["The iOS app", ["The Pairhost iOS app shows this website inside a native shell. It keeps your sign-in on the device and asks for photo access only when you choose to add a photo. If you allow notifications, we store the notification token Apple gives your device, linked to your account, and use it only for alerts about your requests, which Pairhost does not send today. It does not collect your location."]], ["Keeping and deleting data", ["We keep your data while your account exists or until you ask us to delete it. You can delete your account from your dashboard. To delete a request made without an account, write to support@pairhost.co from the email on the request, or give the mobile number on it. You can also ask for a copy of your data."]], ["Your rights", ["You can see, correct, export or delete your data on request. Laws where you live may give you further rights; write to us and we will honor them. Pairhost is not for anyone under 18."]], ["Changes", ["We post changes here with a new date."]]], "terms": [["The service", ["Pairhost is run by Discovered In Travels. An owner asks for a co-host; co-hosts who fit are offered the request without the owner's name or contact details; up to three put themselves forward, and when the owner chooses one, both sides see each other's details. Pairhost is not a party to any agreement between an owner and a co-host and does not guarantee anyone's work, revenue or occupancy.", "Every profile is reviewed before it goes live. That review checks what the co-host told us; it is not a guarantee of their work."]], ["Accounts", ["You must be 18 or older and give accurate information. One profile per co-hosting business. You are responsible for what happens under your account. Owners can ask for a co-host without an account."]], ["What it costs", ["Free to join. Owners never pay. Co-hosts pay per request they are chosen for; during prelaunch every request is free and the price will be published before any charge."]], ["Founding co-hosts", ["There are 10 founding places per market (a state or region of a country, and one pool for remote co-hosts), 100 in all. A founding co-host joins with a founding code and, once approved, is chosen for requests free for 12 months, and is offered requests that fit before other co-hosts. A place is held when you join with a valid founding code and is confirmed when your profile is approved. Pairhost makes no promise about how many requests anyone receives."]], ["Requests and introductions", ["Each co-host a request is offered to has 24 hours to put themselves forward. A request is offered to up to 3 co-hosts at a time. Up to 3 co-hosts can put themselves forward, and the owner chooses whom to be introduced to. The owner has 14 days from the first co-host coming forward to choose; if nobody is chosen by then, the request closes. After the first introduction the owner has 14 days to choose another. A request closes if 6 co-hosts who fit have each had 24 hours without putting themselves forward; the owner's page says so. Before the owner chooses them, co-hosts who fit the request see only fixed facts: the place (the state or region and the country, never the town), whether help is wanted on site or remote, the help wanted, the bedrooms, whether the home is listed, when to start, a short summary Pairhost writes from those facts, and whether the owner changed the request after it was offered. A request sent through an older version of the form can also carry bathrooms, how many it sleeps, the type of home, its features and a rating range, and co-hosts see those too. They do not see the owner's name, contact details, listing link or note.", "A co-host may ask one question from a fixed list (for example, who cleans the home now), and the owner answers by choosing one of the answers shown. The only free text before the owner chooses is the note a co-host may add when they put themselves forward, and Pairhost checks it for contact details.", "When an owner chooses a co-host, that co-host sees the owner's name, the contact details the owner gave, the listing link, the note and the exact town, and the owner's request page shows that co-host's name as they entered it, their business name and email, where they work, and their phone and website when Pairhost has them on file.", "A co-host may put themselves forward on up to 5 requests in 24 hours while Pairhost is new, and on up to 10 open requests at once; an admin can raise the daily limit. A co-host must not try to identify or contact an owner before the owner has chosen them, and must use an owner's details only for that request."]], ["Conduct", ["No spam, harassment, discrimination, false information or scraping. No promises of guaranteed income or occupancy. We may remove content and suspend or close accounts that break these terms."]], ["The iOS app", ["The iOS app is licensed to you for personal use on Apple devices you own or control, under these terms and Apple's standard end-user terms. Apple is not responsible for the app or its content. Apple and its subsidiaries are third-party beneficiaries of this section and may enforce it."]], ["Intellectual property", ["You keep what you post and give us a license to show it on Pairhost to run the service. The Pairhost name and site are ours."]], ["Liability", ["The service is provided as is. To the extent permitted by law, we are not liable for the acts of any owner or co-host you meet here, and our total liability to you is limited to the fees you paid us in the prior 12 months, or $100 if you paid none."]], ["Ending your account", ["You may delete your account from your dashboard at any time. We may suspend or close accounts that break these terms."]], ["Governing law and changes", ["These terms are governed by the laws of Pennsylvania. We post changes here with a new date."]]]};
+  const FAQ = [{"g": "For owners", "q": "What does it cost an owner?", "a": "Nothing. Owners never pay Pairhost, and Pairhost takes no share of what you agree with your co-host."}, {"g": "For owners", "q": "Where can my home be?", "a": "Anywhere. You can ask for a co-host from any country. On-site requests are offered to co-hosts who work where your home is; remote requests go to co-hosts who work remotely. If no co-host who fits has joined yet, your request page says so and the request stays open until one does."}, {"g": "For owners", "q": "Who sees my name and contact details?", "a": "Only a co-host you choose. Before that, co-hosts who fit the request see only fixed facts: the place (the state or region and the country, never the town), whether help is wanted on site or remote, the help wanted, the bedrooms, whether the home is listed, when to start, a short summary Pairhost writes from those facts, and whether you changed the request after it was offered. A request sent through an older version of the form can also carry bathrooms, how many it sleeps, the type of home, its features and a rating range, and co-hosts see those too. They do not see your name, contact details, listing link or note. A co-host may ask one question from a fixed list (for example, who cleans the home now), and you answer by choosing one of the answers shown. The only free text before you choose is the note a co-host may add when they put themselves forward, and Pairhost checks it for contact details. When you choose a co-host, that co-host sees your name, the contact details you gave, your listing link, your note and the exact town, and your request page shows that co-host's name as they entered it, their business name and email, where they work, and their phone and website when Pairhost has them on file."}, {"g": "For owners", "q": "How do I know what happened to my request?", "a": "Open your request page, the link shown when you sent it. It says whether the request is open, offered, or has co-hosts ready, shows any question a co-host asks with the answers to choose from, shows the co-hosts who put themselves forward without their names, and shows who you chose. Pairhost does not email or text you about it, so keep that link private: anyone who has it can open the page and choose a co-host as you, and after an introduction it shows that co-host's contact details. The device you sent it from also keeps it under Your requests. Each co-host a request is offered to has 24 hours to put themselves forward. A request is offered to up to 3 co-hosts at a time. Up to 3 co-hosts can put themselves forward, and you choose whom to be introduced to. You have 14 days from the first co-host coming forward to choose; if nobody is chosen by then, the request closes and you can send a new one. After your first introduction you have 14 days to choose another. A request closes if 6 co-hosts who fit have each had 24 hours without putting themselves forward; your page says so."}, {"g": "For owners", "q": "I already have a co-host. Will they find out?", "a": "Co-hosts never see your name, listing link, note or contact details unless you choose them. Your current co-host sees a request only if it fits them, and only the fixed facts listed above. To be safe, you can describe the place by region."}, {"g": "For owners", "q": "What is Check a listing?", "a": "A quick rule-based check of a public Airbnb or Vrbo page: title, photos, reviews, amenities and booking terms, with suggestions. It reads only the public page and does not predict bookings or earnings."}, {"g": "For co-hosts", "q": "What does it cost a co-host?", "a": "Joining is free. Co-hosts pay per request they are chosen for; during prelaunch every request is free and the price will be published before any charge."}, {"g": "For co-hosts", "q": "Can I join from any country, or remotely?", "a": "Yes. Pick On site and choose your country and state or region, or pick Remote and tick what you do remotely. Requests that fit where and how you work are offered to you."}, {"g": "For co-hosts", "q": "What happens after I join?", "a": "Every profile is reviewed before it goes live. Your dashboard shows the result. Once approved, requests that fit you appear on your dashboard; each one has 24 hours to put yourself forward. You may ask the owner one question from a fixed list, and you may put yourself forward on up to 5 requests in 24 hours for now."}, {"g": "For co-hosts", "q": "What do owners see about me?", "a": "Before they choose you, owners do not see your name, business name or contact details. They see a card labelled Co-host A, B or C with whether you work on site or remote, your region, the help you offer, your years of experience, the homes you run now, your usual fee, any Pairhost reviews and the note you add. When an owner chooses you, that owner sees your name as you entered it, your business name and email, where you work, and your phone and website when Pairhost has them on file, on their request page. Pairhost has no public co-host pages. Without signing in, only masked facts can be read: your first name and initial, your state or region and country, your services and languages, your rating and review count, and whether you hold a founding place."}, {"g": "For co-hosts", "q": "What is a founding code?", "a": "There are 10 founding places per market (a state or region of a country, and one pool for remote co-hosts), 100 in all. A founding co-host joins with a founding code and, once approved, is chosen for requests free for 12 months, and is offered requests that fit before other co-hosts. The join form shows how many places are left for your market."}, {"g": "Account", "q": "How do I delete my account?", "a": "From your dashboard, Delete account. To delete a request you made without an account, write to support@pairhost.co."}, {"g": "Account", "q": "I forgot my password.", "a": "Write to support@pairhost.co from your account email and we reset it. You choose a new password the next time you sign in. Pairhost sends no reset links and no text messages."}];
   const APPROVAL_STEPS = ["If the profile has a listing link, open one. Is it a real, live listing on Airbnb, Vrbo, Booking.com or a direct-booking site with the same host name or business name? With no link at all, judge the name, business and place: do they look like a real co-host for that area? If not, Reject.", "Compare the listing's public rating and review count with what they typed. Within 0.1 and a handful of reviews: fine. Off by more, or the listing is not theirs: needs changes (message 2) or reject.", "Read the headline and the \"How I work\" paragraph on the profile. Does it sound like a real operator where they say they work? Any guarantee of income, any \"we charge nothing\" or anything that reads like a listing scraped from a management company website: needs changes (message 4).", "Two references given, with emails that look like real people, not the co-host's own domain or a free address that matches their name? If none: needs changes (message 3). You do not have to contact them for Approve.", "Decide: everything fine and you checked a listing yourself: Approve + verify. Fine but you only had time for a glance: Approve, and come back for verify on a quiet day. Anything disqualifying: Reject."];
   function viewLegal(kind) {
     const secs = LEGAL[kind === "privacy" ? "privacy" : "terms"];
@@ -221,19 +220,21 @@
         el("div", { class: "aside-card" }, el("h3", { "aria-level": "2" }, "What happens next"),
           el("ol", { class: "mini-tl" },
             el("li", { "data-n": "1" }, el("b", {}, "Saved"), "Your private request page opens. Keep its link; this device keeps it too."),
-            el("li", { "data-n": "2" }, el("b", {}, "Offered"), "Up to 3 co-hosts who fit at a time, each with 24 hours to accept."),
-            el("li", { "data-n": "3" }, el("b", {}, "Accepted"), "Your page shows who accepted and how to reach them, and they see how to reach you."))),
+            el("li", { "data-n": "2" }, el("b", {}, "Offered"), "Up to 3 co-hosts who fit at a time, each with 24 hours to put themselves forward."),
+            el("li", { "data-n": "3" }, el("b", {}, "Co-hosts ready"), "Up to three co-hosts appear on your page without names. You choose whom to be introduced to."),
+            el("li", { "data-n": "4" }, el("b", {}, "Introduced"), "Your page shows who you chose and how to reach them, and they see how to reach you."))),
         el("div", { class: "aside-card" }, el("h3", { "aria-level": "2" }, "Who sees what"),
-          whoList("Before one accepts", "lock", [[1, "State or region and country"], [1, "Bedrooms, listed or not"], [1, "Help wanted, on site or remote, when"], [0, "Your name and contact details"], [0, "Your town, listing link and note"]]),
-          whoList("After one accepts", "checkc", [[1, "That co-host sees all you sent"], [1, "You see their name, business, email, phone and website"]]))));
+          whoList("Before you choose", "lock", [[1, "State or region and country"], [1, "Bedrooms, listed or not"], [1, "Help wanted, on site or remote, when"], [0, "Your name and contact details"], [0, "Your town, listing link and note"]]),
+          whoList("After you choose a co-host", "checkc", [[1, "That co-host sees all you sent, and only that co-host"], [1, "You see their name, business and email, and their phone and website when on file"]]))));
   }
   const saveFailText = (what, e) => { const m = String((e && e.message) != null ? e.message : e || ""), k = errKind(m);
-    if (k === "net") return `${what} was not saved: Pairhost could not be reached. Check your connection and press the button again; your answers are still here.`;
+    if (k === "net") return `${what} was not saved. Pairhost could not be reached. Check your connection and press the button again; your answers are still here.`;
     if (k === "slow") return `${what} may not have been saved, because this took longer than expected. Your answers are still here. Press the button to try again; sending the same request twice does not ask co-hosts twice.`;
     if (k === "out") return `${what} was not saved. ${MSG.out} Your answers are still here.`;
     if (k === "rate") return `${what} was not saved. ${MSG.rate} Your answers are still here.`;
+    if (k === "big") return `${what} was not saved. ${MSG.big} Your answers are still here.`;
     if (k === "raw") { reportRaw(m); return `${what} was not saved. ${MSG.fail} Your answers are still here.`; }
-    return `${what} was not saved: ${m}. Try again, or write to support@pairhost.co.`; };
+    return `${what} was not saved. ${m.replace(/[.!?]+$/, "")}. Try again, or write to support@pairhost.co.`; };
   const statusHref = (t) => `/request/status?t=${t}`;
   const withCountry = (place, country) => { const p = String(place || "").trim(), c = String(country || "").trim(); return !p || !c || p.toLowerCase().endsWith(c.toLowerCase()) ? p : `${p}, ${c}`; };
   const REQ_KEY = "ph_requests", TOKEN_RE = /^[0-9a-f]{32}$/;
@@ -250,6 +251,11 @@
   const copyLinkBtn = (t, label = "Copy link") => { const b = el("button", { class: "btn", type: "button" }, label);
     b.onclick = async () => { const txt = fullStatusLink(t); let ok = false; try { await navigator.clipboard.writeText(txt); ok = true; } catch (_) { try { const ta = el("textarea", { style: "position:fixed;opacity:0", "aria-hidden": "true" }); ta.value = txt; document.body.append(ta); ta.select(); ok = document.execCommand("copy"); ta.remove(); } catch (_e) {} }
       b.textContent = ok ? "Link copied" : "Press and hold the link to copy it"; setTimeout(() => { b.textContent = label; }, 2500); }; return b; };
+  const keepLinkRow = (t) => { const link = fullStatusLink(t);
+    const mail = `mailto:?subject=${encodeURIComponent("My Pairhost request link")}&body=${encodeURIComponent("This is the link to my request on Pairhost. Keep it private: anyone who has it can open my request page and choose a co-host as me. It is the only way back to my request.\n\n" + link)}`;
+    return el("div", { class: "row-btns keep-link" }, copyLinkBtn(t),
+      typeof navigator.share === "function" ? el("button", { class: "btn", type: "button", onclick: async () => { try { await navigator.share({ title: "My Pairhost request", text: "My private Pairhost request link. Anyone who has it can choose a co-host as me.", url: link }); } catch (_) { /* closed without sharing */ } } }, "Share link") : null,
+      el("a", { class: "btn", href: mail }, "Email this link to myself")); };
   const noFitText = (s) => { const remote = s.help_mode === "remote";
     return s.no_fit === "help" ? [remote ? "Remote co-hosts on Pairhost do not offer this help yet." : "Co-hosts in your area do not offer this help yet.", "Your request stays open and is offered when a co-host who offers it joins."]
       : s.no_fit === "room" ? [remote ? "Remote co-hosts who offer this help are not taking a home like this right now." : "Co-hosts in your area who offer this help are not taking a home like this right now.", "Your request stays open and is offered when one of them has room."]
@@ -315,18 +321,18 @@
   const secHd = (eyebrow, h, p, id) => el("div", { class: "sec-hd" }, el("p", { class: "eyebrow" }, eyebrow), el("h2", { class: "sec-title", id }, h), p ? el("p", {}, p) : null);
   const reducedMotion = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (_) { return false; } };
   function productVisual() {
-    const row = (k, real) => el("div", { class: "pv-row" }, el("span", {}, k), el("span", { class: "pv-val" }, el("span", { class: "pv-mask" }, ico("lock"), el("i", {}), "after you accept"), el("span", { class: "pv-real" }, real)));
-    const v = el("div", { class: "pv", role: "img", "aria-label": "Example: a request as a co-host sees it. A 3 bedroom home in Florida, United States, full management, on site; the owner's name and contact are locked until the co-host accepts. Once accepted, both sides are introduced." },
+    const row = (k, real) => el("div", { class: "pv-row" }, el("span", {}, k), el("span", { class: "pv-val" }, el("span", { class: "pv-mask" }, ico("lock"), el("i", {}), "after the owner chooses you"), el("span", { class: "pv-real" }, real)));
+    const v = el("div", { class: "pv", role: "img", "aria-label": "Example: a request as a co-host sees it. A 3 bedroom home in Florida, United States, full management, on site; the owner's name and contact are locked until the owner chooses the co-host. Once chosen, both sides are introduced." },
       el("div", { class: "pv-back", "aria-hidden": "true" }, el("div", { class: "pv-k" }, el("span", {}, "Owner's request page"), el("span", { class: "tag-example" }, "Example")),
-        el("div", { class: "pv-tl" }, el("div", {}, el("b", {}, "✓"), "Saved"), el("div", {}, el("b", {}, "✓"), "Offered to co-hosts who fit"), el("div", { class: "todo" }, el("b", {}, "✓"), "Accepted: you are introduced"))),
+        el("div", { class: "pv-tl" }, el("div", {}, el("b", {}, "✓"), "Saved"), el("div", {}, el("b", {}, "✓"), "Offered to co-hosts who fit"), el("div", { class: "todo" }, el("b", {}, "✓"), "Chosen: you are introduced"))),
       el("div", { class: "pv-front", "aria-hidden": "true" },
-        el("div", { class: "pv-ok" }, ico("check"), "Accepted: you are introduced"),
-        el("div", { class: "pv-top" }, el("span", {}, el("span", { class: "st live pv-state-off" }, "Offered to you"), el("span", { class: "st launching pv-state-on" }, "Accepted")), el("span", { class: "tag-example" }, "Example")),
+        el("div", { class: "pv-ok" }, ico("check"), "Chosen: you are introduced"),
+        el("div", { class: "pv-top" }, el("span", {}, el("span", { class: "st live pv-state-off" }, "Offered to you"), el("span", { class: "st launching pv-state-on" }, "Chosen")), el("span", { class: "tag-example" }, "Example")),
         el("div", { class: "pv-title" }, "3 bedroom home"),
         el("div", { class: "pv-where" }, ico("pin"), "Florida, United States"),
         el("div", { class: "pills" }, el("span", { class: "pill" }, "Full management"), el("span", { class: "pill" }, "On site"), el("span", { class: "pill" }, "Listed")),
         el("div", { class: "pv-rows" }, row("Owner", "Jordan L."), row("Contact", "+1 239 555 0142"), row("Town", "Naples")),
-        el("div", { class: "pv-actions" }, el("span", { class: "pv-btn" }, "Pass"), el("span", { class: "pv-btn primary" }, "Accept"))));
+        el("div", { class: "pv-actions" }, el("span", { class: "pv-btn" }, "Pass"), el("span", { class: "pv-btn primary" }, "Put me forward"))));
     if (!reducedMotion() && "IntersectionObserver" in window) {
       const io = new IntersectionObserver((es) => { if (!es.some((x) => x.isIntersecting)) return; io.disconnect();
         setTimeout(() => { v.classList.add("pressing"); setTimeout(() => { v.classList.remove("pressing"); v.classList.add("accepted"); }, 380); }, 1500); }, { threshold: 0.6 });
@@ -349,7 +355,7 @@
     return s;
   }
   function viewHome() {
-    setMeta("Pairhost · Find a co-host for your short-term rental", "Ask for a co-host for your short-term rental, free. Co-hosts who fit are offered your request without your name or contact details. When one accepts, you are introduced.", "/");
+    setMeta("Pairhost · Find a co-host for your short-term rental", "Ask for a co-host for your short-term rental, free. Co-hosts who fit are offered your request without your name or contact details. You choose from up to three.", "/");
     const n = myRequests().length;
     const step = (icon, h, p) => el("li", {}, el("div", { class: "ic" }, ico(icon)), el("h3", {}, h), el("p", {}, p));
     const cta = () => el("div", { class: "hero-cta" }, el("a", { class: "btn primary lg btn-arrow", href: "/request" }, "Find a co-host"), el("a", { class: "btn lg", href: "/cohosts" }, "Join as a co-host"));
@@ -358,9 +364,9 @@
       el("section", { class: "hero", "aria-labelledby": "home-h1" }, el("div", { class: "wrap hero-grid" },
         el("div", { class: "hero-copy" },
           el("h1", { id: "home-h1" }, "Find a ", el("span", { class: "nobr hl" }, "co-host"), " for your ", el("span", { class: "nobr" }, "short-term"), " rental."),
-          el("p", { class: "sub" }, "Tell us about your home and the help you want. Co-hosts who fit are offered your request without your name or contact details. When one accepts, you are introduced."),
+          el("p", { class: "sub" }, "Tell us about your home and the help you want. Co-hosts who fit are offered your request without your name or contact details. You choose from up to three co-hosts who put themselves forward, and you are introduced to the one you choose."),
           cta(),
-          el("ul", { class: "hero-proof" }, ["Free for owners", "No account needed to ask", "Private until a co-host accepts"].map((t) => el("li", {}, ico("checkc"), t))),
+          el("ul", { class: "hero-proof" }, ["Free for owners", "No account needed to ask", "Private until you choose"].map((t) => el("li", {}, ico("checkc"), t))),
           n ? el("a", { class: "btn your-requests-line", href: "/requests" }, n > 1 ? `Your requests (${n})` : "Your request") : null),
         productVisual())),
       el("section", { class: "band", id: "how", "aria-labelledby": "how-h" }, el("div", { class: "wrap" },
@@ -368,18 +374,18 @@
         el("ol", { class: "flow" },
           step("form", "You ask", "Say where the home is, what help you want, on site or remote, and when. One short form, no account."),
           step("eyeoff", "Co-hosts who fit are offered it", "Co-hosts who work where your home is, or remotely if you are open to that, see it without your name, contact details or listing link."),
-          step("link", "One accepts, you are introduced", "Your private request page shows who they are and how to reach them, and they see how to reach you.")))),
+          step("link", "You choose, you are introduced", "Up to three co-hosts put themselves forward and appear on your private page without names. When you choose one, the page shows who they are and how to reach them, and they see how to reach you.")))),
       el("section", { class: "band tint", id: "privacy", "aria-labelledby": "sees-h" }, el("div", { class: "wrap" },
-        secHd("Privacy", "Who sees what, and when", "Details are shared at one moment: when a co-host accepts. Before that, nobody on either side knows who the other is.", "sees-h"),
+        secHd("Privacy", "Who sees what, and when", "Details are shared at one moment: when you choose a co-host. Before that, nobody on either side knows who the other is.", "sees-h"),
         el("div", { class: "sides" },
-          el("div", { class: "side before" }, el("div", { class: "side-hd" }, el("h3", {}, "Before a co-host accepts"), el("span", { class: "st live" }, "Private")),
+          el("div", { class: "side before" }, el("div", { class: "side-hd" }, el("h3", {}, "Before you choose a co-host"), el("span", { class: "st live" }, "Private")),
             whoList("Co-hosts who fit see", "cohost", [[1, "The state or region and the country"], [1, "Bedrooms, and whether it is listed"], [1, "The help wanted, on site or remote, and when"], [0, "Your name, email or phone"], [0, "Your listing link, your note and the town"]]),
             whoList("The owner sees", "owner", [[1, "Where the request stands, on a private page"], [0, "Any co-host's business name, surname, website, phone or email"]])),
-          el("div", { class: "side after" }, el("div", { class: "side-hd" }, el("h3", {}, "After a co-host accepts"), el("span", { class: "st launching" }, "Introduced")),
-            whoList("The co-host who accepted sees", "cohost", [[1, "Your name and the contact details you gave"], [1, "Your listing link and your note"], [1, "The exact town"]]),
-            whoList("The owner sees", "owner", [[1, "That co-host's name and business name"], [1, "Their email, where they work, and their phone and website if given"]]),
+          el("div", { class: "side after" }, el("div", { class: "side-hd" }, el("h3", {}, "After you choose a co-host"), el("span", { class: "st launching" }, "Introduced")),
+            whoList("The co-host you chose sees", "cohost", [[1, "Your name and the contact details you gave"], [1, "Your listing link and your note"], [1, "The exact town"]]),
+            whoList("The owner sees", "owner", [[1, "That co-host's name and business name"], [1, "Their email, where they work, and their phone and website when on file"]]),
             el("p", { class: "fine", style: "margin:0" }, "Other co-hosts still see only the fixed facts."))),
-        el("ul", { class: "sides-note" }, el("li", {}, ico("question"), "Before accepting, a co-host may ask one question from a fixed list. You answer by picking a reply."), el("li", {}, ico("db"), "Enforced in the database, not only on screen.")))),
+        el("ul", { class: "sides-note" }, el("li", {}, ico("question"), "Before putting themselves forward, a co-host may ask one question from a fixed list. You answer by picking a reply."), el("li", {}, ico("db"), "Enforced in the database, not only on screen.")))),
       el("section", { class: "band", id: "anywhere", "aria-labelledby": "any-h" }, el("div", { class: "wrap anywhere" },
         globeArt(),
         el("div", {}, secHd("Anywhere", "On site or remote, in any country", "Ask from any country. You choose on site, remote or either, and the help you want.", "any-h"),
@@ -403,7 +409,7 @@
   function costsGrid() {
     return el("div", { class: "costs" },
       el("div", { class: "cost" }, el("div", { class: "who-k" }, ico("owner"), "Owners"), el("div", { class: "big" }, "Free"), el("p", {}, "Owners never pay Pairhost, and Pairhost takes no share of what you agree with your co-host.")),
-      el("div", { class: "cost" }, el("div", { class: "who-k" }, ico("cohost"), "Co-hosts"), el("div", { class: "big" }, "Pay per accepted request"), el("p", {}, "Joining is free. A co-host pays only for a request they accept, never to join or to be offered one.")),
+      el("div", { class: "cost" }, el("div", { class: "who-k" }, ico("cohost"), "Co-hosts"), el("div", { class: "big" }, "Pay per request chosen"), el("p", {}, "Joining is free. A co-host pays only for a request they are chosen for, never to join or to be offered one.")),
       el("div", { class: "cost hl" }, el("div", { class: "who-k" }, ico("star"), "Prelaunch"), el("div", { class: "big" }, "Every request is free"), el("p", {}, "The price will be published before any charge.")));
   }
   function viewRequestForm() {
@@ -416,7 +422,7 @@
     form.append(
       el("h2", { class: "form-sec" }, "Where is the home?"),
       el("div", { class: "two" }, pf.country, pf.state, pf.region),
-      field("Town or city", el("input", { name: "place", required: true, maxlength: 80, autocomplete: "address-level2", placeholder: "Town or city" }), "No street address. Until one accepts, co-hosts see only the state or region and the country."),
+      field("Town or city", el("input", { name: "place", required: true, maxlength: 80, autocomplete: "address-level2", placeholder: "Town or city" }), "No street address. Until you choose a co-host, co-hosts see only the state or region and the country."),
       el("div", { class: "two" }, field("Bedrooms", el("select", { name: "bedrooms", required: true }, el("option", { value: "" }, "Choose"), el("option", { value: "0" }, "Studio"), ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => el("option", { value: String(n) }, n === 10 ? "10 or more" : String(n))))),
         field("Listed yet?", el("select", { name: "status", required: true }, el("option", { value: "" }, "Choose"), el("option", { value: "Listed" }, "Listed on Airbnb, Vrbo or similar"), el("option", { value: "Not listed yet" }, "Not listed yet")))),
       el("h2", { class: "form-sec" }, "What help do you want?"),
@@ -425,13 +431,13 @@
       el("h2", { class: "form-sec" }, "On site or remote?"),
       radioRow("help_mode", MODES, ""),
       field("When do you want to start?", el("select", { name: "start", required: true }, el("option", { value: "" }, "Choose"), ...["As soon as possible", "Within 3 months", "Later this year", "Just exploring"].map((x) => el("option", { value: x }, x)))),
-      el("h2", { class: "form-sec" }, "How a co-host who accepts can reach you"),
+      el("h2", { class: "form-sec" }, "How a co-host you choose can reach you"),
       el("div", { class: "two" }, field("Your name", el("input", { name: "name", required: true, autocomplete: "name", maxlength: 80 })),
-        field("Email or mobile", el("input", { name: "contact", required: true, autocomplete: "off", maxlength: 120, placeholder: "you@example.com" }), "So the co-host who accepts can reach you. Shared only with that co-host; Pairhost itself sends you nothing. A mobile number works too, with its country code.")),
-      field("Listing link (optional)", el("input", { name: "link", type: "url", inputmode: "url", maxlength: 500, placeholder: "https://www.airbnb.com/rooms/..." }), "Shared only with a co-host who accepts."),
-      field("Anything else? (optional)", el("textarea", { name: "note", rows: 3, maxlength: 600, placeholder: "Pets allowed, you live far away..." }), "Co-hosts see this note only after one accepts your request. Before that they see the fixed answers above."),
+        field("Email or mobile", el("input", { name: "contact", required: true, autocomplete: "off", maxlength: 120, placeholder: "you@example.com" }), "So a co-host you choose can reach you. Shared only with that co-host; Pairhost itself sends you nothing. A mobile number works too, with its country code.")),
+      field("Listing link (optional)", el("input", { name: "link", type: "url", inputmode: "url", maxlength: 500, placeholder: "https://www.airbnb.com/rooms/..." }), "Shared only with a co-host you choose."),
+      field("Anything else? (optional)", el("textarea", { name: "note", rows: 3, maxlength: 600, placeholder: "Pets allowed, you live far away..." }), "A co-host sees this note only if you choose them. Before that they see the fixed answers above."),
       el("div", { class: "hp-field", "aria-hidden": "true" }, el("label", {}, "Website", el("input", { name: "website", tabindex: "-1", autocomplete: "off" }))),
-      el("p", { class: "fine", style: "text-align:left" }, "If you already have a co-host, they cannot tell this request is yours: co-hosts see no name, address, contact details, listing link or note unless they accept it."),
+      el("p", { class: "fine", style: "text-align:left" }, "If you already have a co-host, they cannot tell this request is yours: co-hosts see no name, address, contact details, listing link or note unless you choose them."),
       err, el("button", { class: "btn primary lg", type: "submit" }, "Send my request"),
       el("p", { class: "fine", style: "text-align:left;margin-top:8px" }, "Free. Owners never pay Pairhost. You follow your request on a private page; Pairhost sends no email or text about it."));
     const cIn = pf.cSel, kIn = form.querySelector("input[name=contact]");
@@ -500,7 +506,8 @@
       if (heading && s.place) heading.textContent = withCountry(s.place, s.country);
       const acc = (s.accepted_cohosts || []).length ? s.accepted_cohosts[0] : null;
       const help = s.job ? `${String(s.job).charAt(0).toUpperCase()}${String(s.job).slice(1)}` : "";
-      const st = acc ? `Accepted by ${acc.name || "a co-host"}` : s.state === "closed" ? "Closed: no co-host accepted in time" : s.open_offers > 0 ? `Offered to ${s.open_offers} co-host${s.open_offers === 1 ? "" : "s"}, none accepted yet` : s.offered > 0 ? "Still open" : s.fit_count === 0 ? "Waiting for a co-host who fits" : "Saved";
+      const nr = (+s.forward || 0) + (+s.picked || 0);
+      const st = acc ? `Introduced to ${acc.name || "a co-host"}` : s.state === "closed" ? (s.unchosen ? "Closed: no co-host was chosen in time" : "Closed: no co-host put themselves forward in time") : nr > 0 ? `${pl(nr, "co-host is", "co-hosts are")} ready for you to choose from` : s.open_offers > 0 ? `Offered to ${s.open_offers} co-host${s.open_offers === 1 ? "" : "s"}, none forward yet` : s.offered > 0 ? "Still open" : s.fit_count === 0 ? "Waiting for a co-host who fits" : "Saved";
       line.replaceChildren(el("span", { class: "chip" + (acc ? " ok" : "") }, st), help ? ` ${help}` : "", s.bedrooms != null ? `, ${s.bedrooms === 0 ? "studio" : s.bedrooms + " bedroom" + (s.bedrooms === 1 ? "" : "s")}` : "");
     }).catch(() => { line.textContent = ""; });
     return line;
@@ -524,7 +531,7 @@
   const joinWords = (w) => w.length < 3 ? w.join(" and ") : w.slice(0, -1).join(", ") + ", and " + w[w.length - 1];
   const changedWords = (keys) => joinWords(changedList(keys));  // names every change; the status page puts more than three in a short list instead (below)
   const repeatText = (r) => r && r.updated ? (changedList(r.changed).length > 3 ? { text: "You already sent this request, so we updated it with what you changed. This is where it stands.", items: changedList(r.changed) } : `You already sent this request, so we updated it with what you changed: ${changedWords(r.changed)}. This is where it stands.`)
-    : r && r.reason === "accepted" ? "You already sent this request and a co-host has accepted it, so it was not changed. Tell them what changed when you talk."
+    : r && r.reason === "accepted" ? "You already sent this request and you chose a co-host, so it was not changed. Tell them what changed when you talk."
     : r && r.reason === "closed" ? "You already sent this request and it is closed, so it was not changed. You can send a new request at any time." : REPEAT_SAME;
   async function viewRequest(token, answered, repeatNote, deadline) {
     if (!token) return viewRequestForm();
@@ -532,7 +539,8 @@
     setMeta("Your request · Pairhost", "Where your co-host request stands.", "/request"); const m = document.head.querySelector('meta[name="robots"]') || document.head.appendChild(Object.assign(document.createElement("meta"), { name: "robots" })); m.content = "noindex";
     const wrap = el("div", { class: "wrap board", style: "max-width:720px" }, el("p", { class: "eyebrow" }, "Your request"));
     const justSaved = new URLSearchParams(location.search).get("saved") === "1" && TOKEN_RE.test(token);
-    const [{ data: s, error: e1 }, { data: due }] = sb ? await Promise.all([sb.rpc("lead_status", { p_token: token }), sb.rpc("lead_review_due", { p_token: token })]) : [{ data: null }, { data: [] }];
+    const [{ data: s, error: e1s }, { data: due }, { data: cand, error: e2 }] = sb ? await Promise.all([sb.rpc("lead_status", { p_token: token }), sb.rpc("lead_review_due", { p_token: token }), sb.rpc("lead_candidates", { p_token: token })]) : [{ data: null }, { data: [] }, { data: [] }];
+    const e1 = e1s || (s && e2 ? e2 : null);   // v220: the co-host cards come from a second call; if it fails the page says so instead of showing none
     if (e1) { const k = errKind(e1.message); if (k === "raw") reportRaw(e1.message);
       wrap.append(el("div", { class: "empty empty2", "data-load-error": "1" }, el("h1", { style: "font-size:24px;margin:0 0 8px" }, "Your request could not be loaded"),
         el("p", {}, (k === "net" ? "Pairhost could not be reached. Check your connection, then try again." : k === "slow" ? "Pairhost is taking longer than expected to answer. Try again in a moment." : k === "rate" ? "There were too many tries just now. Wait a minute, then try again." : "Pairhost could not load this page just now. Try again in a minute.") + " Your request is not affected."),
@@ -557,56 +565,124 @@
     const cap = (v) => { const t = String(v == null ? "" : v).trim(); return t ? t[0].toUpperCase() + t.slice(1) : ""; };
     const acc = Array.isArray(s.accepted_cohosts) ? s.accepted_cohosts : [];
     const oq = s.open_questions || [];
+    const cards = Array.isArray(cand) ? cand : [], label = new Map(cards.map((c) => [c.offer_id, c.label]));
+    const ready = cards.filter((c) => c.state === "forward" || c.state === "picked"), fcap = +s.forward_cap || 3, removed = +s.removed_cohosts || 0, intro = acc.length > 0 || removed > 0;
+    const chooseBy = s.choose_by ? dayLong(s.choose_by) : null, NUM = ["no", "one", "two", "three", "four", "five"];
     let h, p;
-    if (acc.length) { h = acc.length > 1 ? "Co-hosts accepted your request" : "A co-host accepted your request"; p = "They now have your name and the contact details you left. Here is who they are and how to reach them."; }
-    else if (s.state === "closed") { h = "This request is closed"; p = "It was offered to the co-hosts who fit, and none accepted it in time. You can send a new request at any time."; }
-    else if (s.open_offers > 0) { h = `Offered to ${s.open_offers} co-host${s.open_offers === 1 ? "" : "s"}`; p = "Co-hosts who fit your request can see it now, without your name or contact details. None has accepted yet. When one accepts, you will see who they are here."; }
-    else if (s.offered > 0) { h = "Still open"; p = "The co-hosts who fit so far did not accept. Your request stays open and is offered to co-hosts who fit as they join."; }
+    if (acc.length) { h = `You are in touch with ${pl(acc.length, "co-host", "co-hosts")}`; p = "They now have your name and the contact details you left. Here is who they are and how to reach them."; }
+    else if (s.state === "closed") { h = "This request is closed"; p = s.unchosen && chooseBy ? `This request closed because no co-host was chosen by ${chooseBy}. You can send a new one whenever you like.` : "It was offered to the co-hosts who fit, and none put themselves forward in time. You can send a new request at any time."; }
+    else if (removed > 0 && !ready.length) { h = removed > 1 ? "The co-hosts you chose are no longer on Pairhost" : "The co-host you chose is no longer on Pairhost"; p = s.choose_open ? "Nobody else has been introduced to you. You can choose another co-host here once one puts themselves forward." : "The time to choose has ended. You can send a new request at any time."; }
+    else if (ready.length) { h = `${pl(ready.length, "co-host is", "co-hosts are")} ready for you to choose from`; p = "They appear below without a name or contact details. Press Introduce me on a co-host to share your name and contact details with them and see theirs. You can choose more than one."; }
+    else if (s.open_offers > 0) { h = `Offered to ${s.open_offers} co-host${s.open_offers === 1 ? "" : "s"}`; p = "Co-hosts who fit your request can see it now, without your name or contact details. They can put themselves forward, and each one who does appears here as a card. You choose whom to talk to."; }
+    else if (s.offered > 0) { h = "Still open"; p = "The co-hosts who fit so far did not put themselves forward. Your request stays open and is offered to co-hosts who fit as they join."; }
     else if (s.fit_count === 0) [h, p] = noFitText(s);
     else { h = justSaved ? "Request saved" : "Your request is saved"; p = justSaved ? "Pairhost is matching it to co-hosts now. This page updates by itself as soon as there is news." : "Pairhost is looking for co-hosts who fit. This page checks again every 30 seconds and updates by itself."; }
-    if (s.reopened === true && (s.state === "new" || s.state === "offered") && !acc.length && !(s.open_offers > 0) && s.fit_count !== 0) p = "The co-host who accepted this is no longer available. Pairhost is offering your request to other co-hosts again.";
+    if (s.reopened === true && !removed && !ready.length && (s.state === "new" || s.state === "offered") && !acc.length && s.fit_count !== 0) { h = "Finding another co-host"; p = "The co-host you were introduced to is no longer available. Pairhost is offering your request to other co-hosts again." + (s.open_offers > 0 ? ` It is offered to ${pl(s.open_offers, "co-host", "co-hosts")} now, without your name or contact details.` : ""); }
     const saySaved = !/without your name or contact details/.test(p);
     const savedNote = !justSaved ? null : el("div", { class: "note saved-note", role: "status" },
-      saySaved ? el("p", { style: "margin:0 0 10px" }, "Co-hosts who fit are offered it without your name or contact details. When one accepts, you will see who they are on this page.") : null,
+      saySaved ? el("p", { style: "margin:0 0 10px" }, "Co-hosts who fit are offered it without your name or contact details. When one puts themselves forward, a card for them appears on this page, and you choose whom to talk to.") : null,
       el("p", { class: "fine", style: "text-align:left;overflow-wrap:anywhere;margin:0 0 10px" }, "Your private link: ", el("span", { class: "code inline", style: "user-select:all" }, fullStatusLink(token))),
-      el("div", { class: "row-btns" }, copyLinkBtn(token)),
-      el("p", { class: "fine", style: "text-align:left;margin:12px 0 0" }, "Save this link now: copy it and paste it into your notes, or send it to yourself. Pairhost does not email or text it to you, and anyone with it can see where the request stands. If you clear your browser data or switch phones you will need the link. This device also lists it under Your requests in the menu."));
+      keepLinkRow(token),
+      el("p", { class: "fine", style: "text-align:left;margin:12px 0 0" }, "Keep this link private. Anyone who has it can open this page and choose a co-host as you, and after an introduction it shows that co-host's contact details. It is the only way back to your request, and Pairhost does not email or text it to you. This device also lists it under Your requests in the menu."));
     const line = (k, v) => v ? el("div", { class: "kv" }, el("span", {}, k), el("b", {}, v)) : null;
-    const who = (c) => el("div", { class: "card who-card" }, el("div", { class: "me-hd" }, el("div", { class: "avatar", "aria-hidden": "true" }, String(c.name || c.business_name || "C").trim().charAt(0).toUpperCase()),
-        el("div", {}, el("h3", { "aria-level": "2" }, c.name || "Your co-host"), c.business_name && c.business_name !== c.name ? el("p", { style: "margin:0" }, c.business_name) : null, c.place ? el("p", { class: "fine", style: "margin:0" }, c.place) : null)),
+    const who = (c) => el("div", { class: "card who-card", "data-offer": c.offer_id }, el("div", { class: "me-hd" }, el("div", { class: "avatar", "aria-hidden": "true" }, String(c.name || c.business_name || "C").trim().charAt(0).toUpperCase()),
+        el("div", {}, label.get(c.offer_id) ? el("p", { class: "fine", style: "margin:0" }, "Co-host " + label.get(c.offer_id)) : null, el("h3", { tabindex: "-1" }, c.name || "Your co-host"), c.business_name && c.business_name !== c.name ? el("p", { style: "margin:0" }, c.business_name) : null, c.place ? el("p", { class: "fine", style: "margin:0" }, c.place) : null)),
       el("div", { class: "who-lines" },
         c.email ? el("p", {}, el("span", {}, "Email"), el("a", { href: `mailto:${c.email}` }, c.email)) : null,
         c.phone ? el("p", {}, el("span", {}, "Phone"), el("a", { href: `tel:${c.phone}` }, c.phone)) : null,
-        c.website ? el("p", {}, el("span", {}, "Website"), el("a", { href: /^https?:/.test(c.website) ? c.website : "https://" + c.website, target: "_blank", rel: "noopener" }, c.website)) : null));
-    const reached = acc.length ? 3 : (s.open_offers > 0 || s.offered > 0 || s.state === "closed") ? 2 : 1;
-    const tl = el("ol", { class: "rtl" + (s.state === "closed" && !acc.length ? " closed" : ""), "aria-label": "Progress of your request" },
-      ["Saved", "Offered", acc.length ? "Accepted" : s.state === "closed" ? "Closed" : "Accepted"].map((t, i) => { const done = i < reached - 1 || (acc.length && i === 2), cur = i === reached - 1 && !(acc.length && i === 2);
+        c.website ? el("p", {}, el("span", {}, "Website"), el("a", { href: /^https?:/.test(c.website) ? c.website : "https://" + c.website, target: "_blank", rel: "noopener" }, c.website)) : null),
+      el("div", { class: "before-agree" }, el("h4", {}, "Before you agree, ask about"),
+        el("ul", {}, ["What the fee includes, and when you pay it", "Who answers guest messages and who arranges cleaning", "Who holds the keys and access codes", "What insurance covers the home and the co-host's work", "How either of you can end the arrangement", "References from owners they work with, and speak to them"].map((t) => el("li", {}, t)))));
+    const goneCard = () => el("div", { class: "card who-card gone" }, el("div", { class: "me-hd" }, el("div", { class: "avatar", "aria-hidden": "true" }, "?"), el("div", {}, el("h3", { tabindex: "-1" }, "A co-host you chose"), el("p", { style: "margin:0" }, "This co-host is no longer on Pairhost."))));
+    const closedNow = s.state === "closed" && !acc.length;
+    const steps = closedNow ? ["Saved", "Offered", "Closed"] : ["Saved", "Offered", "Co-hosts ready", "Introduced"];
+    const reached = acc.length ? 4 : closedNow ? 2 : ready.length ? 3 : (s.open_offers > 0 || s.offered > 0) ? 2 : 1;
+    const tl = el("ol", { class: "rtl" + (closedNow ? " closed" : ""), style: `--steps:${steps.length}`, "aria-label": "Progress of your request" },
+      steps.map((t, i) => { const last = i === steps.length - 1, done = i < reached - 1 || (acc.length && last), cur = i === reached - 1 && !(acc.length && last);
         return el("li", { class: done ? "done" : cur ? "cur" : "", "aria-current": cur ? "step" : null }, el("span", { class: "dot", "aria-hidden": "true" }, done ? "\u2713" : String(i + 1)), el("span", {}, t, el("span", { class: "sr-only" }, done ? ": done" : cur ? ": now" : ": not yet"))); }));
+    const feeText = (f) => { if (!f || f.model === "quote" || (f.low == null && f.high == null)) return "Quotes after seeing the home"; const lo = f.low == null ? f.high : f.low, hi = f.high == null ? f.low : f.high, r = (v) => String(Math.round(+v * 10) / 10), span = +lo === +hi ? r(lo) : `${r(lo)} to ${r(hi)}`;
+      return f.model === "percentage" ? `${span} percent of revenue` : f.model === "flat" && f.currency ? `${f.currency} ${span} a month` : "Quotes after seeing the home"; };
+    const worksText = (c) => c.work === "remote" ? "Remote" : c.work === "both" ? `On site in ${c.region || "their area"}, and remote` : `On site in ${c.region || "their area"}`;
+    const alsoText = (c) => { const all = c.help || []; return !all.length ? "Nothing else listed" : all.length > 6 ? `${all.slice(0, 6).join(", ")}, and ${all.length - 6} more` : all.join(", "); };
+    const yearsText = (c) => c.years == null ? "" : +c.years === 0 ? "Less than a year" : pl(c.years, "year", "years");
+    const homesText = (c) => c.homes == null ? "" : +c.homes === 0 ? "None yet" : pl(c.homes, "home", "homes");
+    const showCovers = cards.some((c) => c.covers && c.covers.length), anyReviews = ready.some((c) => c.reviews);
+    const untilDay = s.choose_until ? dayLong(s.choose_until) : null;
+    const fact = (k, v) => v ? el("div", { class: "fact" }, el("dt", {}, k), el("dd", {}, v)) : el("div", { class: "fact fact-empty", "aria-hidden": "true" });
+    const candFacts = (c) => [showCovers ? ["Covers what you asked for", (c.covers || []).join(", ")] : null, ["Also offers", alsoText(c)], ["Works", worksText(c)], ["Experience", yearsText(c)], ["Homes run now", homesText(c)], ["Fee", feeText(c.fee)],
+      anyReviews ? ["Pairhost reviews", c.reviews ? `${(+c.reviews.average).toFixed(1)} average from ${pl(c.reviews.count, "review", "reviews")}` : "No reviews yet"] : null].filter(Boolean);
+    const nFacts = (showCovers ? 1 : 0) + 5 + (anyReviews ? 1 : 0);
+    const candCard = (c) => {
+      const picked = c.state === "picked", name = `Co-host ${c.label}`;
+      const card = el("li", { class: "cand", "data-offer": c.offer_id },
+        el("div", { class: "cand-hd" }, el("h3", { tabindex: "-1" }, name), el("span", { class: "chip" }, picked ? "Waiting for them to confirm" : "Ready")),
+        el("dl", { class: "cand-facts" }, candFacts(c).map(([k, v]) => fact(k, v))),
+        el("div", { class: "cand-more" },
+          c.pitch ? el("blockquote", { class: "cand-note" }, el("span", { class: "fine" }, "Their note"), el("p", {}, c.pitch)) : el("p", { class: "fine", style: "text-align:left;margin:12px 0 0" }, "They did not add a note."),
+          c.lapsed ? el("p", { class: "fine cand-lapse", style: "text-align:left;margin:12px 0 0" }, "This co-host did not confirm in time. You can choose them again, or choose another.") : null,
+          picked ? el("p", { class: "fine", style: "text-align:left;margin:12px 0 0" }, `You chose ${name}. They have until ${dayLong(c.confirm_by)} to confirm, and then you will see how to reach each other.`) : null));
+      if (picked) return card;
+      const open = el("button", { class: "btn primary", type: "button", "aria-label": `Introduce me to ${name}`, onclick: () => {
+        const err = el("p", { class: "inline-msg err form-msg", role: "alert", hidden: true });
+        const yes = el("button", { class: "btn primary", type: "button", onclick: async () => { yes.disabled = true; no.disabled = true; yes.classList.add("is-loading"); err.hidden = true;
+          const { error } = await sb.rpc("lead_pick", { p_token: token, p_offer_id: c.offer_id });
+          if (error) { yes.disabled = false; no.disabled = false; yes.classList.remove("is-loading"); const m = String(error.message || ""); err.textContent = /Link not found/.test(m) ? "We could not find that request. Check the link you saved." : /no longer available/.test(m) ? `${name} withdrew, so you cannot choose them. Choose another co-host, or look again later.`
+            : /time to choose has ended/.test(m) ? "The time to choose has ended for this request." : actErr(error); err.hidden = false; return; }
+          track("lead_picked"); viewRequest(token).then((w) => { wrap.replaceWith(w); const t = w.querySelector(`.who-card[data-offer="${CSS.escape(c.offer_id)}"] h3`) || w.querySelector("h1"); if (t) { t.setAttribute("tabindex", "-1"); t.focus(); } }); } }, "Yes, introduce me");
+        const no = el("button", { class: "btn", type: "button", onclick: () => { panel.remove(); open.hidden = false; open.focus(); } }, "Not now");
+        const panel = el("div", { class: "pick-confirm", role: "group", "aria-labelledby": "pc-" + c.offer_id, tabindex: "-1" },
+          el("p", { class: "pc-hd", id: "pc-" + c.offer_id }, `Introduce yourself to ${name}?`),
+          el("p", {}, el("b", {}, `${name} will see: `), "your name, the contact details you gave, your listing link, your note and the exact place of your home."),
+          el("p", {}, el("b", {}, "You will see: "), "their name, their business name and their email, and their phone and website if they gave them."),
+          el("p", {}, el("b", {}, "It is free for you.")),
+          el("p", { class: "fine", style: "text-align:left" }, untilDay ? `You can still choose another co-host until ${untilDay}.` : "You can still choose another co-host for 14 days after this."),
+          err, el("div", { class: "row-btns" }, yes, no));
+        open.hidden = true; open.closest(".cand-act").append(panel); panel.focus(); panel.scrollIntoView({ block: "nearest", behavior: reducedMotion() ? "auto" : "smooth" }); } }, "Introduce me");
+      card.append(el("div", { class: "cand-act" }, open));
+      return card;
+    };
+    const full = ready.length >= fcap, by = chooseBy ? ` Choose by ${chooseBy}.` : "";
+    const lookAgain = s.state === "closed" ? null
+      : full ? `All ${NUM[fcap] || fcap} places are taken.${intro ? (untilDay && s.choose_open ? ` You can choose another until ${untilDay}.` : "") : by}`
+      : ready.length ? `More co-hosts may still put themselves forward, up to ${NUM[fcap] || fcap} in all. Pairhost sends no email or alert about it, so come back tomorrow.${by}`
+      : intro && s.choose_open ? "Pairhost sends no email or alert when a co-host puts themselves forward, so come back tomorrow to see whether another has."
+      : s.open_offers > 0 ? "Co-hosts have 24 hours to respond. Pairhost sends no email or alert when one puts themselves forward, so come back tomorrow." : null;
+    const lookNote = lookAgain ? el("div", { class: "note look-again", role: "note" }, el("p", { style: "margin:0" }, full ? null : el("b", {}, "When to look again. "), lookAgain), full ? null : el("div", { class: "row-btns", style: "margin-top:10px" }, calendarBtn(token))) : null;
+    if (ready.length > 1) wrap.classList.add("status-wide");
+    const choose = !(ready.length || (intro && (s.choose_open || untilDay))) ? null : el("section", { class: "choose" + (ready.length > 1 ? " wide" : ""), "aria-labelledby": "choose-h" },
+      el("h2", { id: "choose-h" }, intro ? "Choose another co-host" : "Compare them"),
+      intro ? el("p", { class: "lead-sm" }, s.choose_open && untilDay ? `Not the right fit? You can still choose another until ${untilDay}.` : untilDay ? `The time to choose another co-host ended on ${untilDay}.` : s.choose_open && chooseBy ? `Choose by ${chooseBy}.` : "") : null,
+      !intro && chooseBy && s.choose_open ? el("p", { class: "lead-sm choose-by" }, el("b", {}, `Choose by ${chooseBy}.`), " After that this request closes.") : null,
+      ready.length ? el("p", { class: "fine trust-line", style: "text-align:left;margin:0 0 4px" }, "Pairhost approved each of these profiles before offering them your request. Experience, homes and fees are what each co-host entered.") : null,
+      intro && s.choose_open && !ready.length ? el("p", { class: "fine", style: "text-align:left" }, "No other co-host has put themselves forward yet.") : null,
+      ready.length ? el("ul", { class: "cand-list", style: `--n:${ready.length};--nf:${nFacts};--rows:${nFacts + 3}`, "aria-label": intro ? "Other co-hosts you can choose" : "Co-hosts you can choose from" }, ready.map(candCard)) : null,
+      anyReviews ? el("p", { class: "fine", style: "text-align:left;margin:10px 0 0" }, "Reviews come from owners who were introduced through Pairhost and said they hired the co-host.") : null);
     const narrowNote = !(s.no_fit === "help" && !acc.length && !s.offered && /Full management/.test(s.job || "")) ? null : (() => {
       const draft = () => { const parts = String(s.place || "").split(","); const region = parts.length > 1 ? parts.pop().trim() : ""; const town = parts.join(",").trim();
         try { sessionStorage.setItem("ph_request_draft", JSON.stringify({ country: s.country || "", region, place: town || String(s.place || ""), bedrooms: s.bedrooms == null ? "" : String(s.bedrooms), status: { listed: "Listed", new: "Not listed yet" }[s.listed] || "", help_mode: s.help_mode || "", start: s.start_when || "", job: [] })); } catch (_) {} go("/request"); };
       return el("div", { class: "note", role: "note" }, el("p", { style: "margin:0 0 10px" }, s.help_mode === "remote" ? "Remote co-hosts do work on Pairhost, but none handle most of the running of a home yet. Some may help with specific tasks, such as guest messaging or pricing." : "Co-hosts do work in your area, but none handle most of the running of a home yet. Some may help with specific tasks, such as guest messaging or cleaning."),
         el("button", { class: "btn primary", type: "button", onclick: draft }, "Ask for specific help instead"));
     })();
-    const answeredNote = answered ? el("div", { class: "inline-msg ok answered-note", role: "status", tabindex: "-1" }, el("b", {}, "Answer sent. "), `You answered "${answered.q}" with "${answered.a}". The co-host sees your answer on their copy of the request, still without your name or contact details.`) : null;
+    const answeredNote = answered ? el("div", { class: "inline-msg ok answered-note", role: "status", tabindex: "-1" }, el("b", {}, "Answer sent. "), `You answered "${answered.q}" with "${answered.a}". ${acc.length ? "The co-host sees your answer on their copy of the request." : "The co-host sees your answer on their copy of the request, still without your name or contact details."}`) : null;
     const repeatBox = !repeatNote ? null : el("div", { class: "note saved-note", role: "status" }, el("p", { style: "margin:0" }, typeof repeatNote === "string" ? repeatNote : (repeatNote.text || REPEAT_SAME)), repeatNote.items ? el("ul", { class: "changed-list", style: "margin:8px 0 0;padding-left:20px;text-align:left" }, repeatNote.items.map((x) => el("li", {}, x[0].toUpperCase() + x.slice(1)))) : null);
     wrap.append(el("div", {}, repeatBox, el("header", { class: "status-hd" }, el("h1", {}, h), el("p", { class: "lead" }, p)), tl, narrowNote, savedNote, answeredNote,
-      ...acc.map(who),
+      acc.length || removed ? el("h2", {}, acc.length + removed > 1 ? "Your co-hosts" : "Your co-host") : null, ...acc.map(who), ...Array.from({ length: removed }, goneCard), choose, lookNote,
       ...(due || []).map((d) => reviewAfterMatch(token, d, wrap)),
-      oq.length ? el("div", { style: "margin-top:14px" }, el("h2", {}, oq.length > 1 ? "Co-hosts asked you questions" : "A co-host asked you a question"), el("p", { class: "fine", style: "text-align:left;margin:0 0 8px" }, "Pick an answer. Co-hosts see who you are only after one accepts."),
+      oq.length ? el("div", { style: "margin-top:14px" }, el("h2", {}, oq.length > 1 ? "Co-hosts asked you questions" : "A co-host asked you a question"), el("p", { class: "fine", style: "text-align:left;margin:0 0 8px" }, "Pick an answer. Co-hosts see who you are only if you choose them."),
         ...oq.map((q) => answerBox(q.question, async (txt) => { const { error } = await sb.rpc("lead_status_answer", { p_token: token, p_offer_id: q.id, p_text: txt }); if (error) throw error; viewRequest(token, { q: q.question, a: txt }).then((w) => { wrap.replaceWith(w); const n = w.querySelector(".answered-note"); if (n) n.focus(); }); }, q.choices))) : null,
       el("div", { class: "card req-summary" }, el("h2", {}, "Your request"),
         line("Where", s.country && s.country !== "United States" ? `${where}, ${s.country}` : where), line("Help", cap(s.job)), line("On site or remote", mode), line("Home", cap(s.home_type)), line("Bedrooms", s.bedrooms == null ? "" : s.bedrooms === 0 ? "Studio" : String(s.bedrooms)), line("Bathrooms", s.bathrooms == null ? "" : String(+s.bathrooms)), line("Sleeps", s.sleeps == null ? "" : String(s.sleeps)),
         line("Features", (s.features || []).map(cap).join(", ")), line("Listed yet", { listed: "Already listed on Airbnb or Vrbo", new: "Not listed yet" }[s.listed] || ""), line("Rating", cap(s.rating_band)), line("Wants to start", cap(s.start_when)),
         s.note ? el("div", { class: "kv kv-note" }, el("span", {}, "Your note"), el("b", {}, s.note)) : null, line("Sent", sent)),
-      el("p", { class: "fine", style: "text-align:left;margin-top:12px" }, "Keep this page's link: Pairhost does not email or text it to you. Anyone with it can see where the request stands, never your contact details. To delete this request, write to support@pairhost.co."),
+      justSaved ? el("p", { class: "fine", style: "text-align:left;margin-top:12px" }, "To delete this request, write to support@pairhost.co.")
+        : el("div", { class: "note keep-note" }, el("p", { style: "margin:0 0 10px" }, el("b", {}, "Keep this link private. "), "Anyone who has it can open this page and choose a co-host as you, and after an introduction it shows that co-host's contact details. It is the only way back to your request, and Pairhost does not email or text it to you. To delete this request, write to support@pairhost.co."), keepLinkRow(token)),
       S.user ? el("p", {}, el("a", { class: "btn", href: "/me" }, "Your dashboard")) : null));
-    if (!acc.length && s.state !== "closed") {
-      const sig = (x) => x ? [x.state, x.reopened === true, x.open_offers, x.offered, x.fit_count, x.no_fit, x.passed, (x.accepted_cohosts || []).length, (x.open_questions || []).length].join("|") : "";
+    if (s.state !== "closed" && (!acc.length || s.choose_open)) {
+      const sig = (x) => x ? [x.state, x.reopened === true, x.open_offers, x.offered, x.fit_count, x.no_fit, x.passed, x.forward, x.picked, x.chosen, x.lapsed, x.removed_cohosts, x.choose_by, (x.accepted_cohosts || []).length, (x.open_questions || []).length].join("|") : "";
       const first = sig(s), t0 = Date.now(), undecided = !(s.offered > 0 || s.open_offers > 0 || s.fit_count === 0);
       let bad = 0; const quiet = (on) => { let n = wrap.querySelector(".poll-note"); if (!on) return void (n && n.remove()); if (!n) { n = el("p", { class: "fine poll-note", role: "status", style: "text-align:left;margin:0 0 10px" }, "Could not refresh. Trying again."); wrap.insertBefore(n, wrap.children[1] || null); } };
       const swap = async () => { const w = await viewRequest(token, undefined, repeatNote, deadline); if (!document.body.contains(wrap)) return; if (w.querySelector("[data-load-error]")) return void (bad++, quiet(true)); const y = scrollY; wrap.replaceWith(w); scrollTo(0, y); };
-      const busy = () => document.hidden || wrap.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+      const busy = () => document.hidden || !!wrap.querySelector(".pick-confirm") || wrap.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
       const slow = () => document.hidden ? 30000 : 15000;  // v218 (engine walk, defect 1): a visible tab asks every 15 s, a hidden one every 30 s
       const later = () => bad ? Math.min(slow() * 2 ** (bad - 1), 120000) : slow();
       let timer = null; const sched = (ms) => { clearTimeout(timer); timer = setTimeout(tick, ms); };
@@ -630,13 +706,13 @@
     return wrap;
   }
   function viewPricing() {
-    setMeta("Pricing · Pairhost", "Free to join. Owners never pay. Co-hosts pay per request they accept; during prelaunch every request is free.", "/pricing");
+    setMeta("Pricing · Pairhost", "Free to join. Owners never pay. Co-hosts pay per request they are chosen for; during prelaunch every request is free.", "/pricing");
     return el("div", { class: "wrap board" }, el("header", { class: "pricing-hd" }, el("p", { class: "eyebrow" }, "Pricing"), el("h1", {}, "Pricing"),
-      el("p", { class: "lead" }, "Free to join. Owners never pay. Co-hosts pay per request they accept; during prelaunch every request is free and the price will be published before any charge.")),
+      el("p", { class: "lead" }, "Free to join. Owners never pay. Co-hosts pay per request they are chosen for; during prelaunch every request is free and the price will be published before any charge.")),
       costsGrid(),
-      el("div", { class: "founding" }, el("div", { class: "ic" }, ico("star")), el("div", {}, el("h2", {}, "Founding co-hosts"), el("p", {}, "There are 10 founding places per market (a state or region of a country, and one pool for remote co-hosts), 100 in all. A founding co-host joins with a founding code and, once approved, accepts requests free for 12 months, is offered requests that fit before other co-hosts, and has a Founding badge."))),
+      el("div", { class: "founding" }, el("div", { class: "ic" }, ico("star")), el("div", {}, el("h2", {}, "Founding co-hosts"), el("p", {}, "There are 10 founding places per market (a state or region of a country, and one pool for remote co-hosts), 100 in all. A founding co-host joins with a founding code and, once approved, is chosen for requests free for 12 months, and is offered requests that fit before other co-hosts."))),
       el("div", { class: "doc", style: "max-width:720px;margin:56px auto 0" }, el("h2", {}, "Owners"), el("p", {}, "Asking for a co-host is free, and so is everything else on Pairhost for owners. Pairhost takes no share of what you agree with your co-host."),
-      el("h2", {}, "Co-hosts"), el("p", {}, "Joining is free. Pairhost earns when a co-host accepts an owner's request. During prelaunch, accepting a request costs nothing. Before any charge starts, the price per accepted request will be published on this page."),
+      el("h2", {}, "Co-hosts"), el("p", {}, "Joining is free. Pairhost earns when an owner chooses a co-host. During prelaunch, being chosen costs nothing. Before any charge starts, the price per request chosen will be published on this page."),
       el("div", { class: "row-btns", style: "margin-top:28px" }, el("a", { class: "btn primary", href: "/request" }, "Find a co-host"), el("a", { class: "btn", href: "/cohosts" }, "Join as a co-host"))));
   }
   async function uploadDoc(file, folderName) {
@@ -704,9 +780,9 @@
       btn.disabled = true;
       const { error } = await sb.rpc("lead_submit_review", { p_token: token, p_offer_id: d.offer_id, p_hired: hired, p_rating: hired ? stars : null, p_body: hired ? ta.value : null });
       if (error) { btn.disabled = false; return toast(leadErr(error), "err"); }
-      track("review", { cohost: d.slug, hired, from: "status" }); f.replaceChildren(el("p", { style: "margin:0" }, hired ? `Thanks. Your review of ${d.business_name} is live on their profile.` : "Thanks. We noted that you did not hire them."));
+      track("review", { cohost: d.slug, hired, from: "status" }); f.replaceChildren(el("p", { style: "margin:0" }, hired ? `Thanks. Your review of ${d.business_name} is saved with Pairhost. Pairhost has no public co-host pages, so it is not published, and it can change which requests they are offered.` : "Thanks. We noted that you did not hire them."));
     } },
-      el("h3", { style: "margin:0 0 4px", "aria-level": "2" }, `Did you hire ${d.business_name}?`), el("p", { class: "fine", style: "text-align:left;margin:0 0 8px" }, "It has been two weeks since they accepted. One question, and only you can answer it."),
+      el("h3", { style: "margin:0 0 4px", "aria-level": "2" }, `Did you hire ${d.business_name}?`), el("p", { class: "fine", style: "text-align:left;margin:0 0 8px" }, "It has been two weeks since you were introduced. One question, and only you can answer it."),
       el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" }, ...hb), more, el("div", { style: "margin-top:10px" }, btn));
     return f;
   }
@@ -829,10 +905,10 @@
   const nfArt = () => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 160 120"); s.setAttribute("class", "nf-art"); s.setAttribute("aria-hidden", "true");
     s.innerHTML = '<path d="M20 104h120" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M44 104V58l36-28 36 28v46" fill="#FFF6FA" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M70 104V80h20v24" fill="#fff" stroke="currentColor" stroke-width="2"/><circle cx="118" cy="30" r="14" fill="#fff" stroke="#A3375A" stroke-width="2"/><path d="M114 26a4 4 0 1 1 5 4v3M118 37h.01" stroke="#A3375A" stroke-width="2" stroke-linecap="round" fill="none"/>'; return s; };
   function viewOldProfile() {
-    setMeta("Pairhost · Co-hosts for short-term rentals", "Co-host profiles are private on Pairhost. Owners ask for a co-host and see who they are when one accepts."); noindex();
+    setMeta("Pairhost · Co-hosts for short-term rentals", "Co-host profiles are private on Pairhost. Owners ask for a co-host and see who they are when they choose one."); noindex();
     return el("div", { class: "wrap nf" }, nfArt(), el("p", { class: "eyebrow" }, "Co-hosts"),
       el("h1", {}, "Co-host profiles are private now"),
-      el("p", { class: "lead" }, "Pairhost no longer lists co-hosts publicly. An owner asks for a co-host; co-hosts who fit are offered the request without the owner's name or contact details, and when one accepts, both see each other."),
+      el("p", { class: "lead" }, "Pairhost no longer lists co-hosts publicly. An owner asks for a co-host; co-hosts who fit are offered the request without the owner's name or contact details, up to three put themselves forward, and when the owner chooses one, both see each other."),
       el("div", { class: "row-btns" }, el("a", { class: "btn primary", href: "/request" }, "Find a co-host"), el("a", { class: "btn", href: "/cohosts" }, "Join as a co-host")));
   }
   function notFound(what, loaded) {
@@ -847,12 +923,13 @@
   }
   const netText = (m) => /failed to fetch|network|load failed|fetch|timeouterror|took too long|aborterror/i.test(String(m || ""));
   const MSG = { net: "Pairhost could not be reached. Check your connection and try again.", slow: "This is taking longer than expected. Try again.", out: "You were signed out. Sign in again.",
-    rate: "Too many tries just now. Wait a minute, then try again.", fail: "Something went wrong on our side. Try again in a minute. If it keeps happening, write to support@pairhost.co." };
+    rate: "Too many tries just now. Wait a minute, then try again.", big: "That is too much text to send. Shorten what you wrote, then try again.", fail: "Something went wrong on our side. Try again in a minute. If it keeps happening, write to support@pairhost.co." };
   const errKind = (raw) => { const m = String(raw == null ? "" : raw).trim();
     if (/timeouterror|took too long|timed out/i.test(m)) return "slow";
     if (/failed to fetch|networkerror|network request failed|load failed|aborterror|err_internet|fetch failed/i.test(m)) return "net";
     if (/jwt|invalid token|token is expired|refresh token|auth session missing|not authenticated|PGRST30[0-9]/i.test(m)) return "out";
     if (/^too many requests\.?$|throttl|rate limit|\b429\b/i.test(m)) return "rate";
+    if (/payload too large|entity too large|request body (is )?too large|\b413\b/i.test(m)) return "big";
     if (!m || /^</.test(m) || /<\/?(html|body|head|h1|pre)\b/i.test(m) || /\[object |^undefined$|^null$|^\{.*\}$|^\[.*\]$/.test(m) || /permission denied|row-level security|violates|syntax error|does not exist|PGRST|duplicate key|invalid input syntax|internal server error|bad gateway|service unavailable|gateway time|unexpected token|is not defined|is not a function|cannot read prop|^error:|\bstack\b/i.test(m)) return "raw";
     return null; };
   const reportRaw = (raw) => { try { const t = String(raw == null ? "" : raw).slice(0, 300), W = window.Sentry; if (W && W.captureMessage) W.captureMessage("customer error text: " + t, "error"); else track("client_error", { msg: t.slice(0, 200), where: "customer_error" }); } catch (_) {} };
@@ -860,12 +937,15 @@
   const plainErr = (e) => { const t = cleanMsg(String((e && e.message) != null ? e.message : e == null ? "" : e)); return /[.!?]$/.test(t) ? t : t + "."; };
   const LEAD_ERR = {
     "This lead is no longer open.": "This request is no longer open.", "You can send one question per lead.": "You can send one question per request.",
-    "Your profile must be live to accept leads.": "Your profile must be live to accept requests.", "That lead is no longer open to questions.": "That request is no longer open to questions.",
-    "You already asked for a credit on this lead.": "You already reported this request.", "Only an accepted lead can be reported as bad.": "You can report a request only after you accepted it.",
-    "Contact details are shared after you accept the lead.": "Contact details are shared after you accept the request.", "lead not found": "We could not find that request.",
-    "This lead has passed on.": "This request is no longer open to you."  // raised when the offer is not "offered" any more (passed, closed or past its 24 hours)
+    "Your profile must be live to accept leads.": "Your profile must be live to put yourself forward on requests.", "That lead is no longer open to questions.": "That request is no longer open to questions.",
+    "You already asked for a credit on this lead.": "You already reported this request.", "Only an accepted lead can be reported as bad.": "You can report a request only after you were introduced.",
+    "Contact details are shared after you accept the lead.": "Contact details are shared when the owner chooses you.", "lead not found": "We could not find that request.",
+    "This lead has passed on.": "This request is no longer open to you.",  // raised when the offer is not "offered" any more (passed, closed or past its 24 hours)
+    "This request has passed on.": "This request is no longer open to you.", "This request has closed.": "This request has closed.",
+    "The owner has not chosen you for this request yet.": "The owner has not chosen you for this request yet."
   };
   const leadErr = (m) => { const t = String((m && m.message) != null ? m.message : m || ""); if (LEAD_ERR[t]) return LEAD_ERR[t]; if (errKind(t)) return cleanMsg(t); return t.replace(/\bleads\b/g, "requests").replace(/\blead\b/g, "request").replace(/\bLeads\b/g, "Requests").replace(/\bLead\b/g, "Request"); };
+  const actErr = (e) => errKind(e && e.message != null ? e.message : e) === "slow" ? "This is taking longer than expected. Check whether it went through, then try again." : leadErr(e);
   const authText = (e) => { const m = String((e && e.message) || e || ""); return /invalid login credentials/i.test(m) ? "That email and password do not match. Check both, or use Forgot password below." : /email not confirmed/i.test(m) ? "This account is not confirmed yet. Write to support@pairhost.co." : netText(m) ? "Pairhost could not be reached. Check your connection and try again." : plainErr(m); };
   function signinView(next) {
     const email = el("input", { type: "email", name: "email", required: true, autocomplete: "username", inputmode: "email", autocapitalize: "none", autocorrect: "off", spellcheck: "false", enterkeyhint: "next", placeholder: "you@example.com" });  // username, so a password manager pairs it with the password (v218)
@@ -925,8 +1005,8 @@
   async function recordPushDecision(v) { try { localStorage.setItem("sh_push_prompt", v); } catch (_) {} if (S.profile) S.profile.push_prompt = v; if (sb && S.user) sb.from("profiles").update({ push_prompt: v, push_prompt_at: new Date().toISOString() }).eq("id", S.user.id).then(() => {}); track("push_prompt_" + v); }
   function pushPrePrompt(reason) {
     if (!nativePush() || !S.user || pushDecided() || document.querySelector(".modal-bg")) return;
-    const card = el("div", { "data-nofocus": "1" }, el("h2", {}, "Get a ping when it matters"),
-      el("p", { class: "lead" }, "Notifications about your requests and conversations on Pairhost. Nothing else."),
+    const card = el("div", { "data-nofocus": "1" }, el("h2", {}, "Alerts about your requests"),
+      el("p", { class: "lead" }, "Pairhost sends no alerts today. If you turn this on, alerts about your requests will start once Pairhost switches them on. Nothing else."),
       el("div", { class: "row-btns" }, el("button", { class: "btn", type: "button", onclick: () => { recordPushDecision("off"); closeModal(); } }, "Not now"), el("button", { class: "btn primary lg", type: "button", onclick: () => { recordPushDecision("on"); closeModal(); window.webkit.messageHandlers.native.postMessage({ type: "pushRegister" }); } }, "Turn on")),
       el("p", { class: "fine" }, "You can change this any time in iOS Settings."));
     track("push_prompt_shown", { reason }); setTimeout(() => openModal(card), 600);
@@ -957,7 +1037,7 @@
   async function focusHeadingSoon() { for (let i = 0; i < 20; i++) { await new Promise((r) => setTimeout(r, 60)); const h = $("#app").querySelector("h1"); if (h && !document.querySelector(".modal-bg")) { h.setAttribute("tabindex", "-1"); try { h.focus({ preventScroll: true }); } catch (_) {} if (document.activeElement === h) return; } } }
   let afterSignin = null;
   function finishSignin(next, resume) { const n = next || "/me"; if (n === curPath()) rerender(); else go(n); if (resume) setTimeout(resume, 80); setTimeout(() => pushPrePrompt("signin"), 900); }
-  const accountError = () => el("div", { class: "wrap board", style: "max-width:560px;padding-top:56px;padding-bottom:56px" }, el("h1", { style: "font-size:24px;margin:0 0 8px" }, "Your account could not be loaded"), el("p", {}, "Pairhost could not read your profile just now. Nothing was changed. Try again."),
+  const accountError = () => el("div", { class: "wrap board", style: "max-width:560px;padding-top:56px;padding-bottom:56px" }, el("h1", { style: "font-size:24px;margin:0 0 8px" }, "Your account could not be loaded"), el("p", {}, "Pairhost could not read your profile just now. Nothing was changed."),
     el("div", { class: "row-btns" }, el("button", { class: "btn primary", type: "button", onclick: async (e) => { e.target.disabled = true; await loadMe(); rerender(); } }, "Try again")));
   const accountGate = () => (S.meState === "unknown" || S.meState === "loading") ? el("div", { class: "wrap board", "aria-busy": "true", style: "max-width:560px;padding-top:56px;padding-bottom:56px" }, el("h1", { class: "sr-only" }, "Loading"), el("p", { class: "fine", role: "status" }, "Loading your account...")) : S.meState === "error" && S.user ? accountError() : null;
   async function viewLeads() {
@@ -965,7 +1045,7 @@
     { const g = accountGate(); if (g) return g; }
     if (!S.user) return el("div", { class: "wrap board" }, el("div", { class: "modal", style: "margin:40px auto;box-shadow:none;border:1px solid var(--line)" }, signinView("/leads")));
     const c = S.myCohost; const main = el("div", { class: "wrap board" });
-    main.append(el("div", { class: "board-hd" }, el("div", {}, el("h1", {}, "Requests"), el("p", {}, "Owner requests offered to you, without the owner's name or contact details until you accept.")), el("div", { style: "display:flex;gap:8px" }, el("a", { class: "btn", href: "/me" }, "Dashboard"))));
+    main.append(el("div", { class: "board-hd" }, el("div", {}, el("h1", {}, "Requests"), el("p", {}, "Owner requests offered to you, without the owner's name or contact details until the owner chooses you.")), el("div", { style: "display:flex;gap:8px" }, el("a", { class: "btn", href: "/me" }, "Dashboard"))));
     if (!c) { main.append(el("div", { class: "tile" }, el("p", {}, "Join as a co-host first. Requests are offered by where you work and what you do."), el("a", { class: "btn primary", href: "/cohosts" }, "Join as a co-host"))); return main; }
     if (c.status !== "live") { main.append(el("div", { class: "tile" }, el("p", {}, "Your profile is waiting for review. Requests are offered to you once it is approved."))); return main; }
     pushPrePrompt("leads"); markLeadsSeen();
@@ -1010,6 +1090,55 @@
   }
   const checks = (name, items, selected = []) => el("div", { class: "checks" }, items.map((s) => { const [v, l] = Array.isArray(s) ? s : [s, s]; return el("label", {}, el("input", { type: "checkbox", name, value: v, checked: selected.includes(v) }), l); }));
   const radios = (name, items, selected) => el("div", { class: "checks" }, items.map(([v, l]) => el("label", {}, el("input", { type: "radio", name, value: v, checked: selected === v, required: true }), l)));
+  const CURRENCIES = "AED:UAE dirham|ARS:Argentine peso|AUD:Australian dollar|BGN:Bulgarian lev|BRL:Brazilian real|CAD:Canadian dollar|CHF:Swiss franc|CLP:Chilean peso|CNY:Chinese yuan|COP:Colombian peso|CRC:Costa Rican colon|CZK:Czech koruna|DKK:Danish krone|DOP:Dominican peso|EGP:Egyptian pound|EUR:Euro|GBP:British pound|GHS:Ghanaian cedi|HKD:Hong Kong dollar|HUF:Hungarian forint|IDR:Indonesian rupiah|ILS:Israeli shekel|INR:Indian rupee|ISK:Icelandic krona|JPY:Japanese yen|KES:Kenyan shilling|KRW:South Korean won|MAD:Moroccan dirham|MXN:Mexican peso|MYR:Malaysian ringgit|NGN:Nigerian naira|NOK:Norwegian krone|NZD:New Zealand dollar|PEN:Peruvian sol|PHP:Philippine peso|PLN:Polish zloty|RON:Romanian leu|SAR:Saudi riyal|SEK:Swedish krona|SGD:Singapore dollar|THB:Thai baht|TRY:Turkish lira|TWD:New Taiwan dollar|USD:US dollar|VND:Vietnamese dong|ZAR:South African rand".split("|").map((x) => x.split(":"));
+  function factsFields(cur) {
+    cur = cur || {}; const has = cur.facts_at != null;
+    const kind0 = !has ? "" : cur.fee_quote ? "quote" : cur.fee_model === "flat" ? "flat" : cur.fee_model === "percentage" ? "percentage" : "";
+    const nv = (v) => v == null ? "" : String(+v);
+    const inp = (name, max, step, val) => el("input", { type: "number", name, min: 0, max, step, inputmode: step === 1 ? "numeric" : "decimal", value: val });
+    const years = inp("years_experience", 60, 1, has || +cur.years_experience > 0 ? nv(cur.years_experience) : ""), homes = inp("homes_now", 2000, 1, nv(cur.homes_now));
+    const pLo = inp("fee_pct_low", 100, "any", kind0 === "percentage" ? nv(cur.fee_low) : ""), pHi = inp("fee_pct_high", 100, "any", kind0 === "percentage" ? nv(cur.fee_high) : "");
+    const fLo = inp("fee_flat_low", 10000000, "any", kind0 === "flat" ? nv(cur.fee_low) : ""), fHi = inp("fee_flat_high", 10000000, "any", kind0 === "flat" ? nv(cur.fee_high) : "");
+    const ccy = el("select", { name: "fee_currency" }, el("option", { value: "" }, "Choose a currency"), CURRENCIES.map(([c, n]) => el("option", { value: c }, `${c}, ${n}`))); if (kind0 === "flat" && cur.fee_currency) ccy.value = cur.fee_currency;
+    const kinds = [["percentage", "A percent of the revenue"], ["flat", "A flat amount each month"], ["quote", "I quote after seeing the home"]];
+    const kindBox = el("div", { class: "checks" }, kinds.map(([v, l]) => el("label", {}, el("input", { type: "radio", name: "fee_kind", value: v, checked: kind0 === v }), l)));
+    const box = (k, ...kids) => el("div", { class: "fee-sub", "data-kind": k, hidden: kind0 !== k }, ...kids);
+    const node = el("div", { class: "facts-fields" },
+      el("div", { class: "two" }, field("Years of hosting or co-hosting experience", years, "Use 0 if you are new."), field("Homes you run now", homes, "How many homes you manage today. Use 0 if none yet.")),
+      field("How do you usually charge?", kindBox, "Owners see this on your card, next to your experience."),
+      box("percentage", el("div", { class: "two" }, field("Lowest percent of revenue", pLo, "For example 15."), field("Highest percent of revenue", pHi, "For example 25."))),
+      box("flat", el("div", { class: "two" }, field("Lowest amount a month", fLo), field("Highest amount a month", fHi)), field("Currency", ccy, "Owners see the amount with this currency code.")),
+      box("quote", el("p", { class: "fine", style: "text-align:left;margin:0" }, "Owners will read: Quotes after seeing the home.")));
+    const sync = () => { const k = (node.querySelector("input[name=fee_kind]:checked") || {}).value; node.querySelectorAll(".fee-sub").forEach((b) => { b.hidden = b.dataset.kind !== k; }); };
+    node.addEventListener("change", sync);
+    const get = (n) => { const x = node.querySelector(`[name=${n}]`); return x ? String(x.value).trim() : ""; };
+    function read() {
+      const errs = [], whole = (n, max) => /^\d{1,4}$/.test(get(n)) && +get(n) <= max;
+      if (!whole("years_experience", 60)) errs.push(["Type how many years you have hosted or co-hosted. Use 0 if you are new.", "years_experience"]);
+      if (!whole("homes_now", 2000)) errs.push(["Type how many homes you run now. Use 0 if none yet.", "homes_now"]);
+      const kind = (node.querySelector("input[name=fee_kind]:checked") || {}).value; let fee = {};
+      if (!kind) errs.push(["Choose how you usually charge.", "fee_kind"]);
+      else if (kind === "quote") fee = { fee_quote: true, fee_low: null, fee_high: null, fee_currency: null };
+      else { const pc = kind === "percentage", ln = pc ? "fee_pct_low" : "fee_flat_low", hn = pc ? "fee_pct_high" : "fee_flat_high", lo = get(ln), hi = get(hn);
+        const ok = (v) => /^\d+(\.\d+)?$/.test(v) && +v > 0 && (!pc || +v <= 100);
+        if (!ok(lo)) errs.push([pc ? "Type the lowest percent of revenue you charge, like 15." : "Type the lowest flat amount you charge a month.", ln]);
+        if (!ok(hi)) errs.push([pc ? "Type the highest percent of revenue you charge, like 25." : "Type the highest flat amount you charge a month.", hn]);
+        else if (ok(lo) && +lo > +hi) errs.push(["The lowest amount must be at most the highest.", hn]);
+        if (!pc && !get("fee_currency")) errs.push(["Choose the currency of your flat fee.", "fee_currency"]);
+        if (!errs.length) fee = { fee_quote: false, fee_model: pc ? "percentage" : "flat", fee_low: +lo, fee_high: +hi, fee_currency: pc ? null : get("fee_currency") }; }
+      return { errs, patch: errs.length ? null : Object.assign({ years_experience: +get("years_experience"), homes_now: +get("homes_now") }, fee) };
+    }
+    return { node, read, has };
+  }
+  const reminderIcs = (token) => { const d = new Date(); d.setDate(d.getDate() + 1); const q = (n) => String(n).padStart(2, "0"), day = `${d.getFullYear()}${q(d.getMonth() + 1)}${q(d.getDate())}`;
+    const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, ""), link = fullStatusLink(token), esc = (t) => t.replace(/[\\;,]/g, "\\$&").replace(/\n/g, "\\n");
+    const uid = (window.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)) + "@pairhost.co";
+    return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Pairhost//Request reminder//EN", "CALSCALE:GREGORIAN", "BEGIN:VEVENT", `UID:${uid}`, `DTSTAMP:${stamp}`, `DTSTART:${day}T090000`, "DURATION:PT15M", `SUMMARY:${esc("Look at your Pairhost request")}`,
+      `DESCRIPTION:${esc("Another co-host may have put themselves forward. Your private page: " + link)}`, `URL:${link}`, "END:VEVENT", "END:VCALENDAR"].join("\r\n") + "\r\n"; };
+  const calendarBtn = (token) => { if (isIOSShell()) return null; const b = el("button", { class: "btn", type: "button" }, "Add a reminder to my calendar");
+    b.onclick = () => { try { const url = URL.createObjectURL(new Blob([reminderIcs(token)], { type: "text/calendar" })); const a = el("a", { href: url, download: "pairhost-reminder.ics" }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); b.textContent = "Calendar file saved. Open it to add the reminder."; }
+      catch (_) { b.textContent = "Your browser could not make the file."; } setTimeout(() => { b.textContent = "Add a reminder to my calendar"; }, 5000); };
+    return b; };
   let GROUP_N = 0;
   function nameGroups(form, required) {
     form.querySelectorAll(".checks").forEach((g) => {
@@ -1054,8 +1183,6 @@
   const joinAnd = (a) => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
   function wizardForm() { const f = el("form", { class: "form card-form" }); const nativeAppend = f.append.bind(f); f.append = (...kids) => nativeAppend(...kids.flat(Infinity).filter((k) => k !== null && k !== undefined && k !== false)); return f; }
   function stepper(steps, i) { return el("div", { class: "stepper" }, steps.map((s, j) => el("div", { class: "stp" + (j < i ? " done" : j === i ? " cur" : "") }, el("span", { class: "n" }, j < i ? "✓" : j + 1), el("span", { class: "l" }, s)))); }
-  const MK_EMAIL_TEXT = "Email me Pairhost news, if Pairhost starts sending it";
-  const MK_SMS_TEXT = "Text me about my requests, if Pairhost starts sending texts";
   const HEARD = ["Facebook group", "Instagram or TikTok", "Google search", "A friend or referral", "Cathleen or Discovered In Travels", "Real estate agent or attorney", "Other"];
   function readTouch() { try { return JSON.parse(localStorage.getItem("sh_touch") || "null") || {}; } catch (_) { return {}; } }
   function captureTouch() {
@@ -1088,15 +1215,11 @@
     await loadMe(); await saveContact(d); delete d.password; return true;
   }
   const refNote = () => { const r = pendingRef(); if (!r) return null; const n = el("div", { class: "note", style: "font-size:13px;margin-bottom:12px" }, "Referred by a Pairhost co-host. They will see that you joined, nothing else."); if (sb) sb.rpc("referrer_name", { p_slug: r.slug }).then(({ data }) => { if (data) n.textContent = `Referred by ${data}. They will see that you joined, nothing else. You still choose who you work with.`; }); return n; };
-  const accountStep = (d) => S.user ? el("div", {}, el("div", { class: "note" }, `Signed in as ${S.user.email}.`), consentFields(d)) : el("div", {}, refNote(), appleButton(curPath()), field("Your first and last name", el("input", { name: "full_name", required: true, autocomplete: "name", value: d.full_name || "" })), el("div", { class: "two" }, field("Email", el("input", { type: "email", name: "email", required: true, value: d.email || "" })), field("Password", el("input", { type: "password", name: "password", required: true, minlength: 8, placeholder: "8+ characters" }))), consentFields(d), el("div", { class: "fine", style: "text-align:left" }, "Already have an account? ", linkBtn("Sign in", () => { openModal(signinView(curPath())); })));
   const flag = (v) => v === "on" || v === true || (Array.isArray(v) && v.includes("on"));
   function cohostDone() {
     return el("div", { class: "wrap wizard" }, el("div", { class: "success" }, el("div", { class: "ok" }, "✓"), el("h2", {}, "Submitted"), el("p", { class: "lead" }, "Submitted. Every profile is reviewed before it goes live. Check your dashboard for the result.")),
       el("div", { class: "row-btns" }, el("a", { class: "btn primary lg", href: "/me", onclick: () => { WZ.cohost = {}; saveWz("cohost"); } }, "My dashboard")));
   }
-  function foldSpecialties(o) { const map = T.legacySpecialty || {}, sv = [].concat(o.services || []), sp = [];
-    [].concat(o.specialties || []).forEach((x) => { if (map[x]) { if (!sv.includes(map[x])) sv.push(map[x]); } else if (!sp.includes(x)) sp.push(x); });
-    o.services = sv; o.specialties = sp; return o; }
   const REMOTE_SERVICES = ["Guest messaging", "Pricing and calendar", "Listing and photo direction", "Reviews and reporting", "Coordinating local cleaners and handymen"];
   const cap = (x) => String(x || "").trim().toLowerCase().replace(/(^|[^a-z0-9])([a-z])/g, (m, a, b) => a + b.toUpperCase());
   function tzSelect(cur) {
@@ -1153,8 +1276,8 @@
       msg.replaceChildren();
       const still = " You can still join. During prelaunch every request is free.";
       if (!market) { if (code) msg.append(el("span", {}, "Say where you work above, then the code is checked for that market.")); }
-      else if (!code) { if (place) msg.append(el("b", {}, place), el("span", {}, " Have a founding code? Add it for 12 months free and a Founding badge.")); }
-      else if (chk && chk.ok) msg.append(el("b", {}, "Founding code accepted: 12 months free and a Founding badge."), el("span", {}, ` ${place || ""} The place is held when you press Join and confirmed when your profile is approved.`));
+      else if (!code) { if (place) msg.append(el("b", {}, place), el("span", {}, " Have a founding code? Add it for 12 months free.")); }
+      else if (chk && chk.ok) msg.append(el("b", {}, "Founding code accepted: 12 months free."), el("span", {}, ` ${place || ""} The place is held when you press Join and confirmed when your profile is approved.`));
       else if (chk && chk.reason === "full") msg.append(el("b", {}, `The ${board ? board.cap : 10} founding places for ${mktLabel(market)} are taken.`), el("span", {}, still));
       else if (chk && chk.reason === "off") msg.append(el("b", {}, "That code is switched off."), el("span", {}, still + (place ? " " + place : "")));
       else if (chk) msg.append(el("b", {}, "That code is not valid."), el("span", {}, still + (place ? " " + place : "")));
@@ -1173,23 +1296,23 @@
     const editing = !!(S.user && S.myCohost), short = !editing; // a signed-out visitor always gets the two-step flow with the account fields first
     if (!editing && !WZ_SEEN.cohost && wzHasDraft(d)) return wzResumeCard("cohost", "Join as a co-host", "co-host profile");
     WZ_SEEN.cohost = true;
-    const steps = short ? ["Join"] : ["Account", "Business", "Where", "Work & fees", "About & review"]; const i = short ? 0 : Math.min(d.step || 0, 4);
+    const steps = short ? ["Join"] : ["Business", "Where", "Help and room"]; const i = short ? 0 : Math.min(Math.max(d.step || 1, 1), 3); // editing: internal steps 1 to 3 (cleanup v219: only what the matcher and the request flow read)
     if (short) { funnel("join_view"); funnel(`join_step_${i + 1}`); }
     const why = (icon, h, p) => el("li", {}, el("div", { class: "ic" }, ico(icon)), el("div", {}, el("p", { class: "why-t" }, h), el("p", {}, p)));  // not a heading: the h1 is followed by the form's h2s (Lighthouse heading order)
     const col = short ? el("div", { class: "req-main" }) : null;
     const wrap = short
       ? el("div", { class: "wrap cohost-one join-landing" },
-          el("header", { class: "lhead" }, el("p", { class: "eyebrow" }, "For co-hosts · free to join"), el("h1", {}, "Join as a co-host"), el("p", { class: "sub" }, "Free to join. Every profile is reviewed before it goes live. Add your fees and photo after."),
+          el("header", { class: "lhead" }, el("p", { class: "eyebrow" }, "For co-hosts · free to join"), el("h1", {}, "Join as a co-host"), el("p", { class: "sub" }, "Free to join. Every profile is reviewed before it goes live."),
             el("ul", { class: "why" },
               why("inbox", "Requests that already fit", "A request is offered to you only when it fits where and how you work and the help you tick."),
-              why("eyeoff", "Private until you accept", "Owners and visitors never see your business name, surname, website, phone or email. An owner sees them only after you accept."),
-              why("star", "Founding places", "10 per market, 100 in all. With a founding code: free accepted requests for 12 months, offered first, and a Founding badge."))),
+              why("eyeoff", "Private until the owner chooses you", "Owners and visitors never see your business name, surname, website, phone or email. An owner sees them only after they choose you."),
+              why("star", "Founding places", "10 per market, 100 in all. With a founding code: free chosen requests for 12 months, and offered first."))),
           el("div", { class: "req-layout single" }, col))
-      : el("div", { class: "wrap wizard cohost-one" }, el("h1", {}, "Edit your co-host profile"), el("p", { class: "sub" }, "Five short steps. Pairhost reads this when reviewing your profile, and it decides which requests are offered to you. Owners see your name, business and contact details only after you accept their request."), stepper(steps, i), el("p", { class: "qstep-n" }, `Step ${i + 1} of ${steps.length}`));
+      : el("div", { class: "wrap wizard cohost-one" }, el("h1", {}, "Edit your co-host profile"), el("p", { class: "sub" }, "Three short steps. What you enter here decides which requests are offered to you. Owners see your name, business and contact details only after they choose you."), stepper(steps, i - 1), el("p", { class: "qstep-n" }, `Step ${i} of ${steps.length}`));
     const form = wizardForm();
     const back = (to) => el("button", { class: "btn", type: "button", onclick: () => stepBack("cohost", to, form) }, "Back");
     form.noValidate = true;
-    const next = (fn) => async (e) => { e.preventDefault(); const b = form.querySelector("button[type=submit]"); b.disabled = true; formMsg(form, "");
+    const next = (fn, final) => async (e) => { e.preventDefault(); const b = form.querySelector("button[type=submit]"); b.disabled = true; formMsg(form, "");
       { const r = requiredMissing(form), picks = form._picks ? form._picks() : [];  // picks: [phrase, field name] pairs for option groups that need an answer
         if (r.all.length || picks.length) {
           fieldErrs(form); const targets = [], names = new Set();
@@ -1201,16 +1324,17 @@
           const clear = (e) => { const x = e.target; if (!x || !x.name) return; const line = form.querySelector("#err-" + CSS.escape(x.name)); if (!line) return; const ok = x.type === "radio" || x.type === "checkbox" ? form.querySelector(`[name="${CSS.escape(x.name)}"]:checked`) : String(x.value).trim() && (!x.validity || x.validity.valid); if (ok) { line.remove(); form.querySelectorAll(`[name="${CSS.escape(x.name)}"]`).forEach((y) => { y.removeAttribute("aria-invalid"); if (y.dataset.hintId) y.setAttribute("aria-describedby", y.dataset.hintId); else y.removeAttribute("aria-describedby"); }); } };
           form.addEventListener("input", clear); form.addEventListener("change", clear);
           b.disabled = false; return; } }
-      try { Object.assign(d, readForm(form)); if (fn) await fn(); d.step = i + 1; saveWz("cohost"); render(); } catch (err) { formMsg(form, err.message || String(err)); b.disabled = false; } };
+      try { Object.assign(d, readForm(form)); if (fn) await fn(); if (final) return; d.step = i + 1; saveWz("cohost"); render(); } catch (err) { formMsg(form, err.message || String(err)); b.disabled = false; } };
     const m = editing ? S.myCohost : null;
     const needAccount = () => { try { Object.assign(d, readForm(form)); } catch (_) {} d.step = 0; saveWz("cohost"); toast(NEED_ACCOUNT, "err"); render(); };
     if (m && !d.prefilled) { Object.assign(d, { business_name: m.business_name, display_name: m.display_name, business_type: m.business_type, years_experience: m.years_experience || null, properties_managed: m.properties_managed || null, headline: m.headline, towns: m.towns, remote_ok: m.remote_ok ? ["yes"] : [], hosting_style: m.hosting_style, property_tiers: m.property_tiers, services: m.services, specialties: m.specialties || [], capacity_open: m.capacity_open, bed_min: m.bed_min, bed_max: m.bed_max, capacity_when: m.capacity_when, fee_model: m.fee_model, fee_low: m.fee_low, fee_high: m.fee_high, onboarding_fee: m.onboarding_fee, min_term_months: m.min_term_months, response_time_hours: m.response_time_hours, bio: m.bio, how_i_work: m.how_i_work, properties_i_take_on: m.properties_i_take_on, intro_video_url: m.intro_video_url, insured: m.insured ? ["yes"] : [], registered_business: m.registered_business ? ["yes"] : [], insurance_doc_path: m.insurance_doc_path, portfolio: m.portfolio, photo_url: m.photo_url, prefilled: true }); saveWz("cohost");
       if (sb) sb.from("cohost_references").select("*").eq("cohost_profile_id", m.id).then(({ data }) => { d.references = (data || []).map((r) => ({ name: r.name, email: r.email, property: r.property })); saveWz("cohost"); }); }
+    let joinFacts = null;
     if (i === 0 && !short) { form.append(accountStep(d), el("button", { class: "btn primary lg", type: "submit" }, "Continue")); form.onsubmit = next(async () => { if (!sb) throw new Error("We could not reach Pairhost. Check your connection and try again."); await ensureAccount(d, "cohost"); }); }
     if (short) { const sel = d.towns || []; const joinErr = formErr(); form.noValidate = true;
       form.classList.add("numbered");
-      form.append(el("h2", { class: "form-sec" }, S.user ? "Your business" : "Your account"), S.user ? el("div", { class: "note" }, `Signed in as ${S.user.email}.`) : el("div", { class: "stack" }, refNote(), appleButton(curPath()), el("div", { class: "two" }, field("Your first and last name", el("input", { name: "full_name", required: true, autocomplete: "name", value: d.full_name || "" }), "Owners see your first name and last initial until you accept their request."), field("Business name", el("input", { name: "business_name", required: true, value: d.business_name || "" }), "Working solo? Use your own name.")),
-          el("div", { class: "two" }, field("Email", el("input", { type: "email", name: "email", required: true, autocomplete: "email", value: d.email || "" }), "For signing in. An owner sees it only after you accept their request."), field("Mobile phone (optional)", el("input", { type: "tel", name: "phone", autocomplete: "tel", inputmode: "tel", placeholder: "+ country code and number", value: d.phone || S.profile?.phone || "" }), "Any country. Start with the country code. Owners see it only after you accept their request.")),
+      form.append(el("h2", { class: "form-sec" }, S.user ? "Your business" : "Your account"), S.user ? el("div", { class: "note" }, `Signed in as ${S.user.email}. This account has no co-host profile yet; the form below makes it.`) : el("div", { class: "stack" }, refNote(), appleButton(curPath()), el("div", { class: "two" }, field("Your first and last name", el("input", { name: "full_name", required: true, autocomplete: "name", value: d.full_name || "" }), "Owners do not see your name until they choose you."), field("Business name", el("input", { name: "business_name", required: true, value: d.business_name || "" }), "Working solo? Use your own name.")),
+          el("div", { class: "two" }, field("Email", el("input", { type: "email", name: "email", required: true, autocomplete: "email", value: d.email || "" }), "For signing in. An owner sees it only after they choose you."), field("Mobile phone (optional)", el("input", { type: "tel", name: "phone", autocomplete: "tel", inputmode: "tel", placeholder: "+ country code and number", value: d.phone || S.profile?.phone || "" }), "Any country. Start with the country code. Owners see it only after they choose you.")),
           field("Password", el("input", { type: "password", name: "password", required: true, minlength: 8, placeholder: "8+ characters", autocomplete: "new-password" }), "At least 8 characters.")),
         S.user ? field("Business name", el("input", { name: "business_name", required: true, value: d.business_name || "" }), "Working solo? Use your own name.") : null,
         el("h2", { class: "form-sec" }, "Where do you work?"),
@@ -1219,8 +1343,9 @@
         el("div", { class: "workarea wa-onsite" }, el("h2", { class: "form-sec" }, "What do you do on site?"), el("p", { class: "hint" }, "Tick what you offer. Requests are offered to you only for help you tick."), checks("services", T.services, d.services || [])),
         el("div", { class: "workarea wa-remote", hidden: true }, el("h2", { class: "form-sec" }, "What can you do remotely?"), checks("remote_services", REMOTE_SERVICES, d.remote_services || []),
           el("div", { class: "two" }, field("Languages you speak", el("input", { name: "languages", value: d.languages || "English", placeholder: langEg() }), "Separate with commas."), field("Your time zone", tzSelect(d.timezone), "Set from this device. Pick another if it is wrong."))),
+        el("h2", { class: "form-sec" }, "Your experience and fee"), el("p", { class: "hint" }, "Owners compare up to three co-hosts on these three answers."), (joinFacts = factsFields(null)).node,
         foundingBlock(form, d),
-        joinErr, el("button", { class: "btn primary lg", type: "submit" }, "Join as a co-host"), el("p", { class: "fine", style: "text-align:left;margin:8px 0 0" }, "Free. No card. Owners never see your email, phone, website, surname or business name until you accept their request. Fees, style and photos come after, in Finish your profile."));
+        joinErr, el("button", { class: "btn primary lg", type: "submit" }, "Join as a co-host"), el("p", { class: "fine", style: "text-align:left;margin:8px 0 0" }, "Free. No card. Owners never see your email, phone, website, surname or business name until the owner chooses you. Style and photos come after, in Finish your profile."));
       wireWorkMode(form); applyInputHints(form); nameGroups(form, ["work_on", "services", "remote_services"]);
       { const keep = () => { try { const o = readForm(form); delete o.password; Object.assign(d,  /* saveWz leaves the password out of storage; d keeps it for a submit in flight */ o); d.work_on = [].concat(o.work_on || []); if (form._areas) d.areas = form._areas.read(); saveWz("cohost"); } catch (_) {} };
         const later = () => { clearTimeout(form._keep); form._keep = setTimeout(keep, 400); }; form.addEventListener("input", later); form.addEventListener("change", later); }
@@ -1243,6 +1368,7 @@
           if (!(o.services || []).length) E.push(["Tick at least one thing you do on site.", "services"]);
         }
         if (on.includes("remote") && !(o.remote_services || []).length) E.push(["Tick at least one thing you can do remotely.", "remote_services"]);
+        joinFacts.read().errs.forEach((x) => E.push(x));
         return E.length ? E : null;
       };
       const validate = liveCheck(form, joinErr, check);
@@ -1258,7 +1384,7 @@
           await ensureAccount(d, "cohost"); if (!S.user) throw new Error("Could not sign you in. Try again.");
           if (S.myCohost) { WZ.cohost = {}; saveWz("cohost"); go("/me"); toast("You already have a co-host profile. Here it is."); return; }
           const towns = []; const dn = d.display_name || shortName(d.full_name || S.profile?.full_name || "") || "Co-host";
-          const row = { user_id: S.user.id, slug: d.business_name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Math.random().toString(36).slice(2, 6), business_name: d.business_name, display_name: dn, business_type: "solo", headline: null, towns, counties: [...new Set(towns.map((t) => (HM.townBySlug(t) || {}).county).filter(Boolean))], remote_ok: remote, work_mode: mode, onsite, remote, areas, country: areas[0] ? nameOfCountry(areas[0].country) : null, region: areas[0] ? areas[0].admin : null, remote_services: remote ? [].concat(d.remote_services || []) : [], languages: remote ? String(d.languages || "English").split(",").map((x) => x.trim()).filter(Boolean).slice(0, 8) : [], timezone: remote ? d.timezone || null : null, invite_code: (d.code || "").trim().toUpperCase() || null, years_experience: 0, properties_managed: 0, hosting_style: [], property_tiers: [], services: onsite ? [].concat(d.services || []) : [], specialties: [], capacity_open: 1, capacity_when: "now", accepting_clients: true, fee_model: "percentage", fee_low: null, fee_high: null, portfolio: [], hue: Math.floor(Math.random() * 360) };
+          const row = { ...(joinFacts.read().patch || {}), user_id: S.user.id, slug: d.business_name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Math.random().toString(36).slice(2, 6), business_name: d.business_name, display_name: dn, business_type: "solo", headline: null, towns, counties: [...new Set(towns.map((t) => (HM.townBySlug(t) || {}).county).filter(Boolean))], remote_ok: remote, work_mode: mode, onsite, remote, areas, country: areas[0] ? nameOfCountry(areas[0].country) : null, region: areas[0] ? areas[0].admin : null, remote_services: remote ? [].concat(d.remote_services || []) : [], languages: remote ? String(d.languages || "English").split(",").map((x) => x.trim()).filter(Boolean).slice(0, 8) : [], timezone: remote ? d.timezone || null : null, invite_code: (d.code || "").trim().toUpperCase() || null, years_experience: 0, properties_managed: 0, hosting_style: [], property_tiers: [], services: onsite ? [].concat(d.services || []) : [], specialties: [], capacity_open: 1, capacity_when: "now", accepting_clients: true, fee_model: "percentage", fee_low: null, fee_high: null, portfolio: [], hue: Math.floor(Math.random() * 360) };
           track("cohost_profile_submitted", { areas: areas.length, short: true, mode }); track("join_submit");
           const { error } = await sb.from("cohost_profiles").insert(row).select().single();
           if (error) { if (fresh && d._created) { delete d._created; try { await callFn("delete-account", { confirm: "DELETE" }); } catch (_) {} try { await sb.auth.signOut(); } catch (_) {} S.user = null; S.profile = null; S.myCohost = null; renderHeader();
@@ -1267,11 +1393,8 @@
           { await sb.from("profiles").update({ role: S.profile?.role === "owner" ? "both" : "cohost", ...(ph ? { phone: ph } : {}) }).eq("id", S.user.id); }
           WZ.cohost = { done: true }; saveWz("cohost"); await loadMe(); await loadData(); render();
         } catch (err) { showErr(joinErr, netText(err && err.message) ? saveFailText("Your profile", err) : /too many (requests|sign-ups)|was not kept/i.test(String(err && err.message)) ? err.message : authText(err)); b.disabled = false; } }; }
-    if (!short && i === 1) { form.append(el("div", { class: "two" }, field("Business name", el("input", { name: "business_name", required: true, value: d.business_name || "" })), field("Your name as shown", el("input", { name: "display_name", required: true, value: d.display_name || shortName(d.full_name || S.profile?.full_name || ""), placeholder: "First name and last initial" }))),
-      field("Business type", radios("business_type", Object.entries(T.businessType), d.business_type || "solo")),
-      el("div", { class: "two" }, field("Years co-hosting", el("input", { type: "number", name: "years_experience", min: 0, max: 40, value: d.years_experience ?? "" })), field("Properties you manage today", el("input", { type: "number", name: "properties_managed", min: 0, value: d.properties_managed ?? "" }))),
-      field("Headline", el("input", { name: "headline", maxlength: 90, value: d.headline || "", placeholder: "Family-run full-service co-hosting for cabins and lake homes" }), "Optional. One sentence about how you work, read by the person who reviews your profile."),
-      el("div", { class: "row-btns" }, back(0), el("button", { class: "btn primary lg", type: "submit" }, "Continue"))); form.onsubmit = next(); }
+    if (!short && i === 1) { form.append(el("div", { class: "two" }, field("Business name", el("input", { name: "business_name", required: true, value: d.business_name || "" }), "Working solo? Use your own name."), field("Your name as shown", el("input", { name: "display_name", required: true, value: d.display_name || shortName(d.full_name || S.profile?.full_name || ""), placeholder: "First name and last initial" }), "The owner sees it after they choose you.")),
+      el("div", { class: "row-btns" }, el("span", {}), el("button", { class: "btn primary lg", type: "submit" }, "Continue"))); form.onsubmit = next(); }
     if (!short && i === 2) {
       const cur = m || {}; const ed = areasEditor(d.areas ?? cur.areas); form._areas = ed;
       form.append(el("p", { class: "hint" }, "Requests are offered to you for homes in the areas you cover on site, and for remote help if you work remotely."),
@@ -1296,103 +1419,103 @@
           const { error } = await sb.from("cohost_profiles").update(patch).eq("id", m.id); if (error) throw error; Object.assign(m, patch); } });
     }
     const remoteOnly = (d.work_on || []).length ? !d.work_on.includes("onsite") : !!(m && m.work_mode === "remote");
-    if (!short && i === 3) { foldSpecialties(d); form.append(
-      field("Hosting style", checks("hosting_style", Object.entries(T.hostingStyle), d.hosting_style || [])),
-      field("Property tiers you take on", checks("property_tiers", Object.entries(T.propertyTiers), d.property_tiers || [])),
-      remoteOnly ? null : field("Services on site", checks("services", T.services, d.services || [])),
-      field("Specialties", checks("specialties", [...T.specialties, ...(d.specialties || []).filter((x) => !T.specialties.includes(x))], d.specialties || []), "Optional."),
-      el("h4", {}, "Capacity"),
+    if (!short && i === 3) { const ff3 = factsFields(m); form.append(
+      el("h2", { class: "form-sec" }, "Your experience and fee"), el("p", { class: "hint" }, "Owners compare up to three co-hosts on these answers."), ff3.node,
+      remoteOnly ? null : field("What do you do on site?", checks("services", T.services, d.services || []), "Requests are offered to you only for help you tick."),
+      el("h2", { class: "form-sec" }, "Room"),
       el("div", { class: "two" }, field("How many more properties can you take on?", el("input", { type: "number", name: "capacity_open", min: 0, max: 50, required: true, value: d.capacity_open ?? "" }), "0 means you are full: no new requests are offered to you until you raise it."), field("Starting when?", el("input", { name: "capacity_when", value: d.capacity_when || "now", placeholder: "now, Jan 2027" }))),
       field("Home sizes you take (bedrooms)", el("div", { class: "two" }, el("input", { type: "number", name: "bed_min", min: 0, max: 20, placeholder: "Fewest", "aria-label": "Fewest bedrooms", value: d.bed_min ?? "" }), el("input", { type: "number", name: "bed_max", min: 0, max: 20, placeholder: "Most", "aria-label": "Most bedrooms", value: d.bed_max ?? "" })), "Optional. Requests outside your range are not offered to you. Leave both blank for any size."),
-      el("h4", {}, "Fees"),
-      field("Fee model", radios("fee_model", Object.entries(T.feeModel), d.fee_model || "percentage")),
-      el("div", { class: "three" }, field("Fee from", el("input", { type: "number", name: "fee_low", min: 0, required: true, value: d.fee_low ?? "" }), "% or an amount per month"), field("Fee to", el("input", { type: "number", name: "fee_high", min: 0, required: true, value: d.fee_high ?? "" })), field("Typical reply time (hours)", el("input", { type: "number", name: "response_time_hours", min: 1, max: 72, value: d.response_time_hours ?? "" }))),
-      el("div", { class: "two" }, field("One-time onboarding fee", el("input", { type: "number", name: "onboarding_fee", min: 0, value: d.onboarding_fee ?? "" }), "Enter 0 if none."), field("Minimum term (months)", el("input", { type: "number", name: "min_term_months", min: 0, max: 36, value: d.min_term_months ?? "" }), "Leave blank for no minimum.")),
-      el("div", { class: "row-btns" }, back(2), el("button", { class: "btn primary lg", type: "submit" }, "Continue")));
-      form._picks = () => { const o = readForm(form); return [[!(o.hosting_style || []).length, "a hosting style", "hosting_style"], [!(o.property_tiers || []).length, "a property tier", "property_tiers"], [!remoteOnly && !(o.services || []).length, "a service you do on site", "services"]].filter((x) => x[0]).map((x) => ["Pick " + x[1] + ".", x[2]]).concat(+readForm(form).bed_min > +readForm(form).bed_max && readForm(form).bed_min !== "" && readForm(form).bed_max !== "" ? [["Fewest bedrooms must be at most the most.", "bed_max"]] : []); };
-      form.onsubmit = next(async () => { const o = readForm(form); if (!o.hosting_style.length || !o.property_tiers.length || (!remoteOnly && !(o.services || []).length)) { const miss = [!o.hosting_style.length && "a hosting style", !o.property_tiers.length && "a property tier", !remoteOnly && !(o.services || []).length && "a service you do on site"].filter(Boolean);
-        const bad = { hosting_style: !o.hosting_style.length, property_tiers: !o.property_tiers.length, services: !remoteOnly && !(o.services || []).length };
-        Object.entries(bad).forEach(([n, v]) => form.querySelectorAll(`input[name=${n}]`).forEach((x) => x.setAttribute("aria-invalid", v ? "true" : "false")));
-        throw new Error("Pick " + miss.join(", ").replace(/, ([^,]*)$/, " and $1") + "."); } if (o.bed_min !== "" && o.bed_max !== "" && +o.bed_min > +o.bed_max) throw new Error("The fewest bedrooms cannot be more than the most."); if (o.fee_low !== "" && o.fee_high !== "" && o.fee_low != null && o.fee_high != null && +o.fee_low > +o.fee_high) throw new Error("The fee from cannot be more than the fee to."); }); }
-    if (!short && i === 4) {
-      const preview = { ...d, preview: true, business_name: d.business_name || "Your business name", display_name: d.display_name || d.business_name || "Your name", photo_url: d.photo_url, towns: d.towns || [], remote_ok: (d.remote_ok || []).includes("yes"), hosting_style: d.hosting_style || [], property_tiers: d.property_tiers || [], services: d.services || [], capacity_open: d.capacity_open != null && d.capacity_open !== "" ? +d.capacity_open : null, slug: "preview", status: "live", hue: m?.hue ?? 160, rating: m?.rating, review_count: m?.review_count || 0, verified: m?.verified || false, accepting_clients: true };
-      const refs = d.references || [];
-      form.append(
-        field("Your photo (or logo)", el("input", { type: "file", name: "photo", accept: "image/*" }), d.photo_url ? "A photo is already on file; choose a new one to replace it." : "Optional. A logo or a photo of a home you run."),
-        field("About your business", el("textarea", { name: "bio" }, d.bio || ""), "Who you are, what you run today, why owners trust you."),
-        field("How I work", el("textarea", { name: "how_i_work" }, d.how_i_work || ""), "Onboarding, visits, reporting cadence, who does what."),
-        field("Properties I take on", el("textarea", { name: "properties_i_take_on" }, d.properties_i_take_on || ""), "Tiers, sizes, what you decline."),
-        field("30-second intro video (optional)", el("input", { name: "intro_video_url", type: "url", value: d.intro_video_url || "", placeholder: "YouTube, TikTok or Instagram link" }), "A short video of you talking about how you host."),
-        el("h4", {}, "Properties you run (up to 3)"), el("p", { class: "hint" }, "Public listings you manage today, with the rating and review count shown on each. The person who reviews your profile may open one."),
-        ...[0, 1, 2].map((k) => { const pf = (d.portfolio || [])[k] || {}; return el("div", { class: "note", style: "margin-bottom:10px" }, el("div", { class: "three" }, field(`Property ${k + 1} name`, el("input", { name: `pf_title_${k}`, value: pf.title || "" })), field("Listing link", el("input", { name: `pf_url_${k}`, type: "url", value: pf.url || "", placeholder: "Airbnb, Vrbo, Booking or your own site" })), field("Platform", el("select", { name: `pf_platform_${k}` }, [["", "From the link"], ...Object.entries(PLATFORM).filter(([v]) => v !== "other")].map(([v, l]) => el("option", { value: v, selected: pf.platform === v }, l)))), field("Bedrooms · tier", el("div", { style: "display:flex;gap:6px" }, el("input", { type: "number", name: `pf_bed_${k}`, min: 0, value: pf.bedrooms || "", style: "width:70px" }), el("select", { name: `pf_tier_${k}` }, el("option", { value: "" }, "Choose a tier"), Object.entries(T.propertyTiers).map(([v, l]) => el("option", { value: v, selected: pf.tier === v }, l)))))),
-          el("div", { class: "three" }, field("Guest rating", el("input", { type: "number", name: `pf_rating_${k}`, min: 0, max: 5, step: 0.01, value: pf.rating || "", placeholder: "4.92" })), field("Review count", el("input", { type: "number", name: `pf_reviews_${k}`, min: 0, value: pf.review_count || "" })), field("Photo", el("input", { type: "file", name: `pf_photo_${k}`, accept: "image/*" }), pf.photo ? "On file" : null))); }),
-        el("h4", {}, "Trust"),
-        el("label", { class: "switch" }, el("input", { type: "checkbox", name: "insured", value: "yes", checked: (d.insured || []).includes("yes") }), "I carry business or liability insurance"),
-        el("label", { class: "switch" }, el("input", { type: "checkbox", name: "registered_business", value: "yes", checked: (d.registered_business || []).includes("yes") }), "My business is registered (LLC, corporation or DBA)"),
-        field("Insurance certificate (optional, private)", el("input", { type: "file", name: "insurance_doc", accept: "image/*,application/pdf" }), d.insurance_doc_path ? "On file. Only the people who review profiles at Pairhost can open it." : "Seen only by the people who review profiles at Pairhost."),
-        el("h4", {}, "Owner references (2, private)"), el("p", { class: "hint" }, "Owners you work with today, whom Pairhost may contact while reviewing your profile. Never shown to anyone else."),
-        ...[0, 1].map((k) => { const r = refs[k] || {}; return el("div", { class: "three" }, field(`Reference ${k + 1} name`, el("input", { name: `ref_name_${k}`, value: r.name || "" })), field("Email", el("input", { name: `ref_email_${k}`, type: "email", value: r.email || "" })), field("Their property", el("input", { name: `ref_property_${k}`, value: r.property || "", placeholder: "Lakeside A-frame" }))); }),
-        el("div", { class: "note" }, m && m.status === "live" ? "Changes to where you work, what you offer, fees and your text save at once and the profile stays live. A new business name, shown name or photo sends it back to review first; requests that fit are offered again once it is approved." : m ? "Saving updates your profile at once. It changes which requests are offered to you; owners still see nothing until you accept their request." : "Every profile is reviewed before it goes live; the review may open a listing you run or contact a reference. Once approved, requests that fit you are offered to you."),
-        el("div", { class: "row-btns" }, back(3), el("button", { class: "btn primary lg", type: "submit" }, m ? "Save changes" : "Submit for review")));
-      form.onsubmit = async (e) => { e.preventDefault(); const b = form.querySelector("button[type=submit]"); b.disabled = true;
-        try { if (!sb) throw new Error("We could not reach Pairhost. Check your connection and try again."); if (!S.user) return needAccount();
-          const o = readForm(form); Object.assign(d, o);
-          const pf = form.querySelector("input[name=photo]").files[0]; if (pf) { toast("Uploading photo…"); d.photo_url = await uploadPhoto(pf, "profile"); }
-          const doc = form.querySelector("input[name=insurance_doc]").files[0]; if (doc) { toast("Uploading document…"); d.insurance_doc_path = await uploadDoc(doc, "insurance"); }
-          const old = Array.isArray(d.portfolio) ? d.portfolio : []; const portfolio = [];
-          for (const k of [0, 1, 2]) { if (!o[`pf_title_${k}`]) continue; const f = form.querySelector(`input[name=pf_photo_${k}]`).files[0]; const photo = f ? await uploadPhoto(f, `portfolio-${k}`) : (old[k] || {}).photo || null; portfolio.push({ title: o[`pf_title_${k}`], url: o[`pf_url_${k}`] || null, platform: o[`pf_platform_${k}`] || platformOf(o[`pf_url_${k}`]) || null, bedrooms: +o[`pf_bed_${k}`] || null, tier: o[`pf_tier_${k}`] || null, rating: +o[`pf_rating_${k}`] || null, review_count: +o[`pf_reviews_${k}`] || null, photo, checked: (old[k] || {}).url === (o[`pf_url_${k}`] || null) ? (old[k] || {}).checked : undefined }); }
-          const references = [0, 1].map((k) => ({ name: o[`ref_name_${k}`], email: o[`ref_email_${k}`], property: o[`ref_property_${k}`] || null })).filter((r) => r.name && r.email);
-          const slug = m?.slug || (d.business_name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Math.random().toString(36).slice(2, 6));
-          foldSpecialties(d);
-          const row = { user_id: S.user.id, slug, business_name: d.business_name, display_name: d.display_name, business_type: d.business_type, headline: d.headline || null, bio: d.bio || null, how_i_work: d.how_i_work || null, properties_i_take_on: d.properties_i_take_on || null, ...(d.work_on ? { onsite: d.work_on.includes("onsite"), remote: d.work_on.includes("remote"), areas: d.areas || [], work_mode: d.work_on.includes("onsite") && d.work_on.includes("remote") ? "both" : d.work_on.includes("remote") ? "remote" : "onsite" } : {}), years_experience: +d.years_experience || 0, properties_managed: +d.properties_managed || 0, hosting_style: d.hosting_style || [], property_tiers: d.property_tiers || [], services: d.services || [], specialties: [].concat(d.specialties || []), capacity_open: d.capacity_open === "" || d.capacity_open == null ? null : +d.capacity_open, capacity_when: d.capacity_when || "now", bed_min: d.bed_min === "" || d.bed_min == null ? null : +d.bed_min, bed_max: d.bed_max === "" || d.bed_max == null ? null : +d.bed_max, accepting_clients: !(d.capacity_open !== "" && d.capacity_open != null && +d.capacity_open === 0), fee_model: d.fee_model, fee_low: +d.fee_low, fee_high: +d.fee_high, onboarding_fee: d.onboarding_fee === "" || d.onboarding_fee == null ? null : +d.onboarding_fee, min_term_months: +d.min_term_months || null, response_time_hours: +d.response_time_hours || null, intro_video_url: d.intro_video_url || null, insured: flag(d.insured) || (d.insured || []).includes("yes"), registered_business: flag(d.registered_business) || (d.registered_business || []).includes("yes"), insurance_doc_path: d.insurance_doc_path || null, portfolio, hue: m?.hue ?? Math.floor(Math.random() * 360), photo_url: d.photo_url || m?.photo_url || null };
-          if (!m) track("join_submit"); track(m ? "cohost_profile_updated" : "cohost_profile_submitted", { towns: (d.towns || []).length, specialties: row.specialties.length, refs: references.length });
-          const editing = !!m;
-          const { data: saved, error } = await (editing ? sb.from("cohost_profiles").update(row).eq("id", m.id).select().single() : sb.from("cohost_profiles").insert(row).select().single()); if (error) throw error;
-          await sb.from("cohost_references").delete().eq("cohost_profile_id", saved.id);
-          if (references.length) { const { error: e2 } = await sb.from("cohost_references").insert(references.map((r) => ({ ...r, cohost_profile_id: saved.id }))); if (e2) throw e2; }
-          await sb.from("profiles").update({ role: S.profile?.role === "owner" ? "both" : "cohost" }).eq("id", S.user.id);
-          const backToReview = editing && m.status === "live" && saved.status === "pending";
-          WZ.cohost = {}; saveWz("cohost"); await loadMe(); await loadData(); go("/me"); toast(backToReview ? "Saved. Your business name, shown name or photo changed, so the profile is back in review." : editing ? "Saved. Your profile stays live." : "Submitted. Every profile is reviewed before it goes live. Check your dashboard for the result.");
-        } catch (err) { formMsg(form, err.message || String(err)); b.disabled = false; } };
-    }
+      el("div", { class: "note" }, m && m.status === "live" ? "Changes save at once and the profile stays live. A new business name or shown name sends it back to review first; requests that fit are offered again once it is approved." : "Saving updates your profile at once. It changes which requests are offered to you; owners see nothing until the owner chooses you."),
+      el("div", { class: "row-btns" }, back(2), el("button", { class: "btn primary lg", type: "submit" }, "Save changes")));
+      form._picks = () => { const o = readForm(form); return ff3.read().errs.concat([[!remoteOnly && !(o.services || []).length, "a service you do on site", "services"]].filter((x) => x[0]).map((x) => ["Pick " + x[1] + ".", x[2]])).concat(+o.bed_min > +o.bed_max && o.bed_min !== "" && o.bed_max !== "" ? [["Fewest bedrooms must be at most the most.", "bed_max"]] : []); };
+      form.onsubmit = next(async () => { const o = readForm(form);
+        if (!remoteOnly && !(o.services || []).length) throw new Error("Pick a service you do on site.");
+        if (o.bed_min !== "" && o.bed_max !== "" && +o.bed_min > +o.bed_max) throw new Error("Fewest bedrooms must be at most the most.");
+        if (!sb) throw new Error("Accounts are offline in this preview."); if (!S.user || !m) throw new Error("Sign in to edit your profile.");
+        const cap = d.capacity_open === "" || d.capacity_open == null ? null : +d.capacity_open;
+        const facts = ff3.read(); if (facts.errs.length) throw new Error(facts.errs[0][0]);
+        const patch = { business_name: d.business_name, display_name: d.display_name, ...(remoteOnly ? {} : { services: [].concat(o.services || []) }), capacity_open: cap, capacity_when: d.capacity_when || "now",
+          bed_min: d.bed_min === "" || d.bed_min == null ? null : +d.bed_min, bed_max: d.bed_max === "" || d.bed_max == null ? null : +d.bed_max, accepting_clients: !(cap === 0), ...facts.patch };
+        const { data: saved, error } = await sb.from("cohost_profiles").update(patch).eq("id", m.id).select().single(); if (error) throw error;
+        track("cohost_profile_updated", { short: true });
+        const backToReview = m.status === "live" && saved.status === "pending";
+        WZ.cohost = {}; saveWz("cohost"); await loadMe(); await loadData(); go("/me"); toast(backToReview ? "Saved. Your business name or shown name changed, so the profile is back in review." : "Saved. Your profile stays live."); }, true); }
     (col || wrap).append(form); if (short) col.append(el("p", { class: "fine", style: "text-align:left;margin-top:14px" }, "Own a home and want a co-host? ", el("a", { href: "/request", style: "text-decoration:underline" }, "Find a co-host"), el("br"), "Already joined? ", linkBtn("Sign in", () => { openModal(signinView("/me")); })));
     return wrap;
   }
-  const leftText = (iso) => { const h = (new Date(iso) - nowMs()) / 36e5; return h <= 0 ? "closed" : h < 1 ? "under 1 hour left" : `${Math.floor(h)} h left`; };
-  function formMsg(form, text) { let m = form.querySelector(":scope > .inline-msg.form-msg"); if (!m) { m = el("p", { class: "inline-msg err form-msg", role: "alert" }); const btns = [...form.querySelectorAll(":scope > .row-btns")].pop(); form.insertBefore(m, btns || null); } text = text ? cleanMsg(text) : text; m.textContent = text; m.hidden = !text; if (text) m.scrollIntoView({ block: "nearest", behavior: reducedMotion() ? "auto" : "smooth" }); return m; }
-  function cardMsg(host, text, kind) { let m = host.querySelector(":scope > .inline-msg"); if (!m) { m = el("p", { class: "inline-msg", role: "status", "aria-live": "polite" }); host.append(m); } m.className = "inline-msg " + (kind || "info"); if (kind === "err" && text) text = cleanMsg(text); m.textContent = text; m.hidden = !text; return m; }
+  const leftText = (iso) => { const h = (new Date(iso) - nowMs()) / 36e5; return h <= 0 ? "closed" : h < 1 ? "under 1 hour left" : h > 48 ? `${Math.floor(h / 24)} days left` : `${Math.floor(h)} h left`; };
+  function formMsg(form, text) { let m = form.querySelector(":scope > .inline-msg.form-msg"); if (!m) { m = el("p", { class: "inline-msg err form-msg", role: "alert" }); const btns = [...form.querySelectorAll(":scope > .row-btns")].pop(); form.insertBefore(m, btns || null); } m.textContent = text; m.hidden = !text; if (text) m.scrollIntoView({ block: "nearest", behavior: reducedMotion() ? "auto" : "smooth" }); return m; }
+  function cardMsg(host, text, kind) { let m = host.querySelector(":scope > .inline-msg"); if (!m) { m = el("p", { class: "inline-msg", role: "status", "aria-live": "polite" }); host.append(m); } m.className = "inline-msg " + (kind || "info"); m.textContent = text; m.hidden = !text; return m; }
+  const PITCH_MAX = 300;
+  const cardChip = (o, open) => o.offer_status === "accepted" ? "Chosen" : o.offer_status === "picked" ? "Chosen" : o.offer_status === "forward" ? "Waiting for the owner" : open ? leftText(o.expires_at)
+    : o.offer_status === "passed" ? (o.closed_reason === "withdrawn" ? "Withdrawn" : "Passed") : o.owner_chose_other ? "Not chosen" : o.closed_reason === "full" ? "Full" : "Closed";
+  const dayLong = (iso) => new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+  function cardState(o, open) {
+    if (o.offer_status === "accepted") { const n = +o.chosen_count || 1; return `${n > 1 ? `The owner chose you and ${pl(n - 1, "other co-host", "other co-hosts")}.` : "The owner chose you."} Here is how to reach them.`; }
+    if (o.offer_status === "picked") return `The owner chose you. Confirm to see how to reach them${o.confirm_by ? `. You have until ${dayLong(o.confirm_by)}` : ""}.`;
+    if (o.offer_status === "forward") return `You put yourself forward. The owner has not chosen yet. ${o.forward_count || 1} of ${o.forward_cap || 3} places are taken.`;
+    if (open) return `Offered to ${pl(o.offered_count || 1, "co-host", "co-hosts")}. The owner sees up to three co-hosts and chooses whom to talk to. It is free.`;
+    if (o.offer_status === "passed") return o.closed_reason === "withdrawn" ? "You withdrew from this request. Nothing was shared." : "You passed on this request. Nothing was shared.";
+    if (o.owner_chose_other) return "The owner chose another co-host. Nothing was shared with you.";
+    if (o.closed_reason === "full" || o.closed_by_accept) return "Three co-hosts have already put themselves forward. Nothing was shared with you.";
+    if (o.closed_reason === "unchosen") return "The owner did not choose anyone. Nothing was shared.";
+    if (o.closed_reason === "ended") return "This request closed. Nothing was shared with you.";
+    return "This offer closed after 24 hours. Nothing was shared.";
+  }
+  async function putForwardModal(o, card, reload) {
+    let prof = null; if (o.cohost_profile_id) { const { data, error: re } = await sb.from("cohost_profiles").select("id, years_experience, homes_now, fee_model, fee_low, fee_high, fee_currency, fee_quote, facts_at").eq("id", o.cohost_profile_id).maybeSingle(); if (re) { toast(plainErr(re), "err"); return; } prof = data; }
+    const ff = prof && prof.facts_at == null ? factsFields(prof) : null;
+    const ta = el("textarea", { rows: 5, maxlength: PITCH_MAX, name: "pitch", autocomplete: "off", spellcheck: "true", placeholder: "For example: I have run homes like this for six years and answer guests within the hour." });
+    const count = el("span", { class: "fine pitch-count", "aria-live": "polite", style: "text-align:right;display:block;margin-top:4px" }, `0 of ${PITCH_MAX} characters`);
+    ta.addEventListener("input", () => { count.textContent = `${ta.value.length} of ${PITCH_MAX} characters`; count.classList.toggle("over", ta.value.length >= PITCH_MAX); });
+    const msg = el("p", { class: "inline-msg err form-msg", role: "alert", hidden: true });
+    const f = el("form", { class: "form", noValidate: true, onsubmit: async (e) => { e.preventDefault(); const b = f.querySelector("button[type=submit]"); msg.hidden = true;
+      let patch = null; if (ff) { const r = ff.read(); if (r.errs.length) { msg.textContent = r.errs[0][0]; msg.hidden = false; const bad = f.querySelector(`[name=${r.errs[0][1]}]`); if (bad) bad.focus(); return; } patch = r.patch; }
+      b.disabled = true; b.classList.add("is-loading");
+      if (patch) { const { error: pe } = await sb.from("cohost_profiles").update(patch).eq("id", prof.id); if (pe) { b.disabled = false; b.classList.remove("is-loading"); msg.textContent = "Your answers could not be saved. " + actErr(pe); msg.hidden = false; return; } }
+      const { error } = await sb.rpc("lead_forward", { p_offer_id: o.offer_id, p_pitch: ta.value.trim() || null }); b.classList.remove("is-loading");
+      if (error) { b.disabled = false; const t = actErr(error); msg.textContent = t; msg.hidden = false; if (/Three co-hosts|no longer open|has closed/.test(t)) { setTimeout(() => { closeModal(); reload(o.offer_id); }, 2500); } return; }
+      track("lead_forward"); closeModal(); reload(o.offer_id); } },
+      ff ? el("div", {}, el("h3", { style: "margin:0 0 4px" }, "Three quick answers first"), el("p", { class: "fine", style: "text-align:left;margin:0 0 10px" }, "Owners compare co-hosts on these. They are saved to your profile, so you are asked once."), ff.node) : null,
+      field("A note for the owner (optional)", ta, `Up to ${PITCH_MAX} characters. Do not add your name, business name, links or contact details: the owner sees you as "Co-host A", "B" or "C" until they choose you.`), count,
+      el("p", { class: "fine", style: "text-align:left;margin:12px 0" }, "The owner sees up to three co-hosts and chooses whom to talk to. It is free."), msg,
+      el("div", { class: "row-btns" }, el("button", { class: "btn primary lg", type: "submit" }, "Put me forward"), el("button", { class: "btn lg", type: "button", onclick: closeModal }, "Cancel")));
+    openModal(el("div", {}, el("h2", {}, "Put yourself forward"), f));
+  }
   function leadCard(o, reload) {
     const town = o.place || (o.town_slug ? HM.townName(o.town_slug) : "Place not given") + "";
     const where = o.country && o.country !== "United States" && !town.endsWith(o.country) ? `${town}, ${o.country}` : town;
     const modeTxt = { remote: "wants remote help", either: "on site or remote", onsite: "on site" }[o.help_mode || "onsite"] || null;
-    const facts = [o.bedrooms != null ? `${o.bedrooms} bed` : null, o.bathrooms != null ? `${o.bathrooms} bath` : null, o.sleeps != null ? `sleeps ${o.sleeps}` : null, o.home_type, o.listed === "listed" ? "already listed" : o.listed === "new" ? "not listed yet" : null, o.rating_band ? `rating ${o.rating_band.toLowerCase()}` : null, o.job, o.start_when ? `start: ${o.start_when.toLowerCase()}` : null].filter(Boolean);
-    const open = o.offer_status === "offered" && new Date(o.expires_at) > nowMs();  // the server's clock (SKEW), never the device's alone; Accept itself is decided by the server
+    const facts = [o.bathrooms != null ? `${o.bathrooms} bath` : null, o.sleeps != null ? `sleeps ${o.sleeps}` : null, o.home_type, o.listed === "listed" ? "already listed" : o.listed === "new" ? "not listed yet" : null, o.rating_band ? `rating ${o.rating_band.toLowerCase()}` : null, o.job, o.start_when ? `start: ${o.start_when.toLowerCase()}` : null].filter(Boolean);
+    const open = o.offer_status === "offered" && new Date(o.expires_at) > nowMs();  // the server's clock (SKEW), never the device's alone
     const card = el("div", { class: "post lead-card", "data-offer": o.offer_id },
-      el("div", { class: "top" }, el("h3", {}, `${where}${o.bedrooms != null ? `, ${o.bedrooms === 0 ? "studio" : o.bedrooms + " bedroom"}` : ""}`), el("span", { class: "m" }, o.offer_status === "accepted" ? "Accepted" : open ? leftText(o.expires_at) : o.offer_status === "passed" ? "Passed" : o.closed_by_accept ? "Taken" : "Closed")),
-      o.summary ? el("p", {}, o.summary) : null,
+      el("div", { class: "top" }, el("h3", {}, `${where}${o.bedrooms != null ? `, ${o.bedrooms === 0 ? "studio" : o.bedrooms + " bedroom"}` : ""}`), el("span", { class: "m" }, cardChip(o, open))),
       el("div", { class: "pills" }, facts.map((f) => el("span", { class: "pill" }, f)), modeTxt ? el("span", { class: "pill" }, modeTxt) : null, (o.features || []).map((f) => el("span", { class: "pill" }, f))),
-      open ? el("p", { class: "locked" }, ico("lock"), "Owner's name, contact details and listing link: shared after you accept") : null,
-      open ? el("p", { class: "fine", style: "text-align:left;margin:6px 0 0" }, o.country && o.country !== "United States" || o.place && !o.town_slug ? "Any note from the owner, and the exact town, are shown after you accept." : "Any note from the owner is shown after you accept.") : null,
-      o.match_reason ? el("p", { class: "fine", style: "text-align:left;margin:6px 0 0" }, o.match_reason) : null,
+      o.match_reason ? el("p", { class: "why", style: "margin:8px 0 0" }, el("b", {}, "Why it was offered to you: "), o.match_reason) : null,
+      open || o.offer_status === "forward" ? el("p", { class: "locked" }, ico("lock"), "The owner's name, contact details, listing link, note and exact town are shared only if the owner chooses you.") : null,
       o.details_updated_at && o.offered_at && new Date(o.details_updated_at) > new Date(o.offered_at) && o.match_reason !== OWNER_CHANGED_LINE ? el("p", { class: "fine owner-updated", style: "text-align:left;margin:6px 0 0" }, `The owner updated this request ${agoLong(o.details_updated_at)}.`) : null,
-      el("p", { class: "fine card-state", style: "text-align:left;margin:6px 0 0" }, o.offer_status === "accepted" ? "You accepted this request. The owner's name, contact and note are below."
-        : open ? `Offered to ${pl(o.offered_count || 1, "co-host", "co-hosts")}. The first to accept gets it, and only they see the owner's name and contact. During prelaunch, accepting is free, up to ${pl(o.accept_cap ?? 5, "request", "requests")} in 24 hours.`
-        : o.closed_by_accept ? `Another co-host accepted this request first. Nothing was shared with you, and it does not count toward your limit of ${pl(o.accept_cap ?? 5, "accept", "accepts")} in 24 hours.`
-        : o.offer_status === "passed" ? "You passed on this request. Nothing was shared." : "This offer closed after 24 hours without an accept. Nothing was shared."));
-    if (o.question) card.append(el("div", { class: "note", style: "font-size:13px;margin-top:8px" }, el("b", {}, "Your question: "), o.question, el("br"), o.answer ? el("span", {}, el("b", {}, "Owner's answer: "), o.answer) : el("span", { class: "fine" }, o.offer_status === "accepted" ? "Waiting for the owner's answer. It will appear here and in your conversation." : "Waiting for the owner's answer. The owner sees your question on their request page.")));
+      el("p", { class: "fine card-state", tabindex: "-1", style: "text-align:left;margin:6px 0 0" }, cardState(o, open)));
+    if (o.pitch && ["forward", "picked", "accepted"].includes(o.offer_status)) card.append(el("div", { class: "note pitch-note", style: "font-size:13px;margin-top:8px" }, el("b", {}, "Your note to the owner: "), o.pitch));
+    if (o.question) card.append(el("div", { class: "note", style: "font-size:13px;margin-top:8px" }, el("b", {}, "Your question: "), o.question, el("br"), o.answer ? el("span", {}, el("b", {}, "Owner's answer: "), o.answer) : el("span", { class: "fine" }, o.offer_status === "accepted" ? "Waiting for the owner's answer. It will appear here." : "Waiting for the owner's answer. The owner sees your question on their request page.")));
     if (open) {
       const ask = !o.question ? el("button", { class: "btn", type: "button", onclick: async () => {
         const { data: menu, error: me } = await sb.from("lead_question_menu").select("id, question").eq("active", true).order("sort");
         if (me || !menu || !menu.length) return toast("The questions could not load. Try again in a minute.", "err");
         const opts = el("div", { class: "checks", role: "radiogroup", "aria-label": "Questions", style: "display:grid;gap:8px" }, menu.map((q) => el("label", {}, el("input", { type: "radio", name: "qid", value: q.id, required: true }), q.question)));
         const f = el("form", { class: "form", onsubmit: async (e) => { e.preventDefault(); const qid = (f.querySelector("input[name=qid]:checked") || {}).value; if (!qid) return toast("Choose a question first", "err"); const b = f.querySelector("button[type=submit]"); b.disabled = true; try { const { error } = await sb.rpc("lead_ask", { p_offer_id: o.offer_id, p_text: qid }); if (error) throw error; closeModal(); toast("Question sent. The owner sees it on their request page."); reload(); } catch (err) { toast(leadErr(err), "err"); b.disabled = false; } } },
-          opts, el("p", { class: "fine", style: "text-align:left" }, "The owner answers by picking one of a few short answers. Names and contact details are shared after you accept."), el("button", { class: "btn primary lg", type: "submit" }, "Send question"));
+          opts, el("p", { class: "fine", style: "text-align:left" }, "The owner answers by picking one of a few short answers. Names and contact details are shared if the owner chooses you."), el("button", { class: "btn primary lg", type: "submit" }, "Send question"));
         openModal(el("div", {}, el("h2", {}, "Ask the owner one question"), f)); } }, "Ask one question") : null;
       card.append(el("div", { class: "ft" }, el("span", {}, ""), el("div", { style: "display:flex;gap:6px;flex-wrap:wrap" }, ask,
         el("button", { class: "btn", type: "button", onclick: async (e) => { if (!confirm("Pass on this request? It will not be offered to you again.")) return; e.target.disabled = true; const { error } = await sb.rpc("pass_lead", { p_offer_id: o.offer_id }); if (error) { e.target.disabled = false; return toast(leadErr(error), "err"); } track("lead_passed"); reload(); } }, "Pass"),
-        el("button", { class: "btn primary", type: "button", onclick: async (e) => { e.target.disabled = true; e.target.classList.add("is-loading"); const { error } = await sb.rpc("accept_lead", { p_offer_id: o.offer_id }); e.target.classList.remove("is-loading");
-          if (error) { const taken = /accepted this request first/.test(error.message || ""); e.target.disabled = taken; cardMsg(card, errKind(error.message) === "slow" ? "This is taking longer than expected. Check whether it went through, then try again." : netText(error.message) ? "Pairhost could not be reached. Check your connection and try again." : leadErr(error), taken ? "info" : "err"); if (taken) { track("lead_accept_taken"); setTimeout(reload, 2500); } return; }
-          track("lead_accepted"); reload(); } }, "Accept"))));
+        el("button", { class: "btn primary", type: "button", onclick: () => putForwardModal(o, card, reload) }, "Put me forward"))));
+    }
+    if (o.offer_status === "forward") {
+      card.append(el("div", { class: "ft" }, el("span", {}, ""), el("button", { class: "btn", type: "button", onclick: async (e) => { if (!confirm("Withdraw from this request? The owner will no longer see you, and nothing will be shared. You cannot put yourself forward on it again.")) return; e.target.disabled = true; const { error } = await sb.rpc("lead_withdraw", { p_offer_id: o.offer_id }); if (error) { e.target.disabled = false; return cardMsg(card, actErr(error), "err"); } track("lead_withdrawn"); reload(o.offer_id); } }, "Withdraw")));
+    }
+    if (o.offer_status === "picked") {
+      card.append(el("div", { class: "ft" }, el("span", {}, ""), el("button", { class: "btn primary", type: "button", onclick: async (e) => { e.target.disabled = true; e.target.classList.add("is-loading"); const { error } = await sb.rpc("accept_lead", { p_offer_id: o.offer_id }); e.target.classList.remove("is-loading");
+        if (error) { e.target.disabled = false; return cardMsg(card, actErr(error), "err"); }
+        track("lead_confirmed"); reload(o.offer_id); } }, "Confirm")));
     }
     if (o.offer_status === "accepted") {
       const box = el("div", { class: "note saved-note", style: "margin-top:8px;font-size:14px" }, "Loading contact…"); card.append(box);
@@ -1400,7 +1523,7 @@
         el("div", {}, el("b", {}, "Owner: "), data.name || "Name not given", el("br"), data.email ? el("a", { href: `mailto:${data.email}`, style: "text-decoration:underline" }, data.email) : null, data.email && data.phone ? " · " : null, data.phone ? el("a", { href: `tel:${data.phone}`, style: "text-decoration:underline" }, data.phone) : null),
         data.listing_url ? el("div", { style: "margin-top:8px" }, "Listing: ", el("a", { href: /^https?:/.test(data.listing_url) ? data.listing_url : "https://" + data.listing_url, target: "_blank", rel: "noopener", style: "text-decoration:underline" }, data.listing_url)) : null,
         data.note ? el("div", { style: "margin-top:8px" }, el("b", {}, "Owner's note: "), data.note) : null,
-        data.thread_id ? el("div", { style: "margin-top:12px" }, el("a", { href: `/inbox/${data.thread_id}`, style: "text-decoration:underline;font-weight:600" }, "Open the conversation")) : el("p", { class: "fine", style: "text-align:left;margin:12px 0 0" }, "Contact the owner directly. They see your name and contact details on their request page.")].filter(Boolean)); });
+        el("p", { class: "fine", style: "text-align:left;margin:12px 0 0" }, "Contact the owner directly. They see your name and contact details on their request page.")].filter(Boolean)); });
       if (o.credit_status) card.append(el("p", { class: "fine", style: "text-align:left;margin:6px 0 0" }, o.credit_status === "requested" ? "Reported. Pairhost reviews it." : o.credit_status === "credited" ? "Reviewed: the report was upheld." : "Reviewed: the report was not upheld."));
       else card.append(el("div", { class: "ft" }, el("span", {}, ""), el("button", { class: "btn", type: "button", onclick: () => {
         const why = el("select", { required: true }, el("option", { value: "" }, "Choose a reason"), el("option", { value: "wrong_contact" }, "The contact is wrong"), el("option", { value: "no_answer" }, "No answer after two messages in 7 days"), el("option", { value: "outside_town" }, "The home is not where the request says"), el("option", { value: "other" }, "Something else"));
@@ -1414,11 +1537,12 @@
   function ownerLeadsSection() {
     const host = el("div", { class: "dash-sec" }); const body = el("div", {}, el("div", { class: "tile" }, el("p", {}, "Loading…")));
     host.append(el("div", { class: "results-hd" }, el("h2", {}, "Offered to you"), el("span", { class: "count" }, "Owners who asked for a co-host")), body);
-    const load = async () => {
+    const load = async (focusId) => {
       const { data, error } = await sb.from("lead_cards").select("*").order("offered_at", { ascending: false }).limit(50);
-      if (error) return body.replaceChildren(el("div", { class: "tile" }, el("p", { role: "alert" }, errKind(error.message) === "slow" ? "The requests are taking longer than expected to load." : errKind(error.message) === "out" ? MSG.out : "The requests could not load."), el("button", { class: "btn", type: "button", onclick: (e) => { e.target.disabled = true; body.replaceChildren(el("div", { class: "tile" }, el("p", {}, "Loading…"))); load(); } }, "Try again")));
-      if (!data.length) return body.replaceChildren(el("div", { class: "tile" }, el("p", {}, "No requests offered to you yet. When an owner asks for help where you work, or for remote help you offer, the request appears here with 24 hours to accept. During prelaunch, accepting is free.")));
+      if (error) return body.replaceChildren(el("div", { class: "tile" }, el("p", { role: "alert" }, errKind(error.message) === "slow" ? "The requests are taking longer than expected to load." : errKind(error.message) === "out" ? MSG.out : "The requests could not load."), errKind(error.message) === "out" ? el("a", { class: "btn primary", href: "/signin" }, "Sign in") : el("button", { class: "btn", type: "button", onclick: (e) => { e.target.disabled = true; body.replaceChildren(el("div", { class: "tile" }, el("p", {}, "Loading…"))); load(); } }, "Try again")));
+      if (!data.length) return body.replaceChildren(el("div", { class: "tile" }, el("p", {}, "No requests offered to you yet. When an owner asks for help where you work, or for remote help you offer, the request appears here with 24 hours to put yourself forward. The owner sees up to three co-hosts and chooses whom to talk to. It is free.")));
       body.replaceChildren(el("div", { class: "posts" }, data.map((o) => leadCard(o, load))));
+      if (focusId) { const st = body.querySelector(`[data-offer="${CSS.escape(focusId)}"] .card-state`); if (st) { st.focus({ preventScroll: true }); st.scrollIntoView({ block: "center", behavior: reducedMotion() ? "auto" : "smooth" }); } }   // after an action, focus goes to the sentence that says what happened
     };
     load(); return host;
   }
@@ -1429,9 +1553,9 @@
       const stat = (k, v) => el("div", { class: "rq-stat" }, el("b", { class: /^\d+$/.test(String(v)) ? "" : "txt" }, String(v)), el("span", {}, k));
       const rt = d.median_response_minutes == null ? "none yet" : d.median_response_minutes < 60 ? `${d.median_response_minutes} min` : `${Math.round(d.median_response_minutes / 6) / 10} h`;
       host.replaceChildren(el("div", { class: "results-hd" }, el("h2", {}, "Your numbers")),
-        el("div", { class: "tile" }, el("div", { class: "rq-stats", style: "grid-template-columns:repeat(3,1fr)" }, stat("offered", d.offered), stat("accepted", d.accepted), stat("expired", d.expired)),
-          el("div", { class: "rq-stats", style: "grid-template-columns:repeat(3,1fr)" }, stat("open now", d.open), stat(d.credit_requested > 0 ? [`${+d.credited === 1 ? "report" : "reports"} upheld`, el("br"), `${d.credit_requested} in review`] : `${+d.credited === 1 ? "report" : "reports"} upheld`, d.credited), stat("median reply", rt)),
-          el("p", { class: "fine", style: "text-align:left;margin:10px 0 0" }, "During prelaunch every request is free. An offer closes 24 hours after it reaches you.")));
+        el("div", { class: "tile" }, el("div", { class: "rq-stats", style: "grid-template-columns:repeat(3,1fr)" }, stat("offered", d.offered), stat("put forward", d.forward == null ? 0 : d.forward), stat("introduced", d.introduced == null ? d.accepted : d.introduced)),
+          el("div", { class: "rq-stats", style: "grid-template-columns:repeat(3,1fr)" }, stat("open now", d.open), stat("expired", d.expired), stat(d.credit_requested > 0 ? `reports upheld, ${d.credit_requested} in review` : "reports upheld", d.credited), stat("median reply", rt)),
+          el("p", { class: "fine", style: "text-align:left;margin:10px 0 0" }, "Put forward means the owner can see you and has not chosen yet. Introduced means the owner chose you. It is free. An offer closes 24 hours after it reaches you.")));
     });
     return host;
   }
@@ -1507,7 +1631,7 @@
     const load = () => sb.rpc("admin_leads").then(({ data, error }) => { if (error) return host.replaceChildren(el("div", { class: "note" }, "Could not load leads: " + error.message)); draw(data || []); });
     host.append(el("div", { class: "tile" }, el("p", {}, "Loading leads…"))); if (sb) load(); return host;
   }
-  const REQ_STATE = { new: "Open", offered: "Offered", accepted: "Accepted", credited: "Closed", closed: "Closed" };
+  const REQ_STATE = { new: "Open", offered: "Offered", accepted: "Introduced", credited: "Closed", closed: "Closed" };
   function ownerRequestsSection() {
     const host = el("div", { class: "dash-sec", "data-owner-requests": "" }, el("div", { class: "results-hd" }, el("h2", {}, "My requests")), el("div", { class: "tile" }, el("p", {}, "Loading…")));
     sb.rpc("my_requests").then(({ data, error }) => {
@@ -1516,14 +1640,14 @@
         : !rows.length ? el("div", { class: "tile" }, el("p", {}, "No requests yet."), el("a", { class: "btn", href: "/request" }, "Find a co-host"))
         : el("div", { class: "posts" }, rows.map((r) => {
           const acc = r.accepted || [], n = +r.offered || 0;
-          const status = acc.length ? "Accepted" : (REQ_STATE[r.state] || "Open");
+          const status = acc.length ? "Introduced" : +r.forward > 0 ? "Co-hosts ready" : (REQ_STATE[r.state] || "Open");
           const stat = (k, v) => el("div", { class: "rq-stat" }, el("b", { class: /^\d+$/.test(String(v)) ? "" : "txt" }, String(v)), el("span", {}, k));
           return el("div", { class: "post req-card" },
             el("div", { class: "top" }, el("h3", {}, `${r.place || (r.town_slug ? HM.townName(r.town_slug) : "Your request")}${r.country && r.country !== "United States" ? ", " + r.country : ""}${r.bedrooms != null ? ", " + (r.bedrooms === 0 ? "studio" : r.bedrooms + " BR") : ""}`), el("span", { class: "st " + (acc.length ? "launching" : "live") }, status)),
             el("div", { class: "m" }, `Sent ${ago(r.created_at)}${r.job ? " · " + r.job : ""}`),
-            el("div", { class: "rq-stats" }, stat("offered", n), stat("waiting", r.waiting), stat("passed", r.passed), stat("accepted", acc.length)),
-            +r.questions_waiting ? el("div", { class: "note", style: "margin-top:10px" }, el("p", { style: "margin:0 0 10px" }, el("b", {}, `${pl(+r.questions_waiting, "question", "questions")} waiting for you. `), "A co-host asked about your home. Answer on the request page."), el("a", { class: "btn primary", href: r.status_token ? statusHref(r.status_token) : "/inbox" }, "Answer now")) : null,
-            acc.length ? el("div", { style: "margin-top:10px;display:grid;gap:6px" }, acc.map((a) => el("div", { class: "rq-acc" }, el("span", {}, el("b", {}, "Accepted by "), [a.name, a.business_name !== a.name ? a.business_name : null].filter(Boolean).join(", "), a.email ? el("span", {}, " · ", el("a", { href: `mailto:${a.email}` }, a.email)) : null, a.phone ? el("span", {}, " · ", el("a", { href: `tel:${a.phone}` }, a.phone)) : null)))) : r.fit_count === 0 && !n ? el("p", { class: "fine", style: "text-align:left;margin:10px 0 0" }, noFitText(r).join(" ")) : (n && !+r.questions_waiting ? el("p", { class: "fine", style: "text-align:left;margin:10px 0 0" }, "Offered to co-hosts who fit. Nothing to do until one accepts or asks a question.") : null),
+            el("div", { class: "rq-stats" }, stat("offered", n), stat("waiting", r.waiting), stat("ready", +r.forward || 0), stat("introduced", acc.length)),
+            +r.questions_waiting ? el("div", { class: "note", style: "margin-top:10px" }, el("p", { style: "margin:0 0 10px" }, el("b", {}, `${pl(+r.questions_waiting, "question", "questions")} waiting for you. `), "A co-host asked about your home. Answer on the request page."), el("a", { class: "btn primary", href: r.status_token ? statusHref(r.status_token) : "/requests" }, "Answer now")) : null,
+            acc.length ? el("div", { style: "margin-top:10px;display:grid;gap:6px" }, acc.map((a) => el("div", { class: "rq-acc" }, el("span", {}, el("b", {}, "Introduced to "), [a.name, a.business_name !== a.name ? a.business_name : null].filter(Boolean).join(", "), a.email ? el("span", {}, " · ", el("a", { href: `mailto:${a.email}` }, a.email)) : null, a.phone ? el("span", {}, " · ", el("a", { href: `tel:${a.phone}` }, a.phone)) : null)))) : r.fit_count === 0 && !n ? el("p", { class: "fine", style: "text-align:left;margin:10px 0 0" }, noFitText(r).join(" ")) : (n && !+r.questions_waiting ? el("p", { class: "fine", style: "text-align:left;margin:10px 0 0" }, "Offered to co-hosts who fit. Nothing to do until a co-host puts themselves forward or asks a question.") : null),
             r.status_token ? el("div", { class: "ft" }, el("a", { href: statusHref(r.status_token), style: "text-decoration:underline;font-size:14px" }, "Open the request page"), el("span", {})) : null);
         }));
       host.replaceChildren(el("div", { class: "results-hd" }, el("h2", {}, "My requests"), rows.length ? el("span", { class: "count" }, String(rows.length)) : null), body);
@@ -1605,162 +1729,28 @@
           el("p", { class: "fine", style: "text-align:left;margin:8px 0 0", hidden: !(c.areas || []).length && !c.remote && ["live", "pending"].includes(c.status) }, c.status === "live" ? "Requests that fit where you work and what you do are offered to you below." : c.status === "pending" ? "Every profile is reviewed before it goes live. Requests are offered to you once it is approved. The result shows here." : "This profile is not receiving requests. Write to support@pairhost.co with any question."),
           !(c.areas || []).length && !c.remote && ["live", "pending"].includes(c.status) ? el("div", { class: "note no-area", style: "margin:12px 0 0" }, el("b", {}, "No requests can be offered to you yet"), el("p", { class: "fine", style: "text-align:left;margin:4px 0 10px" }, "Your profile has no area you cover on site and is not set to work remotely. Requests are offered by where you work, so add an area (or choose remote) to be offered requests."), el("a", { class: "btn primary", href: "/cohosts", onclick: () => { WZ.cohost = { step: 2 }; saveWz("cohost"); } }, "Add where you work")) : null,
           c.founding_until ? el("p", { class: "fine", style: "text-align:left;margin:4px 0 0" }, `Founding co-host: free until ${shortDate(c.founding_until)}.`) : null,
-          el("div", { class: "ft" }, el("a", { class: "btn", href: "/cohosts", onclick: () => { WZ.cohost = { step: 1 }; saveWz("cohost"); } }, c.status === "live" || c.bio || c.fee_low != null ? "Edit profile" : "Finish your profile"), el("span", {})))));
+          el("div", { class: "ft" }, el("a", { class: "btn", href: "/cohosts", onclick: () => { WZ.cohost = { step: 1 }; saveWz("cohost"); } }, "Edit profile"), el("span", {})))));
       if (c.status === "live" && sb) main.append(ownerLeadsSection(), cohostStatsSection());
     }
     if (sb && isOwnerSide()) main.append(ownerRequestsSection());
     if (sb && isOwnerSide()) { const g = ownerGradesSection(); g.hidden = true; main.append(g); new MutationObserver(() => { g.hidden = !g.querySelector(".gr-card"); }).observe(g, { childList: true, subtree: true }); }
     if (S.profile?.is_admin) main.append(el("div", { class: "dash-sec" }, el("a", { class: "btn", href: "/admin" }, "Admin panel")));
     main.append(el("div", { class: "dash-sec" }, el("div", { class: "results-hd" }, el("h2", {}, "Account")), el("div", { class: "tile acct-tile" },
-      el("p", {}, `Signed in as ${S.user.email}.`), el("div", { class: "row-btns" }, el("a", { class: "btn", href: "/preferences" }, "Email and text choices"), el("button", { class: "btn", type: "button", onclick: signOut }, "Sign out")))));
+      el("p", {}, `Signed in as ${S.user.email}.`), el("div", { class: "row-btns" }, el("a", { class: "btn", href: "/preferences" }, "Notices"), el("button", { class: "btn", type: "button", onclick: signOut }, "Sign out")))));
     if (sb) main.append(el("div", { class: "dash-sec danger" }, el("div", { class: "results-hd" }, el("h2", {}, "Delete account")), el("div", { class: "tile" }, el("p", {}, "Delete your account: your profile, conversations, photos, documents and your sign-in."), el("button", { class: "btn danger", onclick: deleteAccountDialog }, "Delete my account"))));
     return main;
   }
-  let inboxChan = null;
-  function unsubInbox() { if (inboxChan && sb) { try { sb.removeChannel(inboxChan); } catch (_) {} } inboxChan = null; }
-  async function viewInbox(threadId, token) {
-    unsubInbox();
-    const main = el("div", { class: "wrap board" });
-    if (!S.user) { main.append(el("div", { class: "modal", style: "margin:40px auto;box-shadow:none;border:1px solid var(--line)" }, signinView("/inbox"))); return main; }
-    main.append(el("div", { class: "board-hd" }, el("div", {}, el("h1", {}, "Inbox"), el("p", {}, "Conversations about requests a co-host accepted. You both already see each other's contact details."))));
-    const oqBox = el("div", {}); main.append(oqBox);
-    sb.rpc("owner_lead_questions").then(({ data: qs }) => { if (!qs || !qs.length) return; oqBox.append(el("div", { class: "note", style: "margin-bottom:14px" }, el("b", {}, qs.length > 1 ? "Co-hosts have questions about your home" : "A co-host has a question about your home"), el("p", { class: "fine", style: "text-align:left;margin:4px 0 0" }, "Pick an answer. Co-hosts see who you are only after one accepts."), ...qs.map((q) => answerBox(q.question, async (txt) => { const { error } = await sb.rpc("owner_answer_question", { p_offer_id: q.offer_id, p_text: txt }); if (error) throw error; oqBox.replaceChildren(); }, q.choices)))); });
-    const layout = el("div", { class: "inbox" }); main.append(layout); { const h = document.querySelector(".hdr"); if (h) document.documentElement.style.setProperty("--hdr-h", h.offsetHeight + "px"); }
-    const list = el("div", { class: "threads" }, el("div", { class: "empty", style: "padding:24px" }, "Loading…")); const pane = el("div", { class: "pane" }); layout.append(list, pane);
-    const { data: threads } = await sb.from("threads").select("*").order("last_message_at", { ascending: false, nullsFirst: false });
-    list.innerHTML = "";
-    if (!threads || !threads.length) {
-      const isCo = !!S.myCohost;
-      list.append(el("div", { class: "empty", style: "padding:24px" }, "No conversations yet."));
-      pane.append(el("div", { class: "empty", style: "padding:32px;text-align:center" }, el("p", { style: "margin:0 0 14px" }, isCo ? "When you accept a request, you contact the owner directly." : "When a co-host accepts your request, you see who they are on your request page."), el("a", { class: "btn primary", href: isCo ? "/leads" : "/request" }, isCo ? "Your requests" : "Find a co-host")));
-      return main; }
-    const labels = await Promise.all(threads.map((t) => sb.rpc("thread_counterpart", { p_thread_id: t.id }).then(({ data }) => (data && data[0]) || {})));
-    threads.forEach((t, k) => list.append(el("a", { class: "thread" + (t.id === threadId ? " on" : ""), href: `/inbox/${t.id}` }, el("b", {}, labels[k].business_name || labels[k].name || "Conversation"), el("span", {}, labels[k].listing_title || (labels[k].business_name ? "Direct message" : "")), el("small", {}, ago(t.last_message_at)))));
-    const t = threads.find((x) => x.id === threadId) || threads[0]; if (!threadId) { if (token === undefined || token === renderSeq) { history.replaceState(history.state, "", `/inbox/${t.id}`); render(); } return main; }
-    const lab = labels[threads.indexOf(t)];
-    const { data: msgs } = await sb.from("messages").select("*").eq("thread_id", t.id).order("created_at");
-    if (S.myCohost) pushPrePrompt("thread");
-    sb.rpc("mark_thread_read", { p_thread_id: t.id }).then(() => sb.rpc("unread_count").then(({ data }) => { S.unread = data || 0; renderHeader(); }));
-    const contactBox = el("div", { class: "contact" });
-    const renderContacts = (info) => { contactBox.innerHTML = ""; if (info.owner) { contactBox.append(el("b", {}, "Contact details unlocked"), el("div", {}, `${info.owner.name || "Owner"}: ${info.owner.email || ""} ${info.owner.phone || ""}`), el("div", {}, `${info.cohost.name || "Co-host"}: ${info.cohost.email || ""} ${info.cohost.phone || ""}`)); return; } const meOwner = t.owner_user_id === S.user.id; const iShared = meOwner ? info.owner_shared : info.cohost_shared; const theyShared = meOwner ? info.cohost_shared : info.owner_shared; contactBox.append(iShared ? el("span", { class: "fine" }, theyShared ? "" : "You shared your contact. Waiting for the other side.") : el("button", { class: "btn", onclick: async () => { const { data, error } = await sb.rpc("share_contact", { p_thread_id: t.id }); if (error) return toast(error.message, "err"); renderContacts(data); track("contact_shared"); } }, theyShared ? "They shared their contact. Share yours to unlock" : "Share my contact details")); };
-    sb.rpc("thread_contacts", { p_thread_id: t.id }).then(({ data }) => data && renderContacts(data));
-    const seen = new Set((msgs || []).map((m) => m.id));
-    const bubble = (m) => el("div", { class: "msg" + (m.sender_id === S.user.id ? " me" : "") }, el("div", {}, m.body), el("small", {}, ago(m.created_at)));
-    const msgBox = el("div", { class: "msgs" }, (msgs || []).map(bubble));
-    const addMsg = (m) => { if (!m || seen.has(m.id)) return; seen.add(m.id); const stick = m.sender_id === S.user.id || msgBox.scrollHeight - msgBox.scrollTop - msgBox.clientHeight < 80; msgBox.append(bubble(m)); if (stick) msgBox.scrollTop = msgBox.scrollHeight; };
-    const ta = el("textarea", { required: true, placeholder: "Write a reply…", style: "min-height:60px" });
-    const sendBtn = el("button", { class: "btn primary" }, "Send");
-    const send = el("form", { class: "send", onsubmit: async (e) => { e.preventDefault(); const body = ta.value.trim(); if (!body || sendBtn.disabled) return; sendBtn.disabled = true; const { data: mid, error } = await sb.rpc("send_message", { p_thread_id: t.id, p_body: body }); sendBtn.disabled = false; if (error) return toast(error.message, "err"); ta.value = ""; addMsg({ id: mid, thread_id: t.id, sender_id: S.user.id, body, created_at: new Date().toISOString() }); ta.focus(); } }, ta, sendBtn);
-    ta.onkeydown = (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); send.requestSubmit(); } };
-    const meOwner = t.owner_user_id === S.user.id;
-    const revealBox = lab.private_search ? (meOwner ? (lab.revealed ? el("span", { class: "fine" }, "Property revealed") : el("button", { class: "btn", onclick: async () => { if (!confirm("Share your property's title, town, area and listing link with this co-host? Only they will see it.")) return; const { error } = await sb.rpc("reveal_listing", { p_thread_id: t.id }); if (error) return toast(error.message, "err"); track("listing_revealed"); rerender(); } }, "🔒 Reveal my property")) : (lab.revealed ? null : el("span", { class: "fine" }, "🔒 Owner is searching privately. Details arrive when they reveal them."))) : null;
-    const safety = el("button", { class: "btn ghost", style: "font-size:12px;padding:6px 10px;color:#6a6a6a", title: "Report or block", onclick: () => reportDialog(t, lab) }, "Report or block");
-    const matched = !!t.matched_at; const proposedByMe = !matched && t.hired_at && t.hired_by === S.user.id; const proposedByThem = !matched && t.hired_at && t.hired_by && t.hired_by !== S.user.id;
-    const hiredBtn = el("button", { class: "btn" + (matched ? " ghost" : proposedByThem ? " primary" : ""), style: "font-size:12px;padding:6px 10px", title: "Did you agree to work together?", onclick: async () => {
-      if (matched) { if (!confirm("Undo the match? The handover checklist stays saved.")) return; const { error } = await sb.rpc("mark_working_together", { p_thread_id: t.id, p_on: false }); if (error) return toast(error.message, "err"); toast("Match undone"); rerender(); return; }
-      if (proposedByMe) { if (!confirm("Withdraw \"we're working together\"?")) return; const { error } = await sb.rpc("mark_working_together", { p_thread_id: t.id, p_on: false }); if (error) return toast(error.message, "err"); rerender(); return; }
-      if (!confirm(proposedByThem ? "Confirm you are working together? The handover checklist opens for both of you." : "Tell the other side you are working together? When they confirm, the handover checklist opens for both of you.")) return;
-      const { data, error } = await sb.rpc("mark_working_together", { p_thread_id: t.id, p_on: true }); if (error) return toast(error.message, "err");
-      track(data?.state === "matched" ? "match_confirmed" : "match_proposed"); toast(data?.state === "matched" ? "Matched. Congratulations, the handover checklist is below." : "Sent. The other side confirms and the handover opens."); if (data?.state === "matched") await loadData(); rerender(); } },
-      matched ? "✓ Working together" : proposedByThem ? "Confirm: we're working together" : proposedByMe ? "Waiting for their confirm" : "We're working together");
-    pane.append(...[el("div", { class: "pane-hd" }, el("b", {}, lab.business_name || lab.name || "Conversation"), lab.listing_title ? el("span", { class: "pane-sub" }, lab.listing_title) : null, el("span", { style: "margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap" }, revealBox, contactBox, hiredBtn, safety)),
-      proposedByThem ? el("div", { class: "note", style: "margin:10px 18px 0;font-size:13px" }, `${lab.business_name || lab.name || "The other side"} says you are working together. Confirm with the button above and the handover checklist opens for both of you.`) : null,
-      lab.private_search && !lab.revealed && (msgs || []).some((m) => m.sender_id === t.cohost_user_id) ? (meOwner
-        ? el("div", { class: "note", style: "margin:10px 18px 0;font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap" }, el("span", { style: "flex:1;min-width:200px" }, "Co-hosts can only quote what they can see. Reveal your property to this co-host? Only they will see it."), el("button", { class: "btn primary", style: "font-size:12px;padding:6px 10px", onclick: async () => { if (!confirm("Share your property's title, town, area and listing link with this co-host? Only they will see it.")) return; const { error } = await sb.rpc("reveal_listing", { p_thread_id: t.id }); if (error) return toast(error.message, "err"); track("listing_revealed", { from: "nudge" }); rerender(); } }, "Reveal to this co-host"))
-        : el("div", { class: "fine", style: "margin:10px 18px 0;text-align:left" }, "Your quote is provisional until the owner reveals the property. Ask for what you need to firm it up.")) : null,
-      msgBox, send, matched ? handoverPanel(t, lab, meOwner) : null].filter(Boolean));
-    setTimeout(() => (msgBox.scrollTop = msgBox.scrollHeight), 0);
-    if (token !== undefined && token !== renderSeq) return main; // navigated away while loading
-    inboxChan = sb.channel("t-" + t.id).on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `thread_id=eq.${t.id}` }, (payload) => {
-      addMsg(payload.new);
-      if (payload.new && payload.new.sender_id !== S.user.id) sb.rpc("mark_thread_read", { p_thread_id: t.id }).then(() => sb.rpc("unread_count").then(({ data }) => { S.unread = data || 0; renderHeader(); }));
-    }).subscribe();
-    return main;
-  }
-  const HANDOVER = [
-    ["h0-1", "Airbnb: owner sends a co-host invitation to the new co-host.", "Choose the permission level together: view, manage reservations, or full access including pricing and payouts view.", "Platform access"],
-     ["h0-2", "Airbnb: new co-host accepts and can see calendar, messages and the listing.", "", "Platform access"],
-     ["h0-3", "Vrbo and Booking.com: owner adds the new co-host as a user, or shares access the platform allows.", "Never share the owner's own login.", "Platform access"],
-     ["h0-4", "Direct-booking site and channel manager: new co-host has a named user, not a shared password.", "", "Platform access"],
-     ["h0-5", "Pricing tool: new co-host added, base price, minimum price and rules reviewed.", "", "Platform access"],
-     ["h0-6", "Payout account is in the owner's name and bank details have not changed.", "The co-host never receives guest payouts unless the agreement says so.", "Platform access"],
-     ["h1-1", "Smart lock: owner makes a fresh admin account or removes the old co-host, then sets new guest and cleaner codes.", "", "Security"],
-     ["h1-2", "Wi-Fi network name and password changed.", "", "Security"],
-     ["h1-3", "Cameras and noise monitors: admin access moved to the owner, old users removed.", "Exterior cameras only, and disclosed in the listing.", "Security"],
-     ["h1-4", "Alarm: new code set, monitoring company told who may be called.", "", "Security"],
-     ["h1-5", "Spare keys and lockbox: counted, and the lockbox code changed.", "", "Security"],
-     ["h2-1", "Cleaner: introduce the new co-host, confirm rate and schedule, and agree who pays.", "", "Vendors"],
-     ["h2-2", "Linens: service or laundry arrangement and par levels.", "", "Vendors"],
-     ["h2-3", "Hot tub and pool: service day, chemicals, opening and closing dates.", "", "Vendors"],
-     ["h2-4", "Snow and lawn: contract, who calls them, and who pays.", "", "Vendors"],
-     ["h2-5", "Handyman: contact, approved rates and spending limit.", "", "Vendors"],
-     ["h2-6", "Septic: last pump date and next due date.", "Important for homes on septic.", "Vendors"],
-     ["h2-7", "Trash and recycling: pickup days and any bear-proof bin rules.", "", "Vendors"],
-     ["h3-1", "Supplies inventory counted and photographed.", "", "The house"],
-     ["h3-2", "House manual and guidebook updated with the new contact.", "", "The house"],
-     ["h3-3", "Local rules, township registration or permit number, and occupancy limit confirmed.", "The owner holds these.", "The house"],
-     ["h3-4", "Insurance policy: owner's short-term rental policy is active, and the new co-host has a copy of the declarations page.", "", "The house"],
-     ["h3-5", "Emergency contacts and shutoff locations (water, power, propane) written down.", "", "The house"],
-     ["h4-1", "Every upcoming stay listed with dates, guest count and special requests.", "", "Bookings in flight"],
-     ["h4-2", "Guests mid-stay told who to contact.", "Send one short, friendly message.", "Bookings in flight"],
-     ["h4-3", "Pending reviews and replies listed with deadlines.", "", "Bookings in flight"],
-     ["h4-4", "Open refunds, damage claims and resolution cases listed, with the old co-host's notes.", "", "Bookings in flight"],
-     ["h4-5", "Pending payouts and deposits identified, and who owes whom settled in writing.", "", "Bookings in flight"],
-     ["h5-1", "Written notice given as the old agreement requires.", "", "Exit from the previous co-host"],
-     ["h5-2", "Final invoice received and checked against bookings.", "", "Exit from the previous co-host"],
-     ["h5-3", "Revoke on the end date, not before: platform access, lock codes, monitors, vendor accounts, shared drives.", "", "Exit from the previous co-host"],
-     ["h5-4", "Review replies: stay factual and kind; do not mention the old co-host by name.", "", "Exit from the previous co-host"],
-     ["h5-5", "Ask for a copy of guest messages, photos and records you are entitled to.", "", "Exit from the previous co-host"]];
-  const handoverHd = (txt) => el("h4", { style: "margin:12px 0 4px;font-size:14px" }, txt);
-  function handoverPanel(t, lab, meOwner) {
-    const box = el("div", { class: "handover" }, el("div", { class: "results-hd", style: "margin:0 0 8px" }, el("h3", { style: "margin:0" }, "Handover checklist"), el("a", { class: "count", href: `/handover/${t.id}`, style: "text-decoration:underline" }, "Printable view")),
-      el("p", { class: "fine", style: "text-align:left;margin:0 0 10px" }, `Matched ${ago(t.matched_at)}. Tick items as you finish them; both of you see the same list${t.listing_id ? ", and the listing is Off while you hand over" : ""}.`));
-    const list = el("div", { style: "display:grid;gap:6px" }, el("span", { class: "fine" }, "Loading…")); box.append(list);
-    sb.from("handover_items").select("*").eq("thread_id", t.id).then(({ data }) => { const have = Object.fromEntries((data || []).map((r) => [r.key, r])); list.replaceChildren(...HANDOVER.flatMap(([key, title, help, grp], i) => { const hd = i === 0 || HANDOVER[i - 1][3] !== grp ? handoverHd(grp) : null; const row = have[key]; const cb = el("input", { type: "checkbox", checked: !!row?.done_at, style: "margin-top:3px", onchange: async (e) => { const on = e.target.checked; const { error } = await sb.from("handover_items").upsert({ thread_id: t.id, key, done_at: on ? new Date().toISOString() : null, done_by: on ? S.user.id : null, updated_at: new Date().toISOString() }); if (error) { toast(error.message, "err"); e.target.checked = !on; return; } track("handover_item", { key, on }); } }); const lbl = el("label", { style: "display:flex;gap:10px;align-items:flex-start;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:10px" }, cb, el("span", {}, title, help ? el("span", { class: "fine", style: "display:block;text-align:left" }, help) : null, row?.done_at ? el("span", { class: "fine", style: "display:block;text-align:left;color:#0b5f59" }, `done ${ago(row.done_at)}`) : null)); return hd ? [hd, lbl] : [lbl]; })); });
-    return box;
-  }
-  async function viewHandover(threadId) {
-    const main = el("div", { class: "wrap board", style: "max-width:760px" });
-    if (!S.user) { main.append(el("div", { class: "modal", style: "margin:40px auto;box-shadow:none;border:1px solid var(--line)" }, signinView(`/handover/${threadId}`))); return main; }
-    const [{ data: t }, { data: lab }, { data: items }] = await Promise.all([sb.from("threads").select("*").eq("id", threadId).maybeSingle(), sb.rpc("thread_counterpart", { p_thread_id: threadId }), sb.from("handover_items").select("*").eq("thread_id", threadId)]);
-    if (!t) { main.append(notFound("conversation")); return main; }
-    const l = (lab && lab[0]) || {}; const have = Object.fromEntries((items || []).map((r) => [r.key, r]));
-    setMeta("Handover checklist · Pairhost", "Co-host handover checklist.");
-    main.append(el("div", { class: "board-hd" }, el("div", {}, el("h1", {}, "Handover checklist"), el("p", {}, `${l.listing_title || "Your property"} · ${l.business_name || l.name || "co-host"}${t.matched_at ? ` · matched ${new Date(t.matched_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}` : ""}`)), el("div", { style: "display:flex;gap:8px" }, el("a", { class: "btn", href: `/inbox/${t.id}` }, "Back to the conversation"), el("button", { class: "btn primary", onclick: () => window.print() }, "Print"))),
-      el("div", { class: "posts", style: "grid-template-columns:1fr" }, HANDOVER.flatMap(([key, title, help, grp], i) => [...(i === 0 || HANDOVER[i - 1][3] !== grp ? [handoverHd(grp)] : []), el("div", { class: "post", style: "break-inside:avoid;padding:8px 12px" }, el("div", { class: "top" }, el("h3", { style: "font-size:14px" }, `${have[key]?.done_at ? "☑" : "☐"} ${title}`), el("span", { class: "m" }, have[key]?.done_at ? `done ${new Date(have[key].done_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : "open")), help ? el("p", {}, help) : null, have[key]?.note ? el("div", { class: "m" }, have[key].note) : null)])),
-      el("p", { class: "fine", style: "text-align:left;margin-top:16px" }, "Pairhost is not a party to your agreement. Read your contract and, where money or permits are involved, ask a professional."));
-    return main;
-  }
-  function reportDialog(t, lab) {
-    const who = lab.business_name || lab.name || "this person";
-    const reason = el("select", { name: "reason" }, [["spam", "Spam or repeated unwanted messages"], ["harassment", "Harassment or abusive language"], ["scam", "Scam, payment request or phishing"], ["fake", "Fake profile or misrepresented business"], ["off_platform", "Pressure to pay or deal off the platform"], ["other", "Something else"]].map(([v, l]) => el("option", { value: v }, l)));
-    const details = el("textarea", { name: "details", placeholder: "What happened? Quote the message if you can.", style: "min-height:90px" });
-    const block = el("input", { type: "checkbox", name: "block", checked: true });
-    const f = el("form", { class: "form", onsubmit: async (e) => { e.preventDefault(); const b = f.querySelector("button[type=submit]"); b.disabled = true;
-      const { error } = await sb.rpc("report_user", { p_thread_id: t.id, p_reason: reason.value, p_details: details.value, p_block: block.checked }); if (error) { b.disabled = false; return toast(error.message, "err"); }
-      track("user_reported", { reason: reason.value, blocked: block.checked }); closeModal(); toast(block.checked ? `Reported and blocked. ${who} can no longer message you.` : "Reported. Pairhost reviews it."); go("/inbox"); } },
-      field("What went wrong?", reason), field("Details (optional)", details),
-      el("label", { style: "display:flex;gap:10px;align-items:flex-start" }, block, el("span", { style: "min-width:0;flex:1;overflow-wrap:anywhere" }, `Also block ${who}`, el("span", { class: "fine", style: "display:block;text-align:left" }, "Your conversations with them leave your inbox and they cannot message you again. To undo it, write to support@pairhost.co."))),
-      el("div", { class: "row-btns" }, el("button", { class: "btn", type: "button", onclick: async () => { if (!confirm(`Block ${who} without filing a report?`)) return; const { error } = await sb.rpc("block_user", { p_thread_id: t.id, p_block: true }); if (error) return toast(error.message, "err"); track("user_blocked"); closeModal(); toast(`Blocked. ${who} can no longer message you.`); go("/inbox"); } }, "Just block"), el("button", { class: "btn primary", type: "submit" }, "Send report")));
-    openModal(el("div", { "data-nofocus": "1" }, el("h2", {}, `Report ${who}`), el("p", { class: "lead" }, "Pairhost reviews every report. Nothing is sent to the other side."), f));
-  }
   async function viewPreferences() {
     const main = el("div", { class: "wrap board", style: "max-width:640px" });
-    setMeta("Email and text choices · Pairhost", "Pairhost sends no email or texts today; choose what you would get if it starts.", "/preferences");
-    if (!S.user || !sb) { main.append(el("h1", {}, "Email and text choices"), el("div", { class: "modal", style: "margin:24px auto;box-shadow:none;border:1px solid var(--line)" }, signinView("/preferences"))); return main; }
-    const { data: c } = await sb.rpc("claim_my_contact", { mk: {} });
-    const em = el("input", { type: "checkbox", name: "email", checked: !!(c && c.email_opt_in && !c.unsubscribed_at) });
-    const sms = el("input", { type: "checkbox", name: "sms", checked: !!(c && c.sms_opt_in) });
-    const phone = el("input", { type: "tel", name: "phone", autocomplete: "tel", value: (c && c.phone) || S.profile?.phone || "", placeholder: "Mobile number" });
-    const msg = el("div", { class: "fine", style: "min-height:18px;text-align:left" });
-    const f = el("form", { class: "form", onsubmit: async (e) => { e.preventDefault(); const b = f.querySelector("button"); b.disabled = true; msg.textContent = "Saving…";
-      const { error } = await sb.rpc("set_my_consent", { p_email_opt: em.checked, p_email_text: MK_EMAIL_TEXT, p_sms_opt: sms.checked && !!phone.value.trim(), p_sms_text: MK_SMS_TEXT, p_phone: phone.value.trim() });
-      b.disabled = false; if (error) { msg.textContent = plainErr(error); return; } msg.textContent = "Saved."; toast("Choices saved"); } },
-      el("label", { style: "display:flex;gap:8px;align-items:flex-start;font-weight:400" }, em, MK_EMAIL_TEXT),
-      el("label", { style: "display:flex;gap:8px;align-items:flex-start;font-weight:400" }, sms, MK_SMS_TEXT),
-      field("Mobile phone", phone), el("button", { class: "btn primary lg", type: "submit" }, "Save choices"), msg);
-    main.append(el("h1", {}, "Email and text choices"), el("p", { class: "lead" }, `Signed in as ${S.user.email}. Pairhost sends no email and no text messages today. If that changes, nothing is sent to you unless you tick a box here. Both start unticked.`), f,
-      el("p", { class: "fine", style: "text-align:left" }, "In the iPhone app you can allow notifications about your requests and conversations; turn them off in iOS Settings. We never sell or share your details. ", el("a", { href: "/privacy", style: "text-decoration:underline" }, "Privacy policy")));
+    setMeta("Notices · Pairhost", "How Pairhost tells you about your requests. No email or text messages today, and no marketing.", "/preferences");
+    if (!S.user || !sb) { main.append(el("h1", {}, "Notices"), el("div", { class: "modal", style: "margin:24px auto;box-shadow:none;border:1px solid var(--line)" }, signinView("/preferences"))); return main; }
+    const co = isCohostSide(), ow = isOwnerSide();
+    main.append(el("h1", {}, "Notices"), el("p", { class: "lead" }, `Signed in as ${S.user.email}. Pairhost sends no email and no text messages today, and no marketing at all.`),
+      el("ul", { style: "text-align:left;line-height:1.6" },
+        co ? el("li", {}, el("b", {}, "Requests offered to you. "), "They appear on ", el("a", { href: "/leads", style: "text-decoration:underline" }, "Requests offered to you"), ", along with an owner's answer to your question and whether the owner chose you. Pairhost sends no alert about any of it today, so open that page to see what is new.") : null,
+        ow ? el("li", {}, el("b", {}, "Your requests. "), "What happens to a request, a co-host's question, the co-hosts who put themselves forward and who you chose are on your private request page, the link shown when you sent it. Pairhost sends no email or alert about it today, so keep that link and open it again to see whether a co-host has put themselves forward.") : null,
+        !co && !ow ? el("li", {}, "Notices about your requests appear on the pages you open on Pairhost.") : null),
+      el("p", { class: "fine", style: "text-align:left" }, "We never sell or share your details. ", el("a", { href: "/privacy", style: "text-decoration:underline" }, "Privacy policy")));
     return main;
   }
   function contactsSection() {
@@ -1853,9 +1843,9 @@
         el("div", { class: "ft" }, el("button", { class: "btn", onclick: () => act(() => sb.rpc("admin_decide_review", { p_review_id: r.id, p_approve: false }), "Review rejected") }, "Reject"), el("button", { class: "btn primary", onclick: () => act(() => sb.rpc("admin_decide_review", { p_review_id: r.id, p_approve: true }), "Review approved") }, "Approve"))))) : el("p", { class: "empty", style: "padding:16px 0" }, "No outside reviews waiting.")));
     { const { data: live } = await sb.from("cohost_profiles").select("id, business_name, display_name, accept_daily_cap").eq("status", "live").eq("claim_state", "claimed").not("user_id", "is", null).order("business_name");
       const pick = el("select", { "aria-label": "Co-host" }, el("option", { value: "" }, "Choose a live co-host"), (live || []).map((c) => el("option", { value: c.id }, `${c.business_name} (now ${c.accept_daily_cap ?? 5} in 24 hours)`)));
-      const cap = el("input", { type: "number", min: 0, max: 1000, value: 5, "aria-label": "Accepts per 24 hours", style: "width:110px" });
+      const cap = el("input", { type: "number", min: 0, max: 1000, value: 5, "aria-label": "Put-forwards per 24 hours", style: "width:110px" });
       main.append(el("div", { class: "dash-sec", id: "admin-accept-cap" }, el("div", { class: "results-hd" }, el("h2", {}, "Accept limit")),
-        el("p", { class: "fine", style: "text-align:left" }, "Each co-host can accept 5 requests in any 24 hours, so one account cannot collect every owner's details. Raise it for a co-host you trust."),
+        el("p", { class: "fine", style: "text-align:left" }, "Each co-host can put themselves forward on 5 requests in any 24 hours, so one account cannot collect every owner's details. Raise it for a co-host you trust."),
         el("form", { class: "form", style: "display:flex;gap:8px;flex-wrap:wrap;align-items:center", onsubmit: (e) => { e.preventDefault(); if (!pick.value) return toast("Choose a co-host", "err"); act(() => sb.rpc("admin_set_accept_cap", { p_id: pick.value, p_cap: cap.value === "" ? null : +cap.value }), "Accept limit saved"); } },
           pick, cap, el("button", { class: "btn primary", type: "submit" }, "Save limit")))); }
     const [{ data: reports }, { data: users }] = await Promise.all([sb.rpc("admin_reports"), sb.rpc("admin_users")]);
@@ -1864,7 +1854,7 @@
     main.append(el("div", { class: "dash-sec" }, el("div", { class: "results-hd" }, el("h2", {}, `Reports (${openReports.length} open)`), el("a", { class: "count", href: "/privacy", style: "text-decoration:underline" }, "Conduct rules")),
       (reports || []).length ? el("div", { class: "posts" }, reports.slice(0, 30).map((r) => el("div", { class: "post", style: r.status === "open" ? "" : "opacity:.65" }, el("div", { class: "top" }, el("h3", {}, `${r.reported_business ? r.reported_business + " · " : ""}${r.reported_name}`, r.reported_suspended ? el("span", { class: "chip", style: "margin-left:8px;background:#fff7ed;color:#9a3412;border-color:#fed7aa" }, "Suspended") : null), el("span", { class: "m" }, `${r.status} · ${ago(r.created_at)}`)),
         el("div", { class: "m" }, `${r.reason.replace("_", " ")} · reported by ${r.reporter_name} (${r.reporter_email}) · about ${r.reported_email}`), r.details ? el("p", {}, r.details) : el("p", { class: "m" }, "No details given."),
-        el("div", { class: "ft" }, r.thread_id ? el("a", { class: "btn", style: "padding:6px 12px;font-size:13px", href: `/inbox/${r.thread_id}` }, "Open thread") : el("span", {}), el("div", { style: "display:flex;gap:6px" }, r.status === "open" ? el("button", { class: "btn", style: "padding:6px 12px;font-size:13px", onclick: () => act(() => sb.rpc("admin_review_report", { p_report_id: r.id, p_status: "reviewed" }), "Marked reviewed") }, "Mark reviewed") : null, suspendBtn(r.reported_id, r.reported_suspended, r.reported_name)))))) : el("div", { class: "tile" }, el("p", {}, "No reports. Owners and co-hosts can report or block from any conversation."))));
+        el("div", { class: "ft" }, el("span", {}), el("div", { style: "display:flex;gap:6px" }, r.status === "open" ? el("button", { class: "btn", style: "padding:6px 12px;font-size:13px", onclick: () => act(() => sb.rpc("admin_review_report", { p_report_id: r.id, p_status: "reviewed" }), "Marked reviewed") }, "Mark reviewed") : null, suspendBtn(r.reported_id, r.reported_suspended, r.reported_name)))))) : el("div", { class: "tile" }, el("p", {}, "No reports. Owners and co-hosts can report or block from any conversation."))));
     const userRows = (users || []); const userSearch = el("input", { placeholder: "Filter by name, email or business…", class: "fbtn", style: "min-width:260px" });
     const userTable = () => el("div", { class: "mtable-wrap" }, el("table", { class: "mtable" }, el("thead", {}, el("tr", {}, ["Account", "Role", "Joined", "Messages 24h", "Reports", "Standing", ""].map((h) => el("th", {}, h)))), el("tbody", {}, userRows.filter((u) => { const q = userSearch.value.toLowerCase(); return !q || `${u.full_name || ""} ${u.email || ""} ${u.business_name || ""}`.toLowerCase().includes(q); }).slice(0, 60).map((u) => el("tr", {}, el("td", {}, el("b", {}, u.full_name || "Unnamed"), el("div", { class: "m" }, u.email, u.business_name ? ` · ${u.business_name}` : "")), el("td", {}, ADMIN_IDS.has(u.id) ? "admin" : u.role), el("td", {}, ago(u.created_at)), el("td", {}, u.messages_24h), el("td", {}, u.reports_against), el("td", {}, u.suspended_at ? el("span", { style: "color:#9a3412;font-weight:600" }, `Suspended${u.suspended_reason ? ": " + u.suspended_reason : ""}`) : "Good"), el("td", {}, u.id === S.user.id ? el("span", { class: "fine" }, "you") : suspendBtn(u.id, !!u.suspended_at, u.full_name || u.email)))))));
     const tableSlot = el("div", {}, userTable()); userSearch.oninput = () => tableSlot.replaceChildren(userTable());
@@ -1902,7 +1892,7 @@
       nav.querySelectorAll('a[href="/request"]').forEach((a) => { a.hidden = !!S.user && !ow; });
       nav.querySelectorAll('a[href="/cohosts"]').forEach((a) => { a.hidden = !!S.user; });
       nav.querySelectorAll(".nav-acct").forEach((a) => a.remove());
-      if (S.user) nav.append(...[co ? el("a", { href: "/leads", class: "nav-acct keep" }, "Requests offered to you") : null, el("a", { href: "/inbox", class: "nav-acct keep" }, "Inbox"), el("a", { href: "/me", class: "nav-acct keep" }, "Dashboard"),
+      if (S.user) nav.append(...[co ? el("a", { href: "/leads", class: "nav-acct keep" }, "Requests offered to you") : null, el("a", { href: "/me", class: "nav-acct keep" }, "Dashboard"),
         el("button", { type: "button", class: "nav-acct nav-signout", onclick: async () => { await signOut(); setNav(false); /* the button is gone after sign-out: Menu takes focus on a phone, the page heading otherwise */ const m = $(".nav-toggle"); if (m && m.getClientRects().length) m.focus(); else { const h = $("#app h1, main h1, h1"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } } } }, "Sign out")].filter(Boolean));
     }
     const slot = $("#auth-slot"); if (!slot) return;
@@ -1914,11 +1904,11 @@
         el("div", { class: "acct-menu", role: "menu" }, el("span", { class: "acct-who" }, S.user.email),
           isCohostSide() ? el("a", { href: "/leads", role: "menuitem" }, "Requests offered to you") : null,
           isOwnerSide() && myRequests().length ? el("a", { href: "/requests", role: "menuitem" }, "Your requests") : null,
-          el("a", { href: "/me", role: "menuitem" }, "Dashboard"), el("a", { href: "/inbox", role: "menuitem" }, "Inbox"),
+          el("a", { href: "/me", role: "menuitem" }, "Dashboard"),
           S.profile?.is_admin ? el("a", { href: "/admin", role: "menuitem" }, "Admin") : null,
           el("button", { type: "button", role: "menuitem", onclick: () => { acct.open = false; signOut(); } }, "Sign out")));
       acct.addEventListener("click", (e) => { if (e.target.closest("a")) acct.open = false; });
-      slot.append(el("a", { class: "btn", href: "/inbox" }, "Inbox", S.unread ? el("span", { class: "bdg" }, S.unread) : null), acct);
+      slot.append(acct);
       if (was) { acct.open = true; if (focusTxt != null) { const f = [...acct.querySelectorAll("summary, a, button")].find((x) => x.textContent === focusTxt); if (f) f.focus(); } }
     }
     else slot.append(el("button", { class: "btn ghost hdr-signin", onclick: () => openModal(signinView(curPath())) }, "Sign in"), el("button", { class: "btn primary hdr-start", onclick: () => openModal(roleChooser()) }, "Get started"));
@@ -1950,18 +1940,17 @@
     const my = ++renderSeq;
     { const m = /^\/r\/(v?\d{4,25})\/?$/.exec(location.pathname); if (m) { try { history.replaceState(history.state, "", `/check?l=${m[1]}`); } catch (e) {} } } // short share address pairhost.co/r/<id>
     { const [r0, a0] = curPath().replace(/^\//, "").split("/");
-      const KEEP = ["", "request", "cohosts", "me", "leads", "inbox", "admin", "check", "pricing", "privacy", "terms", "help", "signin", "preferences", "unsubscribed", "guides", "handover", "cohost"];
+      const KEEP = ["", "request", "cohosts", "me", "leads", "admin", "check", "pricing", "privacy", "terms", "help", "signin", "preferences", "unsubscribed", "guides", "cohost"];
       const GONE = ["find-cohosts", "markets", "market", "calculator", "switching", "buyers", "ask", "owner-leads", "properties", "property", "projects", "categories", "best-listings", "join", "claim", "compare", "town", "review", "r"];
-      const to = r0 === "join" && a0 === "owner" ? "/request" : r0 === "join" && a0 === "cohost" ? "/cohosts" : r0 === "owner-leads" ? "/cohosts" : GONE.includes(r0) && !KEEP.includes(r0) ? "/" : null;
+      const to = r0 === "join" && a0 === "owner" ? "/request" : r0 === "join" && a0 === "cohost" ? "/cohosts" : r0 === "owner-leads" ? "/cohosts" : GONE.includes(r0) && !KEEP.includes(r0) ? "/" : r0 === "inbox" || r0 === "handover" ? "/me" : null; // /inbox and /handover were the old conversation screens; the request flow never feeds them (cleanup v219)
       if (to) { try { history.replaceState(history.state, "", to); } catch (_) {} } }
     const [route, arg] = curPath().replace(/^\//, "").split("/");
     const app = $("#app");
     if ((route === "guides" || route === "ask") && app.querySelector("h1")) return; // pre-rendered guide: keep the static page
-    if (route !== "inbox") unsubInbox();
     if (route === "signin" && S.user) { closeModal(); history.replaceState(history.state, "", "/me"); return render(); } // already signed in: do not reopen the sign-in dialog
-    if (!keep) { app.innerHTML = ""; if (["inbox", "leads", "admin", "preferences"].includes(route) || (route === "request" && arg)) Element.prototype.append.call(app, loadingView()); }
+    if (!keep) { app.innerHTML = ""; if (["leads", "admin", "preferences"].includes(route) || (route === "request" && arg)) Element.prototype.append.call(app, loadingView()); }
     app.append = (...k) => { if (my === renderSeq) { app.innerHTML = ""; Element.prototype.append.call(app, ...k); stripPurchaseUI(app); if (!keep && app.firstElementChild) app.firstElementChild.classList.add("page-in"); } };
-    setMeta("Pairhost · Find a co-host for your short-term rental", "Ask for a co-host for your short-term rental, free. Co-hosts who fit are offered your request without your name or contact details. When one accepts, you are introduced.");
+    setMeta("Pairhost · Find a co-host for your short-term rental", "Ask for a co-host for your short-term rental, free. Co-hosts who fit are offered your request without your name or contact details. You choose from up to three.");
     document.querySelectorAll(".nav a").forEach((a) => { const on = a.getAttribute("href").replace(/^#/, "") === "/" + (route || ""); a.classList.toggle("active", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     if (!keep) track("page_view");
     if (!keep && !route) funnel("home_view");
@@ -1972,16 +1961,14 @@
     else if (route === "unsubscribed") app.append(viewUnsubscribed());
     else if (route === "leads") app.append(await viewLeads());
     else if (route === "me") app.append(viewMe());
-    else if (route === "inbox") app.append(await viewInbox(arg, my));
     else if (route === "pricing") app.append(viewPricing());
     else if (route === "check") app.append(viewCheck());
     else if (route === "requests" && S.user && isCohostSide() && !isOwnerSide()) { history.replaceState(history.state, "", "/leads"); return render(); } // a co-host-only account has no owner requests: it gets the requests offered to it (walk v217, defect 8)
     else if (route === "requests") app.append(viewRequests());
     else if (route === "request") app.append(await viewRequest(arg === "status" ? (new URLSearchParams(location.search).get("t") || "missing") : arg));
     else if (route === "help") app.append(viewHelp());
-    else if (route === "handover") app.append(await viewHandover(arg));
     else if (route === "cohosts") app.append(viewJoinCohost(true));
-    else if (route === "signin") { app.append(viewHome()); setMeta("Sign in · Pairhost", "Sign in to Pairhost to see your requests, inbox and dashboard.", "/signin"); openModal(signinView("/me")); }
+    else if (route === "signin") { app.append(viewHome()); setMeta("Sign in · Pairhost", "Sign in to Pairhost to see your requests and dashboard.", "/signin"); openModal(signinView("/me")); }
     else if (route === "cohost") app.append(viewOldProfile());
     else if (route === "guides") { noindex(); app.append(notFound("guide")); }
     else if (route) { noindex(); app.append(notFound("page")); }
