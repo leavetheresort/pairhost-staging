@@ -30,6 +30,7 @@
   const money = (n) => n == null ? "not given" : Math.round(n).toLocaleString("en-US");  // no currency symbol: co-hosts work in many countries (walk Dec 14, defect 13)
   const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
   const rg = (a, b, sep) => String(a) === String(b) ? a : `${a}${sep}${b}`; // one value when a range is flat ("25%", not "25–25%")
+  const agoLong = (iso) => { const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 6e4)); if (m < 1) return "just now"; if (m < 60) return pl(m, "minute", "minutes") + " ago"; const h = Math.round(m / 60); if (h < 24) return pl(h, "hour", "hours") + " ago"; return pl(Math.round(h / 24), "day", "days") + " ago"; };
   const ago = (iso) => { if (!iso) return ""; const h = (Date.now() - new Date(iso)) / 36e5; return h < 1 ? "just now" : h < 24 ? Math.round(h) + "h ago" : Math.round(h / 24) + "d ago"; };
   const PLATFORM = { airbnb: "Airbnb", vrbo: "Vrbo", booking: "Booking.com", direct: "Direct booking", other: "Other" };
   const platformOf = (url) => !url ? null : /vrbo|homeaway/i.test(url) ? "vrbo" : /booking\.com/i.test(url) ? "booking" : /airbnb/i.test(url) ? "airbnb" : "direct";
@@ -481,16 +482,17 @@
     wrap.append(el("p", { class: "fine", style: "text-align:left;margin-top:16px" }, "Removing a request here only forgets the link on this device. The request itself stays open, and the link still works if you saved it elsewhere."), el("p", {}, el("a", { class: "btn", href: "/request" }, "Send another request")));
     return wrap;
   }
+  const REPEAT_SAME = "You already sent this request. This is where it stands.";
+  const CHANGE_WORDS = { bedrooms: "bedrooms", listed: "listed yet", help_mode: "on site or remote", start_when: "when you want to start", name: "your name", link: "listing link", note: "your note", bathrooms: "bathrooms", sleeps: "sleeps", home_type: "home type", features: "features", rating_band: "rating" };
+  const changedWords = (keys) => { const w = [...new Set((keys || []).map((k) => CHANGE_WORDS[k] || "details"))]; return w.length > 4 ? w.slice(0, 4).join(", ") + ", and more" : w.join(", "); };
+  const repeatText = (r) => r && r.updated ? `You already sent this request, so we updated it with what you changed: ${changedWords(r.changed)}. This is where it stands.`
+    : r && r.reason === "accepted" ? "You already sent this request and a co-host has accepted it, so it was not changed. Tell them what changed when you talk."
+    : r && r.reason === "closed" ? "You already sent this request and it is closed, so it was not changed. You can send a new request at any time." : REPEAT_SAME;
   async function viewRequest(token, answered, repeatNote) {
     if (!token) return viewRequestForm();
     setMeta("Your request · Pairhost", "Where your co-host request stands.", "/request"); const m = document.head.querySelector('meta[name="robots"]') || document.head.appendChild(Object.assign(document.createElement("meta"), { name: "robots" })); m.content = "noindex";
     const wrap = el("div", { class: "wrap board", style: "max-width:720px" }, el("p", { class: "eyebrow" }, "Your request"));
     const justSaved = new URLSearchParams(location.search).get("saved") === "1" && TOKEN_RE.test(token);
-    const savedNote = !justSaved ? null : el("div", { class: "note saved-note", role: "status" },
-      el("p", { style: "margin:0 0 10px" }, "Co-hosts who fit are offered it without your name or contact details. When one accepts, you will see who they are on this page."),
-      el("p", { class: "fine", style: "text-align:left;overflow-wrap:anywhere;margin:0 0 10px" }, "Your private link: ", el("span", { class: "code inline", style: "user-select:all" }, fullStatusLink(token))),
-      el("div", { class: "row-btns" }, copyLinkBtn(token)),
-      el("p", { class: "fine", style: "text-align:left;margin:12px 0 0" }, "Save this link now: copy it and paste it into your notes, or send it to yourself. Pairhost does not email or text it to you, and anyone with it can see where the request stands. If you clear your browser data or switch phones you will need the link. This device also lists it under Your requests in the menu."));
     const [{ data: s, error: e1 }, { data: due }] = sb ? await Promise.all([sb.rpc("lead_status", { p_token: token }), sb.rpc("lead_review_due", { p_token: token })]) : [{ data: null }, { data: [] }];
     if (e1 && netText(e1.message)) { wrap.append(el("div", { class: "empty empty2" }, el("h1", { style: "font-size:24px;margin:0 0 8px" }, "Your request could not be loaded"), el("p", {}, "Pairhost could not be reached. Check your connection, then reload this page. Your request is not affected."), el("button", { class: "btn primary", type: "button", onclick: () => location.reload() }, "Reload"))); return wrap; }
     if (!s && sb && TOKEN_RE.test(token)) {
@@ -499,8 +501,10 @@
         const mine = myRequests().find((x) => x.t === token), horizon = Date.now() - 25 * 36e5;
         const cands = [rp.earlier_token, ...(mine && mine.k ? myRequests().filter((x) => x.k === mine.k && x.t !== token && x.at && x.at > horizon).map((x) => x.t) : [])].filter((t) => t && TOKEN_RE.test(t) && t !== token);
         forgetRequest(token);
-        for (const t of cands) { const { data: es } = await sb.rpc("lead_status", { p_token: t }); if (es) { try { history.replaceState({}, "", statusHref(t)); } catch (_) {} return viewRequest(t, answered, true); } }
-        wrap.append(emptyCard("You already sent this request", "We did not send it again, so co-hosts are not asked twice. Open the link you saved when you sent it to see where it stands. Lost the link? Write to support@pairhost.co.", ["Back to home", "/"], null, "h1")); return wrap;
+        for (const t of cands) { const { data: es } = await sb.rpc("lead_status", { p_token: t }); if (es) { try { history.replaceState({}, "", statusHref(t)); } catch (_) {}
+          const { data: ap, error: ae } = await sb.rpc("lead_repeat_apply", { p_earlier_token: t, p_repeat_token: token });
+          return viewRequest(t, answered, ae ? REPEAT_SAME + " We could not save what you changed just now. Send the request again to try once more." : repeatText(ap)); } }
+        wrap.append(emptyCard("You already sent this request", "We did not send it again, so co-hosts are not asked twice. Anything you changed this time was not saved. Open the link you saved when you sent it to see where it stands. Lost the link? Write to support@pairhost.co.", ["Back to home", "/"], null, "h1")); return wrap;
       }
     }
     if (!s) { wrap.append(emptyCard("We could not find that request", "Check the link you saved. If it is right and this still shows, write to support@pairhost.co. You can also send a new request.", ["Find a co-host", "/request"], null, "h1")); return wrap; }
@@ -518,6 +522,12 @@
     else if (s.offered > 0) { h = "Still open"; p = "The co-hosts who fit so far did not accept. Your request stays open and is offered to co-hosts who fit as they join."; }
     else if (s.fit_count === 0) [h, p] = noFitText(s);
     else { h = justSaved ? "Request saved" : "Your request is saved"; p = justSaved ? "Pairhost is matching it to co-hosts now. This page updates by itself as soon as there is news." : "Pairhost is looking for co-hosts who fit. This page checks again every 30 seconds and updates by itself."; }
+    const saySaved = !/without your name or contact details/.test(p);
+    const savedNote = !justSaved ? null : el("div", { class: "note saved-note", role: "status" },
+      saySaved ? el("p", { style: "margin:0 0 10px" }, "Co-hosts who fit are offered it without your name or contact details. When one accepts, you will see who they are on this page.") : null,
+      el("p", { class: "fine", style: "text-align:left;overflow-wrap:anywhere;margin:0 0 10px" }, "Your private link: ", el("span", { class: "code inline", style: "user-select:all" }, fullStatusLink(token))),
+      el("div", { class: "row-btns" }, copyLinkBtn(token)),
+      el("p", { class: "fine", style: "text-align:left;margin:12px 0 0" }, "Save this link now: copy it and paste it into your notes, or send it to yourself. Pairhost does not email or text it to you, and anyone with it can see where the request stands. If you clear your browser data or switch phones you will need the link. This device also lists it under Your requests in the menu."));
     const line = (k, v) => v ? el("div", { class: "kv" }, el("span", {}, k), el("b", {}, v)) : null;
     const who = (c) => el("div", { class: "card who-card" }, el("div", { class: "me-hd" }, el("div", { class: "avatar", "aria-hidden": "true" }, String(c.name || c.business_name || "C").trim().charAt(0).toUpperCase()),
         el("div", {}, el("h3", {}, c.name || "Your co-host"), c.business_name && c.business_name !== c.name ? el("p", { style: "margin:0" }, c.business_name) : null, c.place ? el("p", { class: "fine", style: "margin:0" }, c.place) : null)),
@@ -536,7 +546,7 @@
         el("button", { class: "btn primary", type: "button", onclick: draft }, "Ask for specific help instead"));
     })();
     const answeredNote = answered ? el("div", { class: "inline-msg ok answered-note", role: "status", tabindex: "-1" }, el("b", {}, "Answer sent. "), `You answered "${answered.q}" with "${answered.a}". The co-host sees your answer on their copy of the request, still without your name or contact details.`) : null;
-    const repeatBox = !repeatNote ? null : el("div", { class: "note saved-note", role: "status" }, el("p", { style: "margin:0" }, "You already sent this request. This is where it stands."));
+    const repeatBox = !repeatNote ? null : el("div", { class: "note saved-note", role: "status" }, el("p", { style: "margin:0" }, typeof repeatNote === "string" ? repeatNote : REPEAT_SAME));
     wrap.append(el("div", {}, repeatBox, el("header", { class: "status-hd" }, el("h1", {}, h), el("p", { class: "lead" }, p)), tl, narrowNote, savedNote, answeredNote,
       ...acc.map(who),
       ...(due || []).map((d) => reviewAfterMatch(token, d, wrap)),
@@ -1229,9 +1239,10 @@
       open ? el("p", { class: "locked" }, ico("lock"), "Owner's name, contact details and listing link: shared after you accept") : null,
       open ? el("p", { class: "fine", style: "text-align:left;margin:6px 0 0" }, o.country && o.country !== "United States" || o.place && !o.town_slug ? "Any note from the owner, and the exact town, are shown after you accept." : "Any note from the owner is shown after you accept.") : null,
       o.match_reason ? el("p", { class: "fine", style: "text-align:left;margin:6px 0 0" }, o.match_reason) : null,
+      o.details_updated_at && o.offered_at && new Date(o.details_updated_at) > new Date(o.offered_at) ? el("p", { class: "fine owner-updated", style: "text-align:left;margin:6px 0 0" }, `The owner updated this request ${agoLong(o.details_updated_at)}.`) : null,
       el("p", { class: "fine card-state", style: "text-align:left;margin:6px 0 0" }, o.offer_status === "accepted" ? "You accepted this request. The owner's name, contact and note are below."
-        : open ? `Offered to ${pl(o.offered_count || 1, "co-host", "co-hosts")}. The first to accept gets it, and only they see the owner's name and contact. During prelaunch, accepting is free, up to 5 requests in 24 hours.`
-        : o.closed_by_accept ? "Another co-host accepted this request first. Nothing was shared with you, and it does not count toward your daily limit."
+        : open ? `Offered to ${pl(o.offered_count || 1, "co-host", "co-hosts")}. The first to accept gets it, and only they see the owner's name and contact. During prelaunch, accepting is free, up to ${pl(o.accept_cap ?? 5, "request", "requests")} in 24 hours.`
+        : o.closed_by_accept ? `Another co-host accepted this request first. Nothing was shared with you, and it does not count toward your limit of ${pl(o.accept_cap ?? 5, "accept", "accepts")} in 24 hours.`
         : o.offer_status === "passed" ? "You passed on this request. Nothing was shared." : "This offer closed after 24 hours without an accept. Nothing was shared."));
     if (o.question) card.append(el("div", { class: "note", style: "font-size:13px;margin-top:8px" }, el("b", {}, "Your question: "), o.question, el("br"), o.answer ? el("span", {}, el("b", {}, "Owner's answer: "), o.answer) : el("span", { class: "fine" }, o.offer_status === "accepted" ? "Waiting for the owner's answer. It will appear here and in your conversation." : "Waiting for the owner's answer. The owner sees your question on their request page.")));
     if (open) {
@@ -1350,6 +1361,8 @@
           el("div", { class: "top" }, el("h3", {}, `${leadWhere(r)}${r.bedrooms != null ? `, ${r.bedrooms} BR` : ""}`), el("span", { class: "st " + (r.state === "accepted" ? "launching" : "live") }, r.state + (r.no_fit ? `, no fit (${r.no_fit})` : ""))),
           el("div", { class: "m" }, `${ago(r.created_at)} · ${r.job || "job not given"}${r.contact ? ` · ${[r.contact.name, r.contact.email, r.contact.phone].filter(Boolean).join(" · ")}` : ""}`),
           r.summary ? el("p", {}, r.summary) : null,
+          r.details_updated_at ? (() => { const h = (r.detail_history || []).slice(-1)[0] || {}, was = Object.entries(h.previous || {}).map(([k, v]) => `${CHANGE_WORDS[k] || k}: ${v == null || v === "" ? "empty" : [].concat(v).join(", ")}`).join("; ");
+            return el("p", { class: "fine owner-updated", style: "text-align:left;margin:4px 0 0;overflow-wrap:anywhere" }, `The owner updated this request ${agoLong(r.details_updated_at)}: ${changedWords(h.changed)}.${was ? " Before: " + was + "." : ""}`); })() : null,
           el("div", { style: "display:grid;gap:6px;margin-top:8px" }, (r.offers || []).map((o) => el("div", { class: "note", style: "font-size:13px" },
             el("b", {}, o.business_name), ` · ${o.status}${o.status === "offered" ? ", " + leftText(o.expires_at) : ""}${o.credit_rate != null && o.credit_rate > 30 ? ` · credit rate ${o.credit_rate}% (review)` : ""}`,
             o.question ? el("div", {}, el("b", {}, "Question: "), o.question) : null,
@@ -1456,7 +1469,7 @@
           el("p", { class: "fine", style: "text-align:left;margin:8px 0 0", hidden: !(c.areas || []).length && !c.remote && ["live", "pending"].includes(c.status) }, c.status === "live" ? "Requests that fit where you work and what you do are offered to you below." : c.status === "pending" ? "Every profile is reviewed before it goes live. Requests are offered to you once it is approved. The result shows here." : "This profile is not receiving requests. Write to support@pairhost.co with any question."),
           !(c.areas || []).length && !c.remote && ["live", "pending"].includes(c.status) ? el("div", { class: "note no-area", style: "margin:12px 0 0" }, el("b", {}, "No requests can be offered to you yet"), el("p", { class: "fine", style: "text-align:left;margin:4px 0 10px" }, "Your profile has no area you cover on site and is not set to work remotely. Requests are offered by where you work, so add an area (or choose remote) to be offered requests."), el("a", { class: "btn primary", href: "/cohosts", onclick: () => { WZ.cohost = { step: 2 }; saveWz("cohost"); } }, "Add where you work")) : null,
           c.founding_until ? el("p", { class: "fine", style: "text-align:left;margin:4px 0 0" }, `Founding co-host: free until ${shortDate(c.founding_until)}.`) : null,
-          el("div", { class: "ft" }, el("a", { class: "btn", href: "/cohosts", onclick: () => { WZ.cohost = { step: 1 }; saveWz("cohost"); } }, c.bio || c.fee_low != null ? "Edit profile" : "Finish your profile"), el("span", {})))));
+          el("div", { class: "ft" }, el("a", { class: "btn", href: "/cohosts", onclick: () => { WZ.cohost = { step: 1 }; saveWz("cohost"); } }, c.status === "live" || c.bio || c.fee_low != null ? "Edit profile" : "Finish your profile"), el("span", {})))));
       if (c.status === "live" && sb) main.append(ownerLeadsSection(), cohostStatsSection());
     }
     if (sb && isOwnerSide()) main.append(ownerRequestsSection());
@@ -1824,6 +1837,7 @@
     else if (route === "inbox") app.append(await viewInbox(arg, my));
     else if (route === "pricing") app.append(viewPricing());
     else if (route === "check") app.append(viewCheck());
+    else if (route === "requests" && S.user && isCohostSide() && !isOwnerSide()) { history.replaceState(history.state, "", "/leads"); return render(); } // a co-host-only account has no owner requests: it gets the requests offered to it (walk v217, defect 8)
     else if (route === "requests") app.append(viewRequests());
     else if (route === "request") app.append(await viewRequest(arg === "status" ? (new URLSearchParams(location.search).get("t") || "missing") : arg));
     else if (route === "help") app.append(viewHelp());
