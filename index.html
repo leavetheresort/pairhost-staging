@@ -43,9 +43,9 @@
   <script>if(window.top!==window.self){try{window.top.location=window.self.location}catch(e){document.documentElement.style.display="none"}}</script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Pairhost · Find a co-host for your short-term rental</title>
-  <meta name="description" content="Ask for a co-host for your short-term rental, free. Co-hosts who fit are offered your request without your name or contact details. When one accepts, you are introduced.">
+  <meta name="description" content="Ask for a co-host for your short-term rental, free. Co-hosts who fit see your request without your name or contact details. When one accepts, you are introduced.">
   <meta property="og:title" content="Pairhost · Find a co-host for your short-term rental">
-  <meta property="og:description" content="Ask for a co-host for your short-term rental, free. Co-hosts who fit are offered your request without your name or contact details. When one accepts, you are introduced.">
+  <meta property="og:description" content="Ask for a co-host for your short-term rental, free. Co-hosts who fit see your request without your name or contact details. When one accepts, you are introduced.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://pairhost.co/">
   <meta property="og:site_name" content="Pairhost">
@@ -55,7 +55,7 @@
   <meta property="og:image:alt" content="Pairhost: co-hosts for short-term rentals">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Pairhost · Find a co-host for your short-term rental">
-  <meta name="twitter:description" content="Ask for a co-host for your short-term rental, free. Co-hosts who fit are offered your request without your name or contact details. When one accepts, you are introduced.">
+  <meta name="twitter:description" content="Ask for a co-host for your short-term rental, free. Co-hosts who fit see your request without your name or contact details. When one accepts, you are introduced.">
   <meta name="twitter:image" content="https://pairhost.co/brand/og/home.png">
   <meta name="theme-color" content="#FFFFFF">
   <meta name="color-scheme" content="light">
@@ -69,7 +69,7 @@
   <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
   <link rel="preload" href="/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/allison-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/styles.css?v=216-72326d1">
+  <link rel="stylesheet" href="/styles.css?v=217-13cb1c3">
   <link rel="canonical" href="https://pairhost.co/">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Organization", "name": "Pairhost", "url": "https://pairhost.co/", "logo": "https://pairhost.co/brand/pairhost-wordmark.png", "email": "support@pairhost.co", "description": "Pairhost introduces short-term rental owners to co-hosts.", "parentOrganization": {"@type": "Organization", "name": "Discovered In Travels"}}</script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "Pairhost", "url": "https://pairhost.co/"}</script>
@@ -78,7 +78,9 @@
   <a class="skip" href="#app">Skip to content</a>
   <header class="hdr">
     <div class="wrap">
-      <a class="logo" href="/" aria-label="Pairhost home"><span class="wm" aria-hidden="true"><span class="wm-caps">Pair</span><span class="wm-script">host</span></span><span class="tagline">Co-hosts for short-term rentals.</span></a>
+      <a class="logo" href="/" aria-label="Pairhost Co-hosts for short-term rentals."><span class="wm" aria-hidden="true"><span class="wm-caps">Pair</span><span class="wm-script">host</span></span> <span class="tagline">Co-hosts for short-term rentals.</span></a>
+      <!-- before the nav in the DOM so Tab from Menu reaches the first menu link (v218); flex order keeps it on the right -->
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-nav">Menu</button>
       <nav class="nav" id="main-nav" aria-label="Main">
         <a href="/request" class="keep">Find a co-host</a>
         <a href="/cohosts" class="keep">Join as a co-host</a>
@@ -86,7 +88,6 @@
         <a href="/help">Help</a>
         <a href="/signin" class="nav-signin">Sign in</a>
       </nav>
-      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-nav">Menu</button>
       <div id="auth-slot"></div>
     </div>
   </header>
@@ -102,7 +103,7 @@
     </div>
   </footer>
 
-  <script src="/config.js?v=216-72326d1"></script>
+  <script src="/config.js?v=217-13cb1c3"></script>
   <script>
     // Sentry loads after the page is interactive: it only reports errors, so it must not block first paint.
     function shInitSentry() {
@@ -129,8 +130,8 @@
     });
   </script>
   <script src="/vendor/supabase.min.js"></script>
-  <script src="/data.js?v=216-72326d1"></script>
-  <script src="/app.js?v=216-72326d1"></script>
+  <script src="/data.js?v=217-13cb1c3"></script>
+  <script src="/app.js?v=217-13cb1c3"></script>
   <script>
     if ("serviceWorker" in navigator && location.protocol === "https:") {
       window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
