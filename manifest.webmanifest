@@ -1,7 +1,7 @@
 {
   "name": "Pairhost",
   "short_name": "Pairhost",
-  "description": "Find a co-host for your short-term rental. Co-hosts who fit are offered your request without your name or contact details. You choose from up to three, and you are introduced to the one you choose.",
+  "description": "Find a co-host for your short-term rental. Co-hosts who fit are offered your request without your name or contact details. You choose from up to three, and you are introduced to each co-host you choose.",
   "start_url": "/?source=pwa",
   "scope": "/",
   "display": "standalone",
