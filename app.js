@@ -492,7 +492,7 @@
   const repeatText = (r) => r && r.updated ? `You already sent this request, so we updated it with what you changed: ${changedWords(r.changed)}. This is where it stands.`
     : r && r.reason === "accepted" ? "You already sent this request and a co-host has accepted it, so it was not changed. Tell them what changed when you talk."
     : r && r.reason === "closed" ? "You already sent this request and it is closed, so it was not changed. You can send a new request at any time." : REPEAT_SAME;
-  async function viewRequest(token, answered, repeatNote) {
+  async function viewRequest(token, answered, repeatNote, deadline) {
     if (!token) return viewRequestForm();
     setMeta("Your request · Pairhost", "Where your co-host request stands.", "/request"); const m = document.head.querySelector('meta[name="robots"]') || document.head.appendChild(Object.assign(document.createElement("meta"), { name: "robots" })); m.content = "noindex";
     const wrap = el("div", { class: "wrap board", style: "max-width:720px" }, el("p", { class: "eyebrow" }, "Your request"));
@@ -507,7 +507,7 @@
         forgetRequest(token);
         for (const t of cands) { const { data: es } = await sb.rpc("lead_status", { p_token: t }); if (es) { try { history.replaceState({}, "", statusHref(t)); } catch (_) {}
           const { data: ap, error: ae } = await sb.rpc("lead_repeat_apply", { p_earlier_token: t, p_repeat_token: token });
-          return viewRequest(t, answered, ae ? REPEAT_SAME + " We could not save what you changed just now. Send the request again to try once more." : repeatText(ap)); } }
+          return viewRequest(t, answered, ae ? REPEAT_SAME + " We could not save what you changed just now. Send the request again to try once more." : repeatText(ap), ap && ap.updated ? Date.now() + 60000 : undefined); } }
         wrap.append(emptyCard("You already sent this request", "We did not send it again, so co-hosts are not asked twice. Anything you changed this time was not saved. Open the link you saved when you sent it to see where it stands. Lost the link? Write to support@pairhost.co.", ["Back to home", "/"], null, "h1")); return wrap;
       }
     }
@@ -565,18 +565,19 @@
     if (!acc.length && s.state !== "closed") {
       const sig = (x) => x ? [x.state, x.open_offers, x.offered, x.fit_count, x.no_fit, x.passed, (x.accepted_cohosts || []).length, (x.open_questions || []).length].join("|") : "";
       const first = sig(s), t0 = Date.now(), undecided = !(s.offered > 0 || s.open_offers > 0 || s.fit_count === 0);
-      const swap = async () => { const w = await viewRequest(token, undefined, repeatNote); if (document.body.contains(wrap)) { const y = scrollY; wrap.replaceWith(w); scrollTo(0, y); } };
+      const swap = async () => { const w = await viewRequest(token, undefined, repeatNote, deadline); if (document.body.contains(wrap)) { const y = scrollY; wrap.replaceWith(w); scrollTo(0, y); } };
       const busy = () => document.hidden || wrap.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
       const tick = async () => {
         if (!document.body.contains(wrap)) return;
-        const fast = undecided && Date.now() - t0 < 60000;
+        const isFast = () => (undecided && Date.now() - t0 < 60000) || (deadline && Date.now() < deadline);  // v218: after a correction the matcher adds or re-checks offers a few seconds later; poll every 2 s for 60 s counted from the correction
+        const fast = isFast();
         if (busy()) return setTimeout(tick, fast ? 2000 : 30000);
         try {
-          if (fast) { const { data: n } = await sb.rpc("lead_status", { p_token: token }); if (sig(n) !== first) return void (await swap()); return void setTimeout(tick, 2000); }
+          if (fast) { const { data: n } = await sb.rpc("lead_status", { p_token: token }); if (sig(n) !== first) return void (await swap()); return void setTimeout(tick, isFast() ? 2000 : 30000); }
           await swap();
         } catch (_e) { setTimeout(tick, 30000); }
       };
-      setTimeout(tick, undecided ? 2000 : 30000);
+      setTimeout(tick, undecided || (deadline && Date.now() < deadline) ? 2000 : 30000);
     }
     return wrap;
   }
@@ -631,12 +632,12 @@
   function answerBox(question, submit, choices) {
     if (Array.isArray(choices) && choices.length) {
       const box = el("div", { class: "card", style: "padding:12px;margin:8px 0" });
-      const btns = choices.map((c) => el("button", { type: "button", class: "btn", onclick: async () => { btns.forEach((x) => (x.disabled = true)); cardMsg(box, ""); try { await submit(c); } catch (err) { btns.forEach((x) => (x.disabled = false)); cardMsg(box, err.message || "Your answer could not be sent. Try again.", "err"); } } }, c));
+      const btns = choices.map((c) => el("button", { type: "button", class: "btn", onclick: async () => { btns.forEach((x) => (x.disabled = true)); cardMsg(box, ""); try { await submit(c); } catch (err) { btns.forEach((x) => (x.disabled = false)); cardMsg(box, leadErr(err) || "Your answer could not be sent. Try again.", "err"); } } }, c));
       box.append(el("p", { style: "margin:0 0 8px" }, el("b", {}, "Question: "), question), el("div", { style: "display:flex;gap:6px;flex-wrap:wrap", role: "group", "aria-label": "Your answer" }, btns));
       return box;
     }
     const ta = el("textarea", { rows: 2, maxlength: 200, placeholder: "A short answer", "aria-label": "Your answer", style: "width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px" }); const btn = el("button", { class: "btn primary", type: "submit" }, "Send answer");
-    const f = el("form", { class: "card", style: "padding:12px;margin:8px 0", onsubmit: async (e) => { e.preventDefault(); if (ta.value.trim().length < 2) return cardMsg(f, "Write an answer first.", "err"); btn.disabled = true; cardMsg(f, ""); try { await submit(ta.value.trim()); } catch (err) { btn.disabled = false; cardMsg(f, err.message || "Your answer could not be sent. Try again.", "err"); } } },
+    const f = el("form", { class: "card", style: "padding:12px;margin:8px 0", onsubmit: async (e) => { e.preventDefault(); if (ta.value.trim().length < 2) return cardMsg(f, "Write an answer first.", "err"); btn.disabled = true; cardMsg(f, ""); try { await submit(ta.value.trim()); } catch (err) { btn.disabled = false; cardMsg(f, leadErr(err) || "Your answer could not be sent. Try again.", "err"); } } },
       el("p", { style: "margin:0 0 8px" }, el("b", {}, "Question: "), question), ta, el("div", { style: "margin-top:8px" }, btn));
     return f;
   }
@@ -654,7 +655,7 @@
       if (hired && ta.value.trim().length < 10) return toast("Write a sentence first", "err");
       btn.disabled = true;
       const { error } = await sb.rpc("lead_submit_review", { p_token: token, p_offer_id: d.offer_id, p_hired: hired, p_rating: hired ? stars : null, p_body: hired ? ta.value : null });
-      if (error) { btn.disabled = false; return toast(error.message, "err"); }
+      if (error) { btn.disabled = false; return toast(leadErr(error), "err"); }
       track("review", { cohost: d.slug, hired, from: "status" }); f.replaceChildren(el("p", { style: "margin:0" }, hired ? `Thanks. Your review of ${d.business_name} is live on their profile.` : "Thanks. We noted that you did not hire them."));
     } },
       el("h3", { style: "margin:0 0 4px" }, `Did you hire ${d.business_name}?`), el("p", { class: "fine", style: "text-align:left;margin:0 0 8px" }, "It has been two weeks since they accepted. One question, and only you can answer it."),
@@ -797,6 +798,14 @@
       el("p", { class: "fine" }, "Still stuck? Write to ", el("a", { href: "mailto:support@pairhost.co" }, "support@pairhost.co"), " with the link you followed."));
   }
   const netText = (m) => /failed to fetch|network|load failed|fetch/i.test(String(m || ""));
+  const LEAD_ERR = {
+    "This lead is no longer open.": "This request is no longer open.", "You can send one question per lead.": "You can send one question per request.",
+    "Your profile must be live to accept leads.": "Your profile must be live to accept requests.", "That lead is no longer open to questions.": "That request is no longer open to questions.",
+    "You already asked for a credit on this lead.": "You already reported this request.", "Only an accepted lead can be reported as bad.": "You can report a request only after you accepted it.",
+    "Contact details are shared after you accept the lead.": "Contact details are shared after you accept the request.", "lead not found": "We could not find that request.",
+    "This lead has passed on.": "This request is no longer open to you."  // raised when the offer is not "offered" any more (passed, closed or past its 24 hours)
+  };
+  const leadErr = (m) => { const t = String((m && m.message) || m || ""); return LEAD_ERR[t] || t.replace(/\bleads\b/g, "requests").replace(/\blead\b/g, "request").replace(/\bLeads\b/g, "Requests").replace(/\bLead\b/g, "Request"); };
   const authText = (e) => { const m = String((e && e.message) || e || ""); return /invalid login credentials/i.test(m) ? "That email and password do not match. Check both, or use Forgot password below." : /email not confirmed/i.test(m) ? "This account is not confirmed yet. Write to support@pairhost.co." : netText(m) ? "Pairhost could not be reached. Check your connection and try again." : m; };
   function signinView(next) {
     const email = el("input", { type: "email", name: "email", required: true, autocomplete: "username", inputmode: "email", autocapitalize: "none", autocorrect: "off", spellcheck: "false", enterkeyhint: "next", placeholder: "you@example.com" });  // username, so a password manager pairs it with the password (v218)
@@ -1310,18 +1319,18 @@
         const { data: menu, error: me } = await sb.from("lead_question_menu").select("id, question").eq("active", true).order("sort");
         if (me || !menu || !menu.length) return toast("The questions could not load. Try again in a minute.", "err");
         const opts = el("div", { class: "checks", role: "radiogroup", "aria-label": "Questions", style: "display:grid;gap:8px" }, menu.map((q) => el("label", {}, el("input", { type: "radio", name: "qid", value: q.id, required: true }), q.question)));
-        const f = el("form", { class: "form", onsubmit: async (e) => { e.preventDefault(); const qid = (f.querySelector("input[name=qid]:checked") || {}).value; if (!qid) return toast("Choose a question first", "err"); const b = f.querySelector("button[type=submit]"); b.disabled = true; try { const { error } = await sb.rpc("lead_ask", { p_offer_id: o.offer_id, p_text: qid }); if (error) throw error; closeModal(); toast("Question sent. The owner sees it on their request page."); reload(); } catch (err) { toast(err.message, "err"); b.disabled = false; } } },
+        const f = el("form", { class: "form", onsubmit: async (e) => { e.preventDefault(); const qid = (f.querySelector("input[name=qid]:checked") || {}).value; if (!qid) return toast("Choose a question first", "err"); const b = f.querySelector("button[type=submit]"); b.disabled = true; try { const { error } = await sb.rpc("lead_ask", { p_offer_id: o.offer_id, p_text: qid }); if (error) throw error; closeModal(); toast("Question sent. The owner sees it on their request page."); reload(); } catch (err) { toast(leadErr(err), "err"); b.disabled = false; } } },
           opts, el("p", { class: "fine", style: "text-align:left" }, "The owner answers by picking one of a few short answers. Names and contact details are shared after you accept."), el("button", { class: "btn primary lg", type: "submit" }, "Send question"));
         openModal(el("div", {}, el("h2", {}, "Ask the owner one question"), f)); } }, "Ask one question") : null;
       card.append(el("div", { class: "ft" }, el("span", {}, ""), el("div", { style: "display:flex;gap:6px;flex-wrap:wrap" }, ask,
-        el("button", { class: "btn", type: "button", onclick: async (e) => { if (!confirm("Pass on this lead? It moves to the next co-host.")) return; e.target.disabled = true; const { error } = await sb.rpc("pass_lead", { p_offer_id: o.offer_id }); if (error) { e.target.disabled = false; return toast(error.message, "err"); } track("lead_passed"); reload(); } }, "Pass"),
+        el("button", { class: "btn", type: "button", onclick: async (e) => { if (!confirm("Pass on this request? It will not be offered to you again.")) return; e.target.disabled = true; const { error } = await sb.rpc("pass_lead", { p_offer_id: o.offer_id }); if (error) { e.target.disabled = false; return toast(leadErr(error), "err"); } track("lead_passed"); reload(); } }, "Pass"),
         el("button", { class: "btn primary", type: "button", onclick: async (e) => { e.target.disabled = true; e.target.classList.add("is-loading"); const { error } = await sb.rpc("accept_lead", { p_offer_id: o.offer_id }); e.target.classList.remove("is-loading");
-          if (error) { const taken = /accepted this request first/.test(error.message || ""); e.target.disabled = taken; cardMsg(card, netText(error.message) ? "Pairhost could not be reached. Check your connection and try again." : error.message, taken ? "info" : "err"); if (taken) { track("lead_accept_taken"); setTimeout(reload, 2500); } return; }
+          if (error) { const taken = /accepted this request first/.test(error.message || ""); e.target.disabled = taken; cardMsg(card, netText(error.message) ? "Pairhost could not be reached. Check your connection and try again." : leadErr(error), taken ? "info" : "err"); if (taken) { track("lead_accept_taken"); setTimeout(reload, 2500); } return; }
           track("lead_accepted"); reload(); } }, "Accept"))));
     }
     if (o.offer_status === "accepted") {
       const box = el("div", { class: "note saved-note", style: "margin-top:8px;font-size:14px" }, "Loading contact…"); card.append(box);
-      sb.rpc("lead_contact", { p_offer_id: o.offer_id }).then(({ data, error }) => { if (error || !data) return (box.textContent = error ? error.message : "Contact not available."); box.replaceChildren(...[
+      sb.rpc("lead_contact", { p_offer_id: o.offer_id }).then(({ data, error }) => { if (error || !data) return (box.textContent = error ? leadErr(error) : "Contact not available."); box.replaceChildren(...[
         el("div", {}, el("b", {}, "Owner: "), data.name || "Name not given", el("br"), data.email ? el("a", { href: `mailto:${data.email}`, style: "text-decoration:underline" }, data.email) : null, data.email && data.phone ? " · " : null, data.phone ? el("a", { href: `tel:${data.phone}`, style: "text-decoration:underline" }, data.phone) : null),
         data.listing_url ? el("div", { style: "margin-top:8px" }, "Listing: ", el("a", { href: /^https?:/.test(data.listing_url) ? data.listing_url : "https://" + data.listing_url, target: "_blank", rel: "noopener", style: "text-decoration:underline" }, data.listing_url)) : null,
         data.note ? el("div", { style: "margin-top:8px" }, el("b", {}, "Owner's note: "), data.note) : null,
@@ -1330,18 +1339,18 @@
       else card.append(el("div", { class: "ft" }, el("span", {}, ""), el("button", { class: "btn", type: "button", onclick: () => {
         const why = el("select", { required: true }, el("option", { value: "" }, "Choose a reason"), el("option", { value: "wrong_contact" }, "The contact is wrong"), el("option", { value: "no_answer" }, "No answer after two messages in 7 days"), el("option", { value: "outside_town" }, "The home is not where the request says"), el("option", { value: "other" }, "Something else"));
         const note = el("textarea", { rows: 3, maxlength: 400, placeholder: "What happened (optional)" });
-        const f = el("form", { class: "form", onsubmit: async (e) => { e.preventDefault(); const b = f.querySelector("button[type=submit]"); b.disabled = true; try { const { error } = await sb.rpc("lead_bad", { p_offer_id: o.offer_id, p_reason: why.value, p_note: note.value }); if (error) throw error; track("lead_credit_requested", { reason: why.value }); closeModal(); toast("Reported. Pairhost reviews it."); reload(); } catch (err) { toast(err.message, "err"); b.disabled = false; } } },
-          field("Reason", why), field("Details", note), el("button", { class: "btn primary lg", type: "submit" }, "Report this lead"));
-        openModal(el("div", {}, el("h2", {}, "This lead was bad"), f)); } }, "This lead was bad")));
+        const f = el("form", { class: "form", onsubmit: async (e) => { e.preventDefault(); const b = f.querySelector("button[type=submit]"); b.disabled = true; try { const { error } = await sb.rpc("lead_bad", { p_offer_id: o.offer_id, p_reason: why.value, p_note: note.value }); if (error) throw error; track("lead_credit_requested", { reason: why.value }); closeModal(); toast("Reported. Pairhost reviews it."); reload(); } catch (err) { toast(leadErr(err), "err"); b.disabled = false; } } },
+          field("Reason", why), field("Details", note), el("button", { class: "btn primary lg", type: "submit" }, "Send report"));
+        openModal(el("div", {}, el("h2", {}, "Report a problem with this request"), f)); } }, "Report a problem")));
     }
     return card;
   }
   function ownerLeadsSection() {
     const host = el("div", { class: "dash-sec" }); const body = el("div", {}, el("div", { class: "tile" }, el("p", {}, "Loading…")));
-    host.append(el("div", { class: "results-hd" }, el("h2", {}, "Leads"), el("span", { class: "count" }, "Owners who asked for a co-host")), body);
+    host.append(el("div", { class: "results-hd" }, el("h2", {}, "Offered to you"), el("span", { class: "count" }, "Owners who asked for a co-host")), body);
     const load = async () => {
       const { data, error } = await sb.from("lead_cards").select("*").order("offered_at", { ascending: false }).limit(50);
-      if (error) return body.replaceChildren(el("div", { class: "tile" }, el("p", {}, "Leads could not load. Try again in a minute.")));
+      if (error) return body.replaceChildren(el("div", { class: "tile" }, el("p", {}, "The requests could not load. Try again in a minute.")));
       if (!data.length) return body.replaceChildren(el("div", { class: "tile" }, el("p", {}, "No requests offered to you yet. When an owner asks for help where you work, or for remote help you offer, the request appears here with 24 hours to accept. During prelaunch, accepting is free.")));
       body.replaceChildren(el("div", { class: "posts" }, data.map((o) => leadCard(o, load))));
     };
@@ -1351,11 +1360,11 @@
     const host = el("div", { class: "dash-sec", "data-cohost-stats": "1" });
     sb.rpc("my_lead_stats").then(({ data: d, error }) => {
       if (error || !d) { host.dataset.err = error ? error.message : "empty"; return; }
-      const stat = (k, v) => el("div", { class: "rq-stat" }, el("b", {}, String(v)), el("span", {}, k));
+      const stat = (k, v) => el("div", { class: "rq-stat" }, el("b", { class: /^\d+$/.test(String(v)) ? "" : "txt" }, String(v)), el("span", {}, k));
       const rt = d.median_response_minutes == null ? "none yet" : d.median_response_minutes < 60 ? `${d.median_response_minutes} min` : `${Math.round(d.median_response_minutes / 6) / 10} h`;
-      host.replaceChildren(el("div", { class: "results-hd" }, el("h2", {}, "Your lead numbers")),
+      host.replaceChildren(el("div", { class: "results-hd" }, el("h2", {}, "Your numbers")),
         el("div", { class: "tile" }, el("div", { class: "rq-stats", style: "grid-template-columns:repeat(3,1fr)" }, stat("offered", d.offered), stat("accepted", d.accepted), stat("expired", d.expired)),
-          el("div", { class: "rq-stats", style: "grid-template-columns:repeat(3,1fr)" }, stat("open now", d.open), stat("credits", `${d.credited}${d.credit_requested ? " +" + d.credit_requested + " asked" : ""}`), stat("median reply", rt)),
+          el("div", { class: "rq-stats", style: "grid-template-columns:repeat(3,1fr)" }, stat("open now", d.open), stat(d.credit_requested > 0 ? `reports upheld, ${d.credit_requested} in review` : "reports upheld", d.credited), stat("median reply", rt)),
           el("p", { class: "fine", style: "text-align:left;margin:10px 0 0" }, "During prelaunch every request is free. An offer closes 24 hours after it reaches you.")));
     });
     return host;
@@ -1442,7 +1451,7 @@
         : el("div", { class: "posts" }, rows.map((r) => {
           const acc = r.accepted || [], n = +r.offered || 0;
           const status = acc.length ? "Accepted" : (REQ_STATE[r.state] || "Open");
-          const stat = (k, v) => el("div", { class: "rq-stat" }, el("b", {}, String(v)), el("span", {}, k));
+          const stat = (k, v) => el("div", { class: "rq-stat" }, el("b", { class: /^\d+$/.test(String(v)) ? "" : "txt" }, String(v)), el("span", {}, k));
           return el("div", { class: "post req-card" },
             el("div", { class: "top" }, el("h3", {}, `${r.place || (r.town_slug ? HM.townName(r.town_slug) : "Your request")}${r.country && r.country !== "United States" ? ", " + r.country : ""}${r.bedrooms != null ? ", " + (r.bedrooms === 0 ? "studio" : r.bedrooms + " BR") : ""}`), el("span", { class: "st " + (acc.length ? "launching" : "live") }, status)),
             el("div", { class: "m" }, `Sent ${ago(r.created_at)}${r.job ? " · " + r.job : ""}`),
@@ -1536,7 +1545,7 @@
     if (sb && isOwnerSide()) { const g = ownerGradesSection(); g.hidden = true; main.append(g); new MutationObserver(() => { g.hidden = !g.querySelector(".gr-card"); }).observe(g, { childList: true, subtree: true }); }
     if (S.profile?.is_admin) main.append(el("div", { class: "dash-sec" }, el("a", { class: "btn", href: "/admin" }, "Admin panel")));
     main.append(el("div", { class: "dash-sec" }, el("div", { class: "results-hd" }, el("h2", {}, "Account")), el("div", { class: "tile acct-tile" },
-      el("p", {}, `Signed in as ${S.user.email}.`), el("div", { class: "row-btns" }, el("a", { class: "btn", href: "/preferences" }, "Email and text choices"), el("button", { class: "btn primary", type: "button", onclick: signOut }, "Sign out")))));
+      el("p", {}, `Signed in as ${S.user.email}.`), el("div", { class: "row-btns" }, el("a", { class: "btn", href: "/preferences" }, "Email and text choices"), el("button", { class: "btn", type: "button", onclick: signOut }, "Sign out")))));
     if (sb) main.append(el("div", { class: "dash-sec danger" }, el("div", { class: "results-hd" }, el("h2", {}, "Delete account")), el("div", { class: "tile" }, el("p", {}, "Delete your account: your profile, conversations, photos, documents and your sign-in."), el("button", { class: "btn danger", onclick: deleteAccountDialog }, "Delete my account"))));
     return main;
   }
