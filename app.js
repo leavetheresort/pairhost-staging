@@ -525,7 +525,7 @@
       const acc = (s.accepted_cohosts || []).length ? s.accepted_cohosts[0] : null;
       const help = s.job ? `${String(s.job).charAt(0).toUpperCase()}${String(s.job).slice(1)}` : "";
       const nr = (+s.forward || 0) + (+s.picked || 0);
-      const st = acc ? `Introduced to ${acc.name || "a co-host"}` : s.state === "closed" ? (s.unchosen ? "Closed: no co-host was chosen in time" : "Closed: no co-host is waiting for your choice") : nr > 0 ? `${pl(nr, "co-host is", "co-hosts are")} ready for you to choose from` : s.open_offers > 0 ? `Offered to ${s.open_offers} co-host${s.open_offers === 1 ? "" : "s"}, none forward yet` : s.offered > 0 ? "Still open" : s.fit_count === 0 ? "Waiting for a co-host who fits" : "Saved";
+      const st = acc ? `Introduced to ${acc.name || "a co-host"}` : s.state === "closed" ? (s.unchosen ? "Closed: no co-host was chosen in time" : "Closed: no co-host is waiting for your choice") : nr > 0 ? `${pl(nr, "co-host is", "co-hosts are")} ready for you to choose from` : s.open_offers > 0 ? `Offered to ${s.open_offers} co-host${s.open_offers === 1 ? "" : "s"}` : s.offered > 0 ? "Still open" : s.fit_count === 0 ? "Waiting for a co-host who fits" : "Saved";
       line.replaceChildren(el("span", { class: "chip" + (acc ? " ok" : "") }, st), help ? ` ${help}` : "", s.bedrooms != null ? `, ${s.bedrooms === 0 ? "studio" : s.bedrooms + " bedroom" + (s.bedrooms === 1 ? "" : "s")}` : "");
     }).catch(failed);
     return line;
@@ -688,7 +688,7 @@ const lookNote = lookAgain ? el("div", { class: "note look-again", role: "note" 
       intro ? el("p", { class: "lead-sm" }, s.choose_open && untilDay ? `Not the right fit? You can still choose another until ${untilWhen}.` : untilDay ? `The time to choose another co-host ended on ${untilDay}.` : s.choose_open && chooseBy ? `Choose by ${byWhen}.` : "") : null,
       !intro && !full && chooseBy && s.choose_open ? el("p", { class: "lead-sm choose-by" }, el("b", {}, `Choose by ${byWhen}.`), " After that this request closes.") : null,
       ready.length ? el("p", { class: "fine trust-line", style: "text-align:left;margin:0 0 4px" }, "Pairhost approved each of these profiles before offering them your request. Experience, homes, fees and the lines under \"They say\" are what each co-host entered, with fees rounded.") : null,
-      intro && s.choose_open && !ready.length ? el("p", { class: "fine", style: "text-align:left" }, more ? "No other co-host has put themselves forward yet." : "No other co-host is waiting for your choice.") : null,
+      intro && s.choose_open && !ready.length ? el("p", { class: "fine", style: "text-align:left" }, "No other co-host is waiting for your choice.") : null,
       ready.length ? el("ul", { class: "cand-list", style: `--n:${ready.length};--nf:${nFacts};--rows:${nFacts + 3}`, "aria-label": intro ? "Other co-hosts you can choose" : "Co-hosts you can choose from" }, ready.map(candCard)) : null,
       anyReviews ? el("p", { class: "fine", style: "text-align:left;margin:10px 0 0" }, "Reviews come from owners who were introduced through Pairhost and said they hired the co-host.") : null);
     const narrowNote = !(s.no_fit === "help" && !acc.length && !s.offered && /Full management/.test(s.job || "")) ? null : (() => {
