@@ -552,9 +552,9 @@
     : r && r.reason === "accepted" ? "You already sent this request and you chose a co-host, so it was not changed. Tell them what changed when you talk."
     : r && r.reason === "closed" ? "You already sent this request and it is closed, so it was not changed. You can send a new request at any time." : REPEAT_SAME;
   const sayLive = (msg) => { let n = document.getElementById("sr-live"); if (!n) { n = el("p", { id: "sr-live", class: "sr-only", role: "status" }); document.body.append(n); } n.textContent = msg; };
-  let refreshNow = () => {};
   async function viewRequest(token, answered, repeatNote, deadline) {
     if (!token) return viewRequestForm();
+    let refreshNow = () => {};   // this page's own: a refresh builds a page it may throw away, and that one must not take this over
     { const t = String(token).trim().toLowerCase().replace(/[.,;:!?)\]>]+$/, ""); if (TOKEN_RE.test(t)) token = t; }  // a link pasted in capitals or with a full stop after it still opens
     setMeta("Your request · Pairhost", "Where your co-host request stands.", "/request"); const m = document.head.querySelector('meta[name="robots"]') || document.head.appendChild(Object.assign(document.createElement("meta"), { name: "robots" })); m.content = "noindex";
     const wrap = el("div", { class: "wrap board", style: "max-width:720px" }, el("p", { class: "eyebrow" }, "Your request"));
