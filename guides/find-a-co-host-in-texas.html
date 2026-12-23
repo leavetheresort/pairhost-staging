@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head><meta name="robots" content="noindex,nofollow">
+  <meta charset="utf-8">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <script>
+    // v217: Sentry loads late (after the page is interactive), so failures while the page starts would go unseen. This small script buffers them
+    // (at most 20) until shInitSentry has run and calls shFlushEarlyErrors, which hands them to Sentry with the tag phase=startup. After that
+    // Sentry's own handlers take over and these listeners record nothing, so nothing is reported twice. It never throws.
+    (function () {
+      var q = [], ready = false, w = window;
+      function add(v, type) { try { if (!ready && q.length < 20) q.push({ v: v, type: type }); } catch (e) {} }
+      function clean(u) { try { var x = new URL(u, location.href); return x.origin + x.pathname; } catch (e) { return String(u || ""); } }
+      w.addEventListener("error", function (e) {
+        try {
+          var t = e && e.target;
+          if (t && t !== w && (t.tagName === "SCRIPT" || t.tagName === "LINK")) {
+            var msg = "Failed to load " + t.tagName.toLowerCase() + " " + clean(t.src || t.href);
+            if (!ready) add(msg, "resource");
+            else if (w.Sentry && w.Sentry.captureMessage) w.Sentry.captureMessage(msg, "error");
+            return;
+          }
+          if (!ready) add(e && e.error ? e.error : (e && e.message) || "Unknown error", "onerror");
+        } catch (x) {}
+      }, true);
+      w.addEventListener("unhandledrejection", function (e) { try { if (!ready) add(e ? e.reason : "Unknown rejection", "onunhandledrejection"); } catch (x) {} });
+      w.shFlushEarlyErrors = function () {
+        ready = true;
+        var S = w.Sentry, items = q.splice(0, q.length);
+        if (!S || !S.withScope) return;
+        items.forEach(function (it) {
+          try {
+            S.withScope(function (sc) {
+              sc.setTag("phase", "startup");
+              if (it.v instanceof Error) S.captureException(it.v, { mechanism: { type: it.type === "resource" ? "onerror" : it.type, handled: false } });
+              else S.captureMessage(it.type === "onunhandledrejection" ? "Unhandled promise rejection: " + String(it.v) : String(it.v), "error");
+            });
+          } catch (x) {}
+        });
+      };
+    })();
+  </script>
+  <script>if(window.top!==window.self){try{window.top.location=window.self.location}catch(e){document.documentElement.style.display="none"}}</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Find a co-host in Texas: what to settle first · Pairhost</title>
+  <meta name="description" content="Before someone else runs your Texas rental: the real estate license rule, hotel occupancy tax, city registration in four markets, and what to ask a co-host.">
+  <meta property="og:title" content="Find a co-host in Texas: what to settle first · Pairhost">
+  <meta property="og:description" content="Before someone else runs your Texas rental: the real estate license rule, hotel occupancy tax, city registration in four markets, and what to ask a co-host.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://pairhost.co/guides/find-a-co-host-in-texas">
+  <meta property="og:site_name" content="Pairhost">
+  <meta property="og:image" content="https://pairhost.co/brand/og/guides.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Pairhost: co-hosts for short-term rentals">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Find a co-host in Texas: what to settle first · Pairhost">
+  <meta name="twitter:description" content="Before someone else runs your Texas rental: the real estate license rule, hotel occupancy tax, city registration in four markets, and what to ask a co-host.">
+  <meta name="twitter:image" content="https://pairhost.co/brand/og/guides.png">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="color-scheme" content="light">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Pairhost">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png">
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
+  <link rel="preload" href="/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/allison-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css?v=220-74c91f3b">
+  <link rel="canonical" href="https://pairhost.co/guides/find-a-co-host-in-texas">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Find a co-host in Texas: what to settle first", "description": "Before someone else runs your Texas rental: the real estate license rule, hotel occupancy tax, city registration in four markets, and what to ask a co-host.", "image": "https://pairhost.co/brand/og/guides.png", "mainEntityOfPage": "https://pairhost.co/guides/find-a-co-host-in-texas", "dateModified": "2026-12-22", "author": {"@type": "Organization", "name": "Pairhost", "url": "https://pairhost.co/"}, "publisher": {"@type": "Organization", "name": "Pairhost", "logo": {"@type": "ImageObject", "url": "https://pairhost.co/brand/pairhost-wordmark.png"}}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Pairhost", "item": "https://pairhost.co/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://pairhost.co/guides"}, {"@type": "ListItem", "position": 3, "name": "Find a co-host in Texas: what to settle first", "item": "https://pairhost.co/guides/find-a-co-host-in-texas"}]}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Does a co-host need a real estate license in Texas?", "acceptedAnswer": {"@type": "Answer", "text": "TREC says it depends on the duties: see the license section above. Its answer does not mention short stays, so ask TREC or a Texas real estate lawyer about your own list of tasks."}}, {"@type": "Question", "name": "Does my booking platform pay the Texas hotel occupancy tax?", "acceptedAnswer": {"@type": "Answer", "text": "A platform that has agreed with owners to collect the state tax must collect and send it in. For bookings on your own website or through a platform that does not collect it, you must do that yourself. Ask your city and county about local tax."}}, {"@type": "Question", "name": "Do I have to register my rental with the city?", "acceptedAnswer": {"@type": "Answer", "text": "It depends on where the home is. Some cities require a license, permit or registration. Ask the city, or the county if you are outside city limits, and read your homeowners' association documents."}}]}</script>
+</head>
+<body>
+  <a class="skip" href="#app">Skip to content</a>
+  <header class="hdr">
+    <div class="wrap">
+      <a class="logo" href="/" aria-label="Pairhost Co-hosts for short-term rentals."><span class="wm" aria-hidden="true"><span class="wm-caps">Pair</span><span class="wm-script">host</span></span></a>
+      <!-- before the nav in the DOM so Tab from Menu reaches the first menu link (v218); flex order keeps it on the right -->
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-nav">Menu</button>
+      <nav class="nav" id="main-nav" aria-label="Main">
+        <a href="/request" class="keep">Find a co-host</a>
+        <a href="/cohosts" class="keep">Join as a co-host</a>
+        <a href="/pricing">Pricing</a>
+        <a href="/help">Help</a>
+        <a href="/signin" class="nav-signin">Sign in</a>
+      </nav>
+      <div id="auth-slot"></div>
+    </div>
+  </header>
+
+  <main id="app" tabindex="-1"><div class="wrap board" style="max-width:820px"><article class="guide doc"><span class="eyebrow">Guide for owners</span><h1>Find a co-host in Texas</h1><p class="lead">A co-host helps you run a home that guests book for short stays. You stay the owner. This page is general information, not legal or tax advice, and its sources were read on 22 December 2026. Before you let someone else run a rental in Texas, settle these four points:</p><ol><li><b>License.</b> The Texas Real Estate Commission (TREC) says a license is required to show or lease a home for the owner for pay, and for any person who controls the acceptance or deposit of rent from a resident of a single-family residential property.</li><li><b>Tax.</b> Texas hotel occupancy tax applies to short-term rentals. Write down who collects, files and pays it for each way guests book.</li><li><b>City rules.</b> Some cities require a license, permit or registration, and some ask for a local contact who can respond.</li><li><b>Other rules.</b> Read your county&#x27;s rules and your homeowners&#x27; association documents before you promise anyone a full calendar.</li></ol><h2>Check whether your co-host needs a real estate license</h2><p>TREC answers the question &quot;Does a property manager have to be licensed?&quot; this way:</p><p>&quot;It depends on what the property manager is doing for the property owner.&quot;</p><p>&quot;If the duties include showing or leasing the property for the owner for which the manager gets paid, a license is required.&quot;</p><p>It adds that a license is also required for any person who controls the acceptance or deposit of rent from a resident of a single-family residential property (<a href="https://www.trec.texas.gov/q-does-property-manager-have-be-licensed">TREC</a>).</p><p>That answer does not mention short stays. Do not assume either way. List what your co-host will do, including who takes guests&#x27; money, and ask TREC or a Texas real estate lawyer whether that list needs a license.</p><p>If your co-host holds a sales agent license, ask who the sponsoring broker is. TREC says a sales agent must be sponsored by a licensed broker to perform any act of real estate services (<a href="https://www.trec.texas.gov/become-licensed/sales-agent">TREC</a>).</p><h2>What a co-host does there</h2><p>The work splits into two parts. Screen work covers guest messages, prices, the calendar and the listing. Home work covers keys, cleaning, supplies, repairs and a walk-through after a stay.</p><p>One person can do both, or you can use a local person for the home and a remote co-host for the screen. In some Texas cities the local part matters for the rules too: see the contact requirements below. Our guide to <a href="/guides/hire-a-remote-co-host">hiring a remote co-host</a> covers the screen side.</p><h2>State tax on short stays</h2><p><b>The tax.</b> The state hotel occupancy tax rate is 6 percent. The Comptroller says it must be collected and sent to the Comptroller&#x27;s office for all short-term rentals in Texas, meaning stays of 29 days or less (<a href="https://comptroller.texas.gov/taxes/hotel/faq.php">Comptroller FAQ</a>). It applies to rooms or space costing $15 or more a day. The owner, operator or manager collects it from guests, and property management companies and other third-party rental companies may also be responsible (<a href="https://comptroller.texas.gov/taxes/hotel/">Comptroller</a>).</p><p><b>Platform bookings.</b> A platform that has agreed with owners to collect the state tax must collect and send it in. Owners who use only such platforms do not collect the state tax themselves (<a href="https://comptroller.texas.gov/taxes/hotel/faq.php">Comptroller FAQ</a>). Airbnb says it collects the 6 percent on the listing price, including any cleaning fee, for stays of 29 nights or fewer (<a href="https://www.airbnb.com/help/article/2331">Airbnb Help</a>).</p><p><b>Direct bookings and other sites.</b> For bookings made on your own website or through a platform that does not collect the tax, you must collect and send in the state tax (<a href="https://comptroller.texas.gov/taxes/hotel/faq.php">Comptroller FAQ</a>). The Comptroller&#x27;s <a href="https://comptroller.texas.gov/taxes/hotel/faq.php">FAQ</a> says businesses that report the tax should send a completed Form AP-102, a hotel tax questionnaire, to the Comptroller&#x27;s local field office. Ask the Comptroller which of your fees are taxable.</p><p><b>Due dates and late charges.</b> Reports are monthly, due on the 20th of the following month, unless you qualify to file quarterly. The Comptroller charges $50 for each report filed after the due date. Tax paid 1 to 30 days late adds a 5 percent penalty, and over 30 days late adds 10 percent (<a href="https://comptroller.texas.gov/taxes/hotel/">Comptroller</a>).</p><p><b>Long stays.</b> A guest who stays at least 30 days in a row can be exempt. Without written notice from the guest in advance, the first 30 days are still taxed (<a href="https://comptroller.texas.gov/taxes/hotel/faq.php">Comptroller FAQ</a>).</p><h2>Local hotel tax</h2><p>Cities, some counties and special districts can add their own hotel tax. These local taxes are separate from the state filing, and they reach rooms costing $2 or more a day (<a href="https://comptroller.texas.gov/taxes/hotel/">Comptroller</a>).</p><p>Do not assume your platform covers every local tax or every local report. Airbnb says hosts must work out any other taxes they owe beyond those it collects (<a href="https://www.airbnb.com/help/article/2331">Airbnb Help</a>). Ask your city and county who collects, and whether you must file even when a platform pays.</p><h2>City rules in four markets</h2><p>Rules differ by city, county and homeowners&#x27; association. These are some of the points on each city&#x27;s own page; read it in full.</p><p><b>Austin.</b> Short-term rental owners and operators must be licensed by the city. A license lasts two years and does not transfer. The license number must be on all online listings, and the city says leaving it off could get a listing removed. A license holder who does not live in the Austin metro area must name a local contact who can respond within two hours of an emergency notice. Operators file quarterly tax reports even when a platform collects the city tax, and file a zero report when they have no receipts (<a href="https://www.austintexas.gov/development-services/short-term-rentals">City of Austin</a>).</p><p><b>Houston.</b> The city requires registration for rentals of under 30 consecutive days. It asks for a property owner authorization and the name and phone number of an emergency contact person or call center. You must also complete the city&#x27;s required human trafficking training course and keep the certificate to show the city on request. Listings that are not only on Airbnb need proof of hotel tax remittance or registration on a remitting platform. Hosts must give the city&#x27;s registration number to the listing platform. <b>The city says it will begin telling platforms on January 1, 2027 to remove listings that are not registered.</b> If your Houston home takes short stays and has no certificate, deal with that now (<a href="https://www.houstontx.gov/ara/str">City of Houston</a>).</p><p><b>San Antonio.</b> The city handles short-term rental permits and has a notarized form for a property owner to authorize one. Ask the city whether your home needs a permit before you take a booking. Its page gives a hotel occupancy tax rate of 9 percent for the city and 2 percent for Bexar County. It says owners or operators must send in all state, county and city hotel occupancy tax that applies, and must pay or report every month, even when the amount is zero (<a href="https://www.sa.gov/Directory/Departments/DSD/Constructing/Business-Commercial/STR">City of San Antonio</a>).</p><p><b>Galveston.</b> All short-term rental owners must register, and renew by December 31 each year. Registration and each renewal cost $250. The city says that failing to register or renew by the deadline means your listing is removed and you are fined. The city asks for a 24-hour contact who lives within one hour of the home. The registration number must appear in all listings (<a href="https://www.galvestontx.gov/1424/Short-term-Rental-Registration-and-Renew">City of Galveston</a>).</p><p>If your home is somewhere else, ask the city, or the county if you are outside city limits. If it belongs to a homeowners&#x27; association, read its documents for any limit on short stays.</p><h2>What to ask a co-host</h2><ol><li>Which of my tasks need a Texas real estate license, and do you hold one? What is the number? If you are a sales agent, who is your sponsoring broker?</li><li>Who receives guests&#x27; money?</li><li>Who files the state and local tax reports, including months with no bookings?</li><li>Who applies for and renews the city license, permit or registration, and in whose name?</li><li>Can you meet my city&#x27;s local contact rule? How fast can you reach the home at night?</li><li>Which level of access to my listing do you need, and why?</li><li>Who covers when you are ill or away?</li></ol><p>Our guide to <a href="/guides/compare-co-hosts">comparing co-hosts</a> helps you weigh the answers, and our <a href="/guides/co-host-agreement">agreement guide</a> helps you put them in writing. Check licenses on TREC&#x27;s own records, and check insurance and identity yourself.</p><h2>How Pairhost fits</h2><p>Pairhost introduces owners to co-hosts. You send a request without an account, up to three co-hosts who fit can put themselves forward, and you choose one. Only then do the two of you see each other&#x27;s contact details. It is free for owners. Pairhost may have no co-host for your part of Texas yet. Licenses, permits and registrations are for you to check.</p><h2>Frequently asked questions</h2><p><b>Does a co-host need a real estate license in Texas?</b></p><p>TREC says it depends on the duties: see the license section above. Its answer does not mention short stays, so ask TREC or a Texas real estate lawyer about your own list of tasks.</p><p><b>Does my booking platform pay the Texas hotel occupancy tax?</b></p><p>A platform that has agreed with owners to collect the state tax must collect and send it in. For bookings on your own website or through a platform that does not collect it, you must do that yourself. Ask your city and county about local tax.</p><p><b>Do I have to register my rental with the city?</b></p><p>It depends on where the home is. Some cities require a license, permit or registration. Ask the city, or the county if you are outside city limits, and read your homeowners&#x27; association documents.</p><h2>Sources (read 22 December 2026)</h2><ul><li>Texas Real Estate Commission, Does a property manager have to be licensed?: <a href="https://www.trec.texas.gov/q-does-property-manager-have-be-licensed" rel="noopener">https://www.trec.texas.gov/q-does-property-manager-have-be-licensed</a></li><li>Texas Real Estate Commission, Sales Agent: <a href="https://www.trec.texas.gov/become-licensed/sales-agent" rel="noopener">https://www.trec.texas.gov/become-licensed/sales-agent</a></li><li>Texas Comptroller, Hotel Occupancy Tax: <a href="https://comptroller.texas.gov/taxes/hotel/" rel="noopener">https://comptroller.texas.gov/taxes/hotel/</a></li><li>Texas Comptroller, Hotel Occupancy Tax FAQ: <a href="https://comptroller.texas.gov/taxes/hotel/faq.php" rel="noopener">https://comptroller.texas.gov/taxes/hotel/faq.php</a></li><li>Airbnb Help, tax collection in Texas: <a href="https://www.airbnb.com/help/article/2331" rel="noopener">https://www.airbnb.com/help/article/2331</a></li><li>City of Austin, Short-Term Rentals: <a href="https://www.austintexas.gov/development-services/short-term-rentals" rel="noopener">https://www.austintexas.gov/development-services/short-term-rentals</a></li><li>City of Houston, short-term rentals: <a href="https://www.houstontx.gov/ara/str" rel="noopener">https://www.houstontx.gov/ara/str</a></li><li>City of San Antonio, Short Term Rental: <a href="https://www.sa.gov/Directory/Departments/DSD/Constructing/Business-Commercial/STR" rel="noopener">https://www.sa.gov/Directory/Departments/DSD/Constructing/Business-Commercial/STR</a></li><li>City of Galveston, Short-term Rental Registration and Renewals: <a href="https://www.galvestontx.gov/1424/Short-term-Rental-Registration-and-Renew" rel="noopener">https://www.galvestontx.gov/1424/Short-term-Rental-Registration-and-Renew</a></li></ul><p><i>Pairhost is not affiliated with Airbnb. Check with the authority or a professional before you act.</i></p></article><div class="guide-cta"><h2>Ask for a co-host in Texas</h2><p>The button opens the request form with Texas and &quot;Either&quot; filled in, so your request can go to co-hosts on site and to co-hosts who work remotely. Asking is free for owners and needs no account. Anything you have already filled in there stays as it is.</p><p><a class="btn primary" href="/request" data-prefill="{&quot;country&quot;: &quot;United States&quot;, &quot;region&quot;: &quot;Texas&quot;, &quot;help_mode&quot;: &quot;either&quot;}">Ask for a co-host</a></p></div><script>document.querySelectorAll("a[data-prefill]").forEach(function(a){a.addEventListener("click",function(){try{var K="ph_request_draft",d=JSON.parse(sessionStorage.getItem(K)||"null")||{},p=JSON.parse(a.getAttribute("data-prefill")),G="ph_guide_prefill",g=JSON.parse(sessionStorage.getItem(G)||"null")||{},n=function(v){return[].concat(v==null||v===""?[]:v).sort().join("|")},free=function(k){return!n(d[k])||(k in g&&n(g[k])===n(d[k]))};if(p.country){if(!free("region")||d.place||!free("country")&&n(d.country)!==n(p.country)){delete p.country;delete p.region}else delete d.region}Object.keys(p).forEach(function(k){if(free(k))d[k]=g[k]=p[k]});sessionStorage.setItem(K,JSON.stringify(d));sessionStorage.setItem(G,JSON.stringify(g))}catch(e){}})})</script><nav class="guide-more" aria-labelledby="more-h"><h2 id="more-h">Related guides</h2><ul><li><a href="/guides/short-term-rental-local-contact">Who can be your short-term rental local contact?</a></li><li><a href="/guides/compare-co-hosts">How to compare two or three co-hosts and choose one</a></li><li><a href="/guides/co-host-agreement">What to put in a written co-host agreement</a></li></ul></nav></div></main>
+  <div id="boot-note" class="boot-note" role="status" hidden></div>
+
+  <footer>
+    <div class="wrap ft">
+      <div class="ft-brand"><a class="logo" href="/" aria-label="Pairhost home"><span class="wm" aria-hidden="true"><span class="wm-caps">Pair</span><span class="wm-script">host</span></span></a><p>Pairhost introduces short-term rental owners to co-hosts, in any country. It is run by Discovered In Travels in Pennsylvania, USA.</p><p class="ft-fine">&copy; 2026 Pairhost</p></div>
+      <div class="ft-col"><h2>For owners</h2><a href="/request">Find a co-host</a><a href="/check">Check a listing</a><a href="/guides">Guides</a></div>
+      <div class="ft-col"><h2>For co-hosts</h2><a href="/cohosts">Join as a co-host</a><a href="/pricing">Pricing</a><a href="/guides">Guides</a></div>
+      <div class="ft-col"><h2>Pairhost</h2><a href="/help">Help</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:support@pairhost.co">support@pairhost.co</a></div>
+    </div>
+  </footer>
+
+  <script src="/config.js?v=220-74c91f3b"></script>
+  <script>
+    // Sentry loads after the page is interactive: it only reports errors, so it must not block first paint.
+    function shInitSentry() {
+    // Error reporting only: no session replay, no performance tracing, no PII beyond the user id. Works on https and inside the iOS shell (pairhost://app).
+    if (window.Sentry && window.SH_CONFIG && window.SH_CONFIG.sentryDsn) {
+      // No identity in crash data (App Privacy label): no setUser, and account ids and claim tokens (?t=) are scrubbed from URLs in breadcrumbs and events.
+      var scrubIds = function (s) { return typeof s === "string" ? s.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "<id>").replace(/(eq\.|user_id=|sender_id=|claimed_by=|\bt=)[^&\s]+/gi, "$1<id>") : s; };
+      // v217: environment from the address. Localhost does not report at all (the buffer stays harmless there).
+      var host = location.hostname, env = location.protocol === "pairhost:" ? "ios-fallback" : /^(localhost|127\.0\.0\.1|\[::1\])$/.test(host) ? "" : (host === "pairhost.co" || host === "www.pairhost.co") ? "production" : host === "staging.pairhost.co" ? "staging" : "other";
+      if (!env) return;
+      Sentry.init({ dsn: SH_CONFIG.sentryDsn, environment: env, release: "pairhost@" + (SH_CONFIG.release || "2"), sampleRate: 1.0, tracesSampleRate: 0, autoSessionTracking: false, sendDefaultPii: false,
+        ignoreErrors: ["ResizeObserver loop", "Load failed", "NetworkError", "Failed to fetch"],
+        beforeBreadcrumb: function (b) { if (b && b.data) { if (b.data.url) b.data.url = scrubIds(b.data.url); if (b.data.to) b.data.to = scrubIds(b.data.to); if (b.data.from) b.data.from = scrubIds(b.data.from); } if (b && b.message) b.message = scrubIds(b.message); return b; },
+        beforeSend: function (ev) { delete ev.user; if (ev.request && ev.request.url) ev.request.url = scrubIds(ev.request.url); if (ev.message) ev.message = scrubIds(ev.message); if (ev.request && ev.request.headers) { for (var h in ev.request.headers) ev.request.headers[h] = scrubIds(ev.request.headers[h]); } if (ev.exception && ev.exception.values) ev.exception.values.forEach(function (x) { x.value = scrubIds(x.value); }); return ev; } });
+      Sentry.setTag("automated", navigator.webdriver ? "yes" : "no");
+      if (window.shFlushEarlyErrors) window.shFlushEarlyErrors();
+    }
+    }
+    window.addEventListener("load", function () {
+      var t = document.createElement("script");
+      t.src = "/vendor/sentry-8.45.0.min.js"; t.crossOrigin = "anonymous"; t.async = true;
+      t.onload = shInitSentry;
+      document.head.appendChild(t);
+    });
+  </script>
+  <script>
+    // v218: if the app is slow to start, say so; if one of its scripts fails, say that instead of leaving text with no form. The app removes this note the moment it starts.
+    (function () {
+      var n = document.getElementById("boot-note"), w = window;
+      var failed = false;
+      function show(html, final) { if (!n || w.__phStarted || (failed && !final)) return; if (final) failed = true; n.innerHTML = html; n.hidden = false; }
+      w.__phBootFail = function () { show('<p><b>This page did not load fully.</b></p><p>Reload to try again.</p><button type="button" class="btn primary" onclick="location.reload()">Reload</button>', true); };
+      if (/^\/(request|cohosts)(\/|$)/.test(location.pathname)) setTimeout(function () { show("<p>Loading the form...</p>"); }, 1500);
+      setTimeout(w.__phBootFail, 20000);
+    })();
+  </script>
+  <script src="/vendor/supabase.min.js"></script>
+  <script src="/data.js?v=220-74c91f3b" onerror="__phBootFail()"></script>
+  <script src="/app.js?v=220-74c91f3b" onerror="__phBootFail()"></script>
+  <script>
+    if ("serviceWorker" in navigator && location.protocol === "https:") {
+      window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+    }
+  </script>
+</body>
+</html>

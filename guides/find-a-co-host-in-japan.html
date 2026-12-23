@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head><meta name="robots" content="noindex,nofollow">
+  <meta charset="utf-8">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <script>
+    // v217: Sentry loads late (after the page is interactive), so failures while the page starts would go unseen. This small script buffers them
+    // (at most 20) until shInitSentry has run and calls shFlushEarlyErrors, which hands them to Sentry with the tag phase=startup. After that
+    // Sentry's own handlers take over and these listeners record nothing, so nothing is reported twice. It never throws.
+    (function () {
+      var q = [], ready = false, w = window;
+      function add(v, type) { try { if (!ready && q.length < 20) q.push({ v: v, type: type }); } catch (e) {} }
+      function clean(u) { try { var x = new URL(u, location.href); return x.origin + x.pathname; } catch (e) { return String(u || ""); } }
+      w.addEventListener("error", function (e) {
+        try {
+          var t = e && e.target;
+          if (t && t !== w && (t.tagName === "SCRIPT" || t.tagName === "LINK")) {
+            var msg = "Failed to load " + t.tagName.toLowerCase() + " " + clean(t.src || t.href);
+            if (!ready) add(msg, "resource");
+            else if (w.Sentry && w.Sentry.captureMessage) w.Sentry.captureMessage(msg, "error");
+            return;
+          }
+          if (!ready) add(e && e.error ? e.error : (e && e.message) || "Unknown error", "onerror");
+        } catch (x) {}
+      }, true);
+      w.addEventListener("unhandledrejection", function (e) { try { if (!ready) add(e ? e.reason : "Unknown rejection", "onunhandledrejection"); } catch (x) {} });
+      w.shFlushEarlyErrors = function () {
+        ready = true;
+        var S = w.Sentry, items = q.splice(0, q.length);
+        if (!S || !S.withScope) return;
+        items.forEach(function (it) {
+          try {
+            S.withScope(function (sc) {
+              sc.setTag("phase", "startup");
+              if (it.v instanceof Error) S.captureException(it.v, { mechanism: { type: it.type === "resource" ? "onerror" : it.type, handled: false } });
+              else S.captureMessage(it.type === "onunhandledrejection" ? "Unhandled promise rejection: " + String(it.v) : String(it.v), "error");
+            });
+          } catch (x) {}
+        });
+      };
+    })();
+  </script>
+  <script>if(window.top!==window.self){try{window.top.location=window.self.location}catch(e){document.documentElement.style.display="none"}}</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Finding a co-host for a short-term rental in Japan · Pairhost</title>
+  <meta name="description" content="Which permission a rental in Japan needs, when the law requires a registered administrator, lodging taxes to check, and what to ask a co-host before you choose.">
+  <meta property="og:title" content="Finding a co-host for a short-term rental in Japan · Pairhost">
+  <meta property="og:description" content="Which permission a rental in Japan needs, when the law requires a registered administrator, lodging taxes to check, and what to ask a co-host before you choose.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://pairhost.co/guides/find-a-co-host-in-japan">
+  <meta property="og:site_name" content="Pairhost">
+  <meta property="og:image" content="https://pairhost.co/brand/og/guides.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Pairhost: co-hosts for short-term rentals">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Finding a co-host for a short-term rental in Japan · Pairhost">
+  <meta name="twitter:description" content="Which permission a rental in Japan needs, when the law requires a registered administrator, lodging taxes to check, and what to ask a co-host before you choose.">
+  <meta name="twitter:image" content="https://pairhost.co/brand/og/guides.png">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="color-scheme" content="light">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Pairhost">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png">
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
+  <link rel="preload" href="/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/allison-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css?v=220-74c91f3b">
+  <link rel="canonical" href="https://pairhost.co/guides/find-a-co-host-in-japan">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Finding a co-host for a short-term rental in Japan", "description": "Which permission a rental in Japan needs, when the law requires a registered administrator, lodging taxes to check, and what to ask a co-host before you choose.", "image": "https://pairhost.co/brand/og/guides.png", "mainEntityOfPage": "https://pairhost.co/guides/find-a-co-host-in-japan", "dateModified": "2026-12-22", "author": {"@type": "Organization", "name": "Pairhost", "url": "https://pairhost.co/"}, "publisher": {"@type": "Organization", "name": "Pairhost", "logo": {"@type": "ImageObject", "url": "https://pairhost.co/brand/pairhost-wordmark.png"}}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Pairhost", "item": "https://pairhost.co/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://pairhost.co/guides"}, {"@type": "ListItem", "position": 3, "name": "Finding a co-host for a short-term rental in Japan", "item": "https://pairhost.co/guides/find-a-co-host-in-japan"}]}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Do I need a registered administrator for a private lodging home in Japan?", "acceptedAnswer": {"@type": "Answer", "text": "You must entrust the management work to one if the notified home has more than five guest rooms, or if you are away while guests are staying. There are exceptions, including short absences and some owners who live next door. See the section on registered administrators above."}}, {"@type": "Question", "name": "Can a co-host who is not registered do the work?", "acceptedAnswer": {"@type": "Answer", "text": "Where an administrator is required, an unregistered co-host can do part of the work only if your administrator sub-contracts it to them."}}, {"@type": "Question", "name": "How many days a year can a private lodging home take guests?", "acceptedAnswer": {"@type": "Answer", "text": "180 days at most, counted from noon on 1 April to noon on the next 1 April. Local ordinances can cut this further, so ask the city or ward about your address."}}, {"@type": "Question", "name": "Can I split the management work between several people?", "acceptedAnswer": {"@type": "Answer", "text": "Not where an administrator is required. All of it goes by contract to one administrator, who may sub-contract part of it but not all of it."}}]}</script>
+</head>
+<body>
+  <a class="skip" href="#app">Skip to content</a>
+  <header class="hdr">
+    <div class="wrap">
+      <a class="logo" href="/" aria-label="Pairhost Co-hosts for short-term rentals."><span class="wm" aria-hidden="true"><span class="wm-caps">Pair</span><span class="wm-script">host</span></span></a>
+      <!-- before the nav in the DOM so Tab from Menu reaches the first menu link (v218); flex order keeps it on the right -->
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-nav">Menu</button>
+      <nav class="nav" id="main-nav" aria-label="Main">
+        <a href="/request" class="keep">Find a co-host</a>
+        <a href="/cohosts" class="keep">Join as a co-host</a>
+        <a href="/pricing">Pricing</a>
+        <a href="/help">Help</a>
+        <a href="/signin" class="nav-signin">Sign in</a>
+      </nav>
+      <div id="auth-slot"></div>
+    </div>
+  </header>
+
+  <main id="app" tabindex="-1"><div class="wrap board" style="max-width:820px"><article class="guide doc"><span class="eyebrow">Guide for owners</span><h1>Finding a co-host for a short-term rental in Japan</h1><p class="lead">In Japan, the first question is what permission the home has, and who may look after it under that permission. Settle both before you choose a co-host.</p><h2>What a co-host does</h2><p>A co-host helps you run the home: guest messages, calendar and prices, cleaning, keys and supplies. &quot;Co-host&quot; is a booking site&#x27;s word, not a registration under Japanese law. Co-host access to a listing does not let anyone take over your legal duties.</p><h2>Start with the permission the home has</h2><p>The Japan Tourism Agency describes <a href="https://www.mlit.go.jp/kankocho/minpaku/overview/minpaku/index_en.html">three ways to offer this kind of lodging</a>:</p><div class="guide-table"><table><thead><tr><th>Route</th><th>What it takes</th><th>Main limits</th></tr></thead><tbody><tr><td>Private lodging (minpaku)</td><td>A notification under the Private Lodging Business Act</td><td>180 days a year at most; local ordinances can cut this further</td></tr><tr><td>Special zone lodging</td><td>Certification, only in designated zones</td><td>A minimum stay of 2 nights and 3 days; generally at least 25 square metres a room</td></tr><tr><td>Simple lodging</td><td>A permit under the Inns and Hotels Act</td><td>No yearly day limit; not allowed in residential zones</td></tr></tbody></table></div><p>This guide is mostly about the first route. For another one, ask the local office which rules apply to a co-host.</p><p>For private lodging, the 180 days are <a href="https://www.mlit.go.jp/kankocho/minpaku/overview/minpaku/law1_en.html">counted from noon on 1 April to noon on the next 1 April</a>. Airbnb says <a href="https://www.airbnb.com/help/article/3141">every listing in Japan needs a notification number</a>, or the details of one of the other two permissions.</p><h2>Check that the home qualifies</h2><p>An empty investment home may not qualify for private lodging. The home needs a <a href="https://www.mlit.go.jp/kankocho/minpaku/business/host/index_en.html">kitchen, bathroom, toilet and washstand</a>. It must also be <a href="https://www.city.kyoto.lg.jp/hokenfukushi/page/0000312078.html">at least one of these</a>:</p><ul><li>a home someone currently lives in as their main home</li><li>a home being advertised for a new resident</li><li>a home its owner, tenant or subtenant uses as a residence from time to time</li></ul><h2>Check the building and the town</h2><p>Before you file a notification, the <a href="https://www.mlit.go.jp/kankocho/minpaku/business/host/procedure.html">official procedure page</a> asks you to check these:</p><ul><li><b>A condominium:</b> the management rules must not prohibit private lodging. If they say nothing, the management association must not have decided against it.</li><li><b>A rented home:</b> the landlord must have agreed to subletting for this purpose.</li><li><b>Fire rules:</b> get a fire law compliance notice. Start with the fire station that covers the home.</li></ul><p>Then read the local ordinance. Two places show how they differ:</p><ul><li>Kyoto City generally allows private lodging in zones reserved for housing <a href="https://www.city.kyoto.lg.jp/hokenfukushi/page/0000312078.html">only from noon on 15 January to noon on 16 March</a>. There are exceptions, so ask the city about your home.</li><li>The same Kyoto page says that where the owner is away, an on-site manager must in principle be stationed in the home, in its building, or within a 10 minute walk (about 800 m).</li><li>Shinjuku ward in Tokyo <a href="https://www.city.shinjuku.lg.jp/kenkou/eisei03_002086.html">does not allow it in zones reserved for housing from Monday noon to Friday noon</a>.</li></ul><h2>When you must use a registered administrator</h2><p>Japan has a registered private lodging administrator (住宅宿泊管理業者). The Japan Tourism Agency says <a href="https://www.mlit.go.jp/kankocho/minpaku/business/host/entrust.html">you must entrust the management work to one</a> in either of these cases:</p><ul><li>the notified home has more than five guest rooms</li><li>you are away while guests are staying</li></ul><p><b>The next-door exception.</b> Being away does not by itself require an administrator when <a href="https://www.mlit.go.jp/kankocho/minpaku/business/host/procedure.html">both of these are true</a>:</p><ul><li>your own main home is in the same building or on the same plot as the notified home, or next to it, unless you clearly could not notice noise or other nuisance from it</li><li>the guest rooms you look after yourself add up to five or fewer</li></ul><p><b>Short absences</b> for daily life also do not count. The <a href="https://www.mlit.go.jp/kankocho/minpaku/business/host/entrust.html">measure is about 1 hour as a rule</a>, and up to about 2 hours where shops are far. Being out at work for long periods is not a short absence.</p><p>A host who is a registered administrator and does the management work on their own home <a href="https://laws.e-gov.go.jp/law/429AC0000000065">does not have to entrust it</a>.</p><p><b>It goes to one administrator, whole.</b> Where the rule applies, <a href="https://www.mlit.go.jp/kankocho/minpaku/business/host/entrust.html">all of the management work must be entrusted by contract to one administrator</a>. You cannot split it among several people or keep part of it yourself. The administrator may sub-contract part of it, but not all of it.</p><p>An administrator <a href="https://www.mlit.go.jp/kankocho/minpaku/business/acting/index_en.html">must be registered with the land ministry</a>, and renews every five years. Running this business without registration can bring <a href="https://www.mlit.go.jp/kankocho/minpaku/business/acting/attention.html">up to one year in prison, a fine of up to 1,000,000 yen, or both</a>.</p><p>So an unregistered co-host can do part of this work only if your administrator sub-contracts it to them.</p><p>If you live abroad, also read <a href="/guides/manage-airbnb-from-another-country">how to manage your Airbnb from another country</a>.</p><h2>Which duties go to the administrator</h2><p>The management work is <a href="https://laws.e-gov.go.jp/law/429AC0000000065">the duties in Articles 5 to 10 of the Act, plus upkeep of the home</a>. Where an administrator is required, all of this passes to them; otherwise it stays with you. The <a href="https://www.mlit.go.jp/kankocho/minpaku/business/host/responsibility01.html">main duties</a> are:</p><ul><li><b>Hygiene:</b> cleaning, airing, fresh bedding between guests, and at least 3.3 square metres of room space each.</li><li><b>Safety:</b> emergency lighting, evacuation routes and other fire and disaster measures.</li><li><b>Foreign guests:</b> equipment, transport and emergency guidance in other languages.</li><li><b>Register:</b> identity checks and guest records, kept three years, with nationality and passport number for guests with no address in Japan.</li><li><b>Neighbours:</b> explaining noise, waste and fire rules to guests, and answering complaints at any hour.</li></ul><h2>What stays with you</h2><p>These are <a href="https://laws.e-gov.go.jp/law/429AC0000000065">outside the management work</a>, even with an administrator:</p><ul><li><b>The sign:</b> put up the required sign where the public can see it.</li><li><b>The report:</b> file every two months, by the 15th of February, April, June, August, October and December. It <a href="https://www.mlit.go.jp/kankocho/minpaku/business/host/index_en.html">covers days and guest numbers, including guests by nationality</a>.</li><li><b>Bookings:</b> anyone arranging bookings for you, as agent or go-between, <a href="https://laws.e-gov.go.jp/law/429AC0000000065">must be a registered private lodging agent or a travel agency</a>. Ask before a co-host takes bookings.</li></ul><p>The report goes to the prefectural governor, or in some cities and Tokyo wards <a href="https://www.mlit.go.jp/kankocho/minpaku/overview/minpaku/law1_en.html">to the mayor</a>.</p><h2>Tax on stays and on income</h2><p>Some places charge a lodging tax that the operator collects from guests. It is charged per person per night. This is not a full list:</p><div class="guide-table"><table><thead><tr><th>Place</th><th>What the official page says</th></tr></thead><tbody><tr><td>Hokkaido</td><td><a href="https://www.pref.hokkaido.lg.jp/sm/zim/tax/218623.html">100, 200 or 500 yen</a>, by room charge; private lodging is included, and some cities add their own tax</td></tr><tr><td>Kyoto City</td><td><a href="https://www.city.kyoto.lg.jp/gyozai/page/0000236942.html">From 200 yen to 10,000 yen</a>, by room charge, from 1 March 2026; private lodging operators collect it</td></tr><tr><td>Osaka Prefecture</td><td><a href="https://www.pref.osaka.lg.jp/o050040/zei/alacarte/osakafunoshukuhakushisetsunishukuhakusuruminasama.html">Nothing under 5,000 yen, then 200 to 500 yen</a>; the <a href="https://www.pref.osaka.lg.jp/documents/81411/shukuhakuzei.pdf">leaflet for operators</a> covers private lodging</td></tr><tr><td>Tokyo</td><td>From 1 April 2027, <a href="https://www.tax.metro.tokyo.lg.jp/kazei/leisure/shuk/jigyousha/qa">3% on charges of 13,000 yen or more per person per night, counting cleaning and other charges every guest must pay, before consumption tax</a>; private lodging is added. If a stay can reach that, register with the Tokyo tax office as a collector (advance registration opened on 1 July 2026). No registration is needed if the charge is always under 13,000 yen per person per night.</td></tr></tbody></table></div><p>On income, a National Tax Agency page written for salaried people with side income says letting spare rooms to travellers gives <a href="https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1906.htm">miscellaneous income, not real estate income</a>. The agency also says private lodging stays are <a href="https://www.nta.go.jp/taxes/shiraberu/taxanswer/shohi/6226.htm">not exempt from consumption tax</a> in the way ordinary home rent is. Whether you must register or pay depends on your figures.</p><p>If you are not salaried, live abroad or let on a larger scale, ask a tax accountant in Japan what you must file, and whether you need a tax representative there.</p><h2>Access and cover on Airbnb</h2><p>If the home is listed on Airbnb, choose the <a href="https://www.airbnb.com/help/article/1534">co-host access level</a> with care. Airbnb says a full-access co-host can invite or remove other co-hosts without your approval, see earnings and payouts, and set the primary host. Start with calendar and messaging access if that covers the job.</p><p>Two more points on that page matter here:</p><ul><li>Airbnb&#x27;s host damage protection does not protect hosts with stays in Japan, where Japan Host Insurance applies. Check what cover your home has.</li><li>From December 2026, co-hosts can no longer manage guest refunds in the Resolution Center for listing owners outside the US, US territories and Brazil.</li></ul><h2>What to ask a co-host</h2><ol><li>Which permission does my home need, and have you worked under it?</li><li>Are you a registered private lodging administrator? What is your registration number?</li><li>If not, and I need one, which administrator do you work for, and what would they sub-contract to you?</li><li>Which local limits apply at this address, and must someone be stationed nearby?</li><li>Who checks identity and keeps the register? Will you help me prepare the two-monthly report?</li><li>Who can get to the home at night, and how soon?</li><li>Who collects and pays any lodging tax?</li><li>What is your fee, what does it cover, and what is extra? Ask for this in writing.</li><li>How do either of us end the arrangement?</li></ol><p>A registered administrator must <a href="https://www.mlit.go.jp/kankocho/minpaku/business/acting/index_en.html">explain the contract and give you documents before you sign</a>, including the services and the fee terms.</p><h2>How Pairhost fits in</h2><p>Pairhost introduces owners of short-term rentals to co-hosts. You send a request without an account, free for owners. Up to three co-hosts can put themselves forward and you pick one. Only then do you see each other&#x27;s contact details. There may be no co-host for your area yet. An introduction is not proof of registration or skill: check the number and read the contract yourself. Pairhost is not an administrator under Japanese law and gives no legal or tax advice. Its support is AI-assisted.</p><h2>Frequently asked questions</h2><p><b>Do I need a registered administrator for a private lodging home in Japan?</b></p><p>You must entrust the management work to one if the notified home has more than five guest rooms, or if you are away while guests are staying. There are exceptions, including short absences and some owners who live next door. See the section on registered administrators above.</p><p><b>Can a co-host who is not registered do the work?</b></p><p>Where an administrator is required, an unregistered co-host can do part of the work only if your administrator sub-contracts it to them.</p><p><b>How many days a year can a private lodging home take guests?</b></p><p>180 days at most, counted from noon on 1 April to noon on the next 1 April. Local ordinances can cut this further, so ask the city or ward about your address.</p><p><b>Can I split the management work between several people?</b></p><p>Not where an administrator is required. All of it goes by contract to one administrator, who may sub-contract part of it but not all of it.</p><p><i>This guide is general information, not legal, tax or insurance advice. The linked sources were read on 22 December 2026, and several are in Japanese. Pairhost is not affiliated with Airbnb.</i></p></article><div class="guide-cta"><h2>Ask for a co-host for your home in Japan</h2><p>The button opens the request form with Japan and &quot;Either&quot; filled in, for co-hosts on site and co-hosts who work remotely. Add the area of the home. Asking is free for owners and needs no account. Anything you have already filled in there stays as it is.</p><p><a class="btn primary" href="/request" data-prefill="{&quot;country&quot;: &quot;Japan&quot;, &quot;help_mode&quot;: &quot;either&quot;}">Ask for a co-host</a></p></div><script>document.querySelectorAll("a[data-prefill]").forEach(function(a){a.addEventListener("click",function(){try{var K="ph_request_draft",d=JSON.parse(sessionStorage.getItem(K)||"null")||{},p=JSON.parse(a.getAttribute("data-prefill")),G="ph_guide_prefill",g=JSON.parse(sessionStorage.getItem(G)||"null")||{},n=function(v){return[].concat(v==null||v===""?[]:v).sort().join("|")},free=function(k){return!n(d[k])||(k in g&&n(g[k])===n(d[k]))};if(p.country){if(!free("region")||d.place||!free("country")&&n(d.country)!==n(p.country)){delete p.country;delete p.region}else delete d.region}Object.keys(p).forEach(function(k){if(free(k))d[k]=g[k]=p[k]});sessionStorage.setItem(K,JSON.stringify(d));sessionStorage.setItem(G,JSON.stringify(g))}catch(e){}})})</script><nav class="guide-more" aria-labelledby="more-h"><h2 id="more-h">Related guides</h2><ul><li><a href="/guides/manage-airbnb-from-another-country">How to manage your Airbnb from another country</a></li><li><a href="/guides/compare-co-hosts">How to compare two or three co-hosts and choose one</a></li><li><a href="/guides/co-host-agreement">What to put in a written co-host agreement</a></li></ul></nav></div></main>
+  <div id="boot-note" class="boot-note" role="status" hidden></div>
+
+  <footer>
+    <div class="wrap ft">
+      <div class="ft-brand"><a class="logo" href="/" aria-label="Pairhost home"><span class="wm" aria-hidden="true"><span class="wm-caps">Pair</span><span class="wm-script">host</span></span></a><p>Pairhost introduces short-term rental owners to co-hosts, in any country. It is run by Discovered In Travels in Pennsylvania, USA.</p><p class="ft-fine">&copy; 2026 Pairhost</p></div>
+      <div class="ft-col"><h2>For owners</h2><a href="/request">Find a co-host</a><a href="/check">Check a listing</a><a href="/guides">Guides</a></div>
+      <div class="ft-col"><h2>For co-hosts</h2><a href="/cohosts">Join as a co-host</a><a href="/pricing">Pricing</a><a href="/guides">Guides</a></div>
+      <div class="ft-col"><h2>Pairhost</h2><a href="/help">Help</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:support@pairhost.co">support@pairhost.co</a></div>
+    </div>
+  </footer>
+
+  <script src="/config.js?v=220-74c91f3b"></script>
+  <script>
+    // Sentry loads after the page is interactive: it only reports errors, so it must not block first paint.
+    function shInitSentry() {
+    // Error reporting only: no session replay, no performance tracing, no PII beyond the user id. Works on https and inside the iOS shell (pairhost://app).
+    if (window.Sentry && window.SH_CONFIG && window.SH_CONFIG.sentryDsn) {
+      // No identity in crash data (App Privacy label): no setUser, and account ids and claim tokens (?t=) are scrubbed from URLs in breadcrumbs and events.
+      var scrubIds = function (s) { return typeof s === "string" ? s.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "<id>").replace(/(eq\.|user_id=|sender_id=|claimed_by=|\bt=)[^&\s]+/gi, "$1<id>") : s; };
+      // v217: environment from the address. Localhost does not report at all (the buffer stays harmless there).
+      var host = location.hostname, env = location.protocol === "pairhost:" ? "ios-fallback" : /^(localhost|127\.0\.0\.1|\[::1\])$/.test(host) ? "" : (host === "pairhost.co" || host === "www.pairhost.co") ? "production" : host === "staging.pairhost.co" ? "staging" : "other";
+      if (!env) return;
+      Sentry.init({ dsn: SH_CONFIG.sentryDsn, environment: env, release: "pairhost@" + (SH_CONFIG.release || "2"), sampleRate: 1.0, tracesSampleRate: 0, autoSessionTracking: false, sendDefaultPii: false,
+        ignoreErrors: ["ResizeObserver loop", "Load failed", "NetworkError", "Failed to fetch"],
+        beforeBreadcrumb: function (b) { if (b && b.data) { if (b.data.url) b.data.url = scrubIds(b.data.url); if (b.data.to) b.data.to = scrubIds(b.data.to); if (b.data.from) b.data.from = scrubIds(b.data.from); } if (b && b.message) b.message = scrubIds(b.message); return b; },
+        beforeSend: function (ev) { delete ev.user; if (ev.request && ev.request.url) ev.request.url = scrubIds(ev.request.url); if (ev.message) ev.message = scrubIds(ev.message); if (ev.request && ev.request.headers) { for (var h in ev.request.headers) ev.request.headers[h] = scrubIds(ev.request.headers[h]); } if (ev.exception && ev.exception.values) ev.exception.values.forEach(function (x) { x.value = scrubIds(x.value); }); return ev; } });
+      Sentry.setTag("automated", navigator.webdriver ? "yes" : "no");
+      if (window.shFlushEarlyErrors) window.shFlushEarlyErrors();
+    }
+    }
+    window.addEventListener("load", function () {
+      var t = document.createElement("script");
+      t.src = "/vendor/sentry-8.45.0.min.js"; t.crossOrigin = "anonymous"; t.async = true;
+      t.onload = shInitSentry;
+      document.head.appendChild(t);
+    });
+  </script>
+  <script>
+    // v218: if the app is slow to start, say so; if one of its scripts fails, say that instead of leaving text with no form. The app removes this note the moment it starts.
+    (function () {
+      var n = document.getElementById("boot-note"), w = window;
+      var failed = false;
+      function show(html, final) { if (!n || w.__phStarted || (failed && !final)) return; if (final) failed = true; n.innerHTML = html; n.hidden = false; }
+      w.__phBootFail = function () { show('<p><b>This page did not load fully.</b></p><p>Reload to try again.</p><button type="button" class="btn primary" onclick="location.reload()">Reload</button>', true); };
+      if (/^\/(request|cohosts)(\/|$)/.test(location.pathname)) setTimeout(function () { show("<p>Loading the form...</p>"); }, 1500);
+      setTimeout(w.__phBootFail, 20000);
+    })();
+  </script>
+  <script src="/vendor/supabase.min.js"></script>
+  <script src="/data.js?v=220-74c91f3b" onerror="__phBootFail()"></script>
+  <script src="/app.js?v=220-74c91f3b" onerror="__phBootFail()"></script>
+  <script>
+    if ("serviceWorker" in navigator && location.protocol === "https:") {
+      window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+    }
+  </script>
+</body>
+</html>

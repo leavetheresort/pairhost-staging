@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head><meta name="robots" content="noindex,nofollow">
+  <meta charset="utf-8">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <script>
+    // v217: Sentry loads late (after the page is interactive), so failures while the page starts would go unseen. This small script buffers them
+    // (at most 20) until shInitSentry has run and calls shFlushEarlyErrors, which hands them to Sentry with the tag phase=startup. After that
+    // Sentry's own handlers take over and these listeners record nothing, so nothing is reported twice. It never throws.
+    (function () {
+      var q = [], ready = false, w = window;
+      function add(v, type) { try { if (!ready && q.length < 20) q.push({ v: v, type: type }); } catch (e) {} }
+      function clean(u) { try { var x = new URL(u, location.href); return x.origin + x.pathname; } catch (e) { return String(u || ""); } }
+      w.addEventListener("error", function (e) {
+        try {
+          var t = e && e.target;
+          if (t && t !== w && (t.tagName === "SCRIPT" || t.tagName === "LINK")) {
+            var msg = "Failed to load " + t.tagName.toLowerCase() + " " + clean(t.src || t.href);
+            if (!ready) add(msg, "resource");
+            else if (w.Sentry && w.Sentry.captureMessage) w.Sentry.captureMessage(msg, "error");
+            return;
+          }
+          if (!ready) add(e && e.error ? e.error : (e && e.message) || "Unknown error", "onerror");
+        } catch (x) {}
+      }, true);
+      w.addEventListener("unhandledrejection", function (e) { try { if (!ready) add(e ? e.reason : "Unknown rejection", "onunhandledrejection"); } catch (x) {} });
+      w.shFlushEarlyErrors = function () {
+        ready = true;
+        var S = w.Sentry, items = q.splice(0, q.length);
+        if (!S || !S.withScope) return;
+        items.forEach(function (it) {
+          try {
+            S.withScope(function (sc) {
+              sc.setTag("phase", "startup");
+              if (it.v instanceof Error) S.captureException(it.v, { mechanism: { type: it.type === "resource" ? "onerror" : it.type, handled: false } });
+              else S.captureMessage(it.type === "onunhandledrejection" ? "Unhandled promise rejection: " + String(it.v) : String(it.v), "error");
+            });
+          } catch (x) {}
+        });
+      };
+    })();
+  </script>
+  <script>if(window.top!==window.self){try{window.top.location=window.self.location}catch(e){document.documentElement.style.display="none"}}</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Does Airbnb cover damage caused by a co-host? · Pairhost</title>
+  <meta name="description" content="Airbnb&#x27;s damage protection terms speak of damage caused by guests, invitees and their pets. What that means when a co-host breaks something.">
+  <meta property="og:title" content="Does Airbnb cover damage caused by a co-host? · Pairhost">
+  <meta property="og:description" content="Airbnb&#x27;s damage protection terms speak of damage caused by guests, invitees and their pets. What that means when a co-host breaks something.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://pairhost.co/guides/damage-who-pays">
+  <meta property="og:site_name" content="Pairhost">
+  <meta property="og:image" content="https://pairhost.co/brand/og/guides.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Pairhost: co-hosts for short-term rentals">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Does Airbnb cover damage caused by a co-host? · Pairhost">
+  <meta name="twitter:description" content="Airbnb&#x27;s damage protection terms speak of damage caused by guests, invitees and their pets. What that means when a co-host breaks something.">
+  <meta name="twitter:image" content="https://pairhost.co/brand/og/guides.png">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="color-scheme" content="light">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Pairhost">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png">
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
+  <link rel="preload" href="/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/allison-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css?v=220-74c91f3b">
+  <link rel="canonical" href="https://pairhost.co/guides/damage-who-pays">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Does Airbnb cover damage caused by a co-host?", "description": "Airbnb's damage protection terms speak of damage caused by guests, invitees and their pets. What that means when a co-host breaks something.", "image": "https://pairhost.co/brand/og/guides.png", "mainEntityOfPage": "https://pairhost.co/guides/damage-who-pays", "dateModified": "2026-12-22", "author": {"@type": "Organization", "name": "Pairhost", "url": "https://pairhost.co/"}, "publisher": {"@type": "Organization", "name": "Pairhost", "logo": {"@type": "ImageObject", "url": "https://pairhost.co/brand/pairhost-wordmark.png"}}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Pairhost", "item": "https://pairhost.co/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://pairhost.co/guides"}, {"@type": "ListItem", "position": 3, "name": "Does Airbnb cover damage caused by a co-host?", "item": "https://pairhost.co/guides/damage-who-pays"}]}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is Host damage protection an insurance policy?", "acceptedAnswer": {"@type": "Answer", "text": " No. Its terms say they are not an insurance contract (Airbnb terms, section 2.5)."}}, {"@type": "Question", "name": "Does Host liability insurance pay if a co-host damages my home?", "acceptedAnswer": {"@type": "Answer", "text": " Do not expect it to. It counts co-hosts as Hosts, but it does not insure the Host's own property (Airbnb Help)."}}, {"@type": "Question", "name": "How fast does a claim for guest damage have to be filed?", "acceptedAnswer": {"@type": "Answer", "text": " File as soon as the damage is found. Airbnb's help page says to file the request in the Resolution Center within 14 days of the guest's checkout, and to send supporting documents within 14 days of the damage or loss if you want Airbnb Support involved (Airbnb Help). The terms give 30 days from checkout for the Host damage protection payment request (Airbnb terms)."}}]}</script>
+</head>
+<body>
+  <a class="skip" href="#app">Skip to content</a>
+  <header class="hdr">
+    <div class="wrap">
+      <a class="logo" href="/" aria-label="Pairhost Co-hosts for short-term rentals."><span class="wm" aria-hidden="true"><span class="wm-caps">Pair</span><span class="wm-script">host</span></span></a>
+      <!-- before the nav in the DOM so Tab from Menu reaches the first menu link (v218); flex order keeps it on the right -->
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-nav">Menu</button>
+      <nav class="nav" id="main-nav" aria-label="Main">
+        <a href="/request" class="keep">Find a co-host</a>
+        <a href="/cohosts" class="keep">Join as a co-host</a>
+        <a href="/pricing">Pricing</a>
+        <a href="/help">Help</a>
+        <a href="/signin" class="nav-signin">Sign in</a>
+      </nav>
+      <div id="auth-slot"></div>
+    </div>
+  </header>
+
+  <main id="app" tabindex="-1"><div class="wrap board" style="max-width:820px"><article class="guide doc"><span class="eyebrow">Guide for owners</span><h1>Does Airbnb cover damage caused by a co-host?</h1><p class="lead">Do not count on it: Airbnb&#x27;s Host damage protection terms cover damage to a host&#x27;s property that is directly caused by the guest who booked, someone that guest invited, or their pet, and on our reading a co-host doing their work does not fit that description (<a href="https://www.airbnb.com/help/article/2869">Airbnb terms</a>). Airbnb&#x27;s Host liability insurance does count co-hosts as Hosts, but it does not insure damage to the host&#x27;s own home or belongings (<a href="https://www.airbnb.com/help/article/3145">Airbnb Help</a>). If a co-host damages your home, look to your own insurer, the co-host&#x27;s insurer and what the two of you agreed in writing.</p><p>This page is about a listing in the owner&#x27;s name. It is general information and not legal, tax or insurance advice, and the sources were read on 22 December 2026. Airbnb can change its terms, and some countries have different arrangements, so read the current pages before you rely on them.</p><h2>Two protections that are easy to mix up</h2><p><b>Host damage protection</b> is about your property. Its terms say they are not an insurance contract (<a href="https://www.airbnb.com/help/article/2869">Airbnb terms</a>, section 2.5). It can reimburse certain damage a guest causes to your home or belongings if the guest does not pay for it (<a href="https://www.airbnb.com/help/article/3142">Airbnb Help</a>). For physical loss or damage, the terms cover what happens during an Airbnb stay and is directly caused by the responsible guest, an invitee, or a pet of theirs. Conditions and exclusions apply (<a href="https://www.airbnb.com/help/article/2869">Airbnb terms, last updated 1 August 2026</a>).</p><p>An invitee is someone the responsible guest invited to be there. The definition also leaves out anyone who contracted through Airbnb to provide Host services and is invited there to provide them (<a href="https://www.airbnb.com/help/article/2869">Airbnb terms</a>, section 15.30). The terms do not say how they treat a co-host you hired outside Airbnb. Our reading is that someone there to work for you is not the guest&#x27;s invitee.</p><p><b>Host liability insurance</b> is about claims against you. It covers a Host&#x27;s legal liability when guests or others are hurt, or their property is damaged, during a stay. Its definition of Host includes co-hosts and others providing Host services on the Host&#x27;s behalf. It has exclusions, and it does not insure the Host&#x27;s own property (<a href="https://www.airbnb.com/help/article/3145">Airbnb Help</a>).</p><p>So a co-host who damages a neighbour&#x27;s property during a stay raises a different question from a co-host who damages your sofa. The first may fall under the liability insurance, subject to its terms. The second is not what that insurance is for.</p><h2>What about theft or dishonesty?</h2><p>The damage protection terms exclude any dishonest act, including theft, committed by you or by any person or business you retain to do anything in connection with the property, with a narrow exception where that person is also the responsible guest or an invitee and acted without your knowledge (<a href="https://www.airbnb.com/help/article/2869">Airbnb terms</a>, section 6.4.5). Our reading is that this takes in a co-host you hired, and a cleaner you hired. The terms do not use the word co-host, so Airbnb or a lawyer is the one to confirm it.</p><h2>When a guest did it and the co-host handles it</h2><p>This is a different case: the damage may be eligible, and someone has to act quickly.</p><ul><li>On Airbnb, what a co-host with full access can do about damage depends on where you and the home are. Airbnb says that from December 2026 co-hosts of owners outside the US, US territories and Brazil can no longer manage refunds to guests in the Resolution Center, though they may still be able to manage damage protection reimbursement requests. For listings in Japan, co-hosts cannot handle damage requests or these reimbursement requests (<a href="https://www.airbnb.com/help/article/1534">Airbnb Help</a>). Check what your co-host&#x27;s screen allows before you rely on it.</li><li>Airbnb&#x27;s help page says to file the request in the Resolution Center within 14 days of the guest&#x27;s checkout (<a href="https://www.airbnb.com/help/article/279">Airbnb Help</a>).</li><li>The terms give 30 days from checkout to file the Host damage protection payment request, with evidence, after first trying to recover the cost from the guest within 14 days (<a href="https://www.airbnb.com/help/article/2869">Airbnb terms</a>).</li></ul><p>Airbnb&#x27;s help page also says that if you want Airbnb Support involved, you need to send the supporting documents within 14 days of the damage or loss (<a href="https://www.airbnb.com/help/article/279">Airbnb Help</a>). That time can run out before 14 days from checkout, so file as soon as the damage is found. Agree in advance who files, and give that person the access to do it. Full access also lets a co-host do much more, so read what it includes before you grant it.</p><p>Hosts with homes in Japan are covered by separate Japanese arrangements, not these terms.</p><h2>If you are the new co-host</h2><p>Do not tell an owner that Airbnb will pay if you damage their home. Ask an insurer what protects you if you break something, lose a key or are blamed for a loss, and say plainly that you are a paid co-host, so the answer fits your work. Ask too whether anyone who cleans or repairs for you has cover of their own. Before your first task, photograph the home and agree with the owner who reports damage, how fast, and who pays for what.</p><h2>Checklist</h2><ul><li>Ask your insurer, in writing: is damage caused by a paid co-host or cleaner covered while the home is rented to guests?</li><li>Ask the co-host for proof of their own insurance, and what it covers.</li><li>Write down who pays if the co-host or their cleaner causes damage (<a href="/guides/co-host-agreement">what to put in a co-host agreement</a>, section 10).</li><li>Take dated photos of each room before the work starts.</li><li>Name who files claims for guest damage, and check that person has the access.</li><li>Note when the damage happened and the checkout date, and file as soon as the damage is found.</li><li>Reread Airbnb&#x27;s current terms once a year.</li></ul><h2>Where Pairhost helps, and where it does not</h2><p>Pairhost introduces owners of short-term rentals to co-hosts: you send a request without an account, up to three co-hosts can put themselves forward, and you choose before either of you sees the other&#x27;s contact details. If you pick one, ask these questions before any key changes hands. Do not rely on Pairhost to have checked a co-host&#x27;s insurance. Pairhost does not insure your home, does not pay for damage, is not a party to your agreement and cannot settle a claim or a dispute. Those sit with you, the co-host, your insurers and Airbnb.</p><h2>Frequently asked questions</h2><p><b>Is Host damage protection an insurance policy?</b></p><p>No. Its terms say they are not an insurance contract (<a href="https://www.airbnb.com/help/article/2869">Airbnb terms</a>, section 2.5).</p><p><b>Does Host liability insurance pay if a co-host damages my home?</b></p><p>Do not expect it to. It counts co-hosts as Hosts, but it does not insure the Host&#x27;s own property (<a href="https://www.airbnb.com/help/article/3145">Airbnb Help</a>).</p><p><b>How fast does a claim for guest damage have to be filed?</b></p><p>File as soon as the damage is found. Airbnb&#x27;s help page says to file the request in the Resolution Center within 14 days of the guest&#x27;s checkout, and to send supporting documents within 14 days of the damage or loss if you want Airbnb Support involved (<a href="https://www.airbnb.com/help/article/279">Airbnb Help</a>). The terms give 30 days from checkout for the Host damage protection payment request (<a href="https://www.airbnb.com/help/article/2869">Airbnb terms</a>).</p><h2>Sources (read 22 December 2026)</h2><ul><li>Airbnb, Host Damage Protection Terms: <a href="https://www.airbnb.com/help/article/2869" rel="noopener">https://www.airbnb.com/help/article/2869</a></li><li>Airbnb Help, Getting protected through AirCover for Hosts: <a href="https://www.airbnb.com/help/article/3142" rel="noopener">https://www.airbnb.com/help/article/3142</a></li><li>Airbnb Help, Host Liability Insurance Program Summary: <a href="https://www.airbnb.com/help/article/3145" rel="noopener">https://www.airbnb.com/help/article/3145</a></li><li>Airbnb Help, What co-hosts can do: <a href="https://www.airbnb.com/help/article/1534" rel="noopener">https://www.airbnb.com/help/article/1534</a></li><li>Airbnb Help, Host damage protection: <a href="https://www.airbnb.com/help/article/279" rel="noopener">https://www.airbnb.com/help/article/279</a></li></ul></article><div class="guide-cta"><h2>Still looking for the co-host?</h2><p>Send one short request from any country. Co-hosts who fit are offered it without your name or contact details, and you choose whom to be introduced to. Asking is free for owners.</p><p><a class="btn primary" href="/request">Ask for a co-host</a></p></div><nav class="guide-more" aria-labelledby="more-h"><h2 id="more-h">Related guides</h2><ul><li><a href="/guides/co-host-agreement">What to put in a written co-host agreement</a></li><li><a href="/guides/co-host-access">What can a co-host see and do on your Airbnb account?</a></li><li><a href="/guides/compare-co-hosts">How to compare two or three co-hosts and choose one</a></li></ul></nav></div></main>
+  <div id="boot-note" class="boot-note" role="status" hidden></div>
+
+  <footer>
+    <div class="wrap ft">
+      <div class="ft-brand"><a class="logo" href="/" aria-label="Pairhost home"><span class="wm" aria-hidden="true"><span class="wm-caps">Pair</span><span class="wm-script">host</span></span></a><p>Pairhost introduces short-term rental owners to co-hosts, in any country. It is run by Discovered In Travels in Pennsylvania, USA.</p><p class="ft-fine">&copy; 2026 Pairhost</p></div>
+      <div class="ft-col"><h2>For owners</h2><a href="/request">Find a co-host</a><a href="/check">Check a listing</a><a href="/guides">Guides</a></div>
+      <div class="ft-col"><h2>For co-hosts</h2><a href="/cohosts">Join as a co-host</a><a href="/pricing">Pricing</a><a href="/guides">Guides</a></div>
+      <div class="ft-col"><h2>Pairhost</h2><a href="/help">Help</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:support@pairhost.co">support@pairhost.co</a></div>
+    </div>
+  </footer>
+
+  <script src="/config.js?v=220-74c91f3b"></script>
+  <script>
+    // Sentry loads after the page is interactive: it only reports errors, so it must not block first paint.
+    function shInitSentry() {
+    // Error reporting only: no session replay, no performance tracing, no PII beyond the user id. Works on https and inside the iOS shell (pairhost://app).
+    if (window.Sentry && window.SH_CONFIG && window.SH_CONFIG.sentryDsn) {
+      // No identity in crash data (App Privacy label): no setUser, and account ids and claim tokens (?t=) are scrubbed from URLs in breadcrumbs and events.
+      var scrubIds = function (s) { return typeof s === "string" ? s.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "<id>").replace(/(eq\.|user_id=|sender_id=|claimed_by=|\bt=)[^&\s]+/gi, "$1<id>") : s; };
+      // v217: environment from the address. Localhost does not report at all (the buffer stays harmless there).
+      var host = location.hostname, env = location.protocol === "pairhost:" ? "ios-fallback" : /^(localhost|127\.0\.0\.1|\[::1\])$/.test(host) ? "" : (host === "pairhost.co" || host === "www.pairhost.co") ? "production" : host === "staging.pairhost.co" ? "staging" : "other";
+      if (!env) return;
+      Sentry.init({ dsn: SH_CONFIG.sentryDsn, environment: env, release: "pairhost@" + (SH_CONFIG.release || "2"), sampleRate: 1.0, tracesSampleRate: 0, autoSessionTracking: false, sendDefaultPii: false,
+        ignoreErrors: ["ResizeObserver loop", "Load failed", "NetworkError", "Failed to fetch"],
+        beforeBreadcrumb: function (b) { if (b && b.data) { if (b.data.url) b.data.url = scrubIds(b.data.url); if (b.data.to) b.data.to = scrubIds(b.data.to); if (b.data.from) b.data.from = scrubIds(b.data.from); } if (b && b.message) b.message = scrubIds(b.message); return b; },
+        beforeSend: function (ev) { delete ev.user; if (ev.request && ev.request.url) ev.request.url = scrubIds(ev.request.url); if (ev.message) ev.message = scrubIds(ev.message); if (ev.request && ev.request.headers) { for (var h in ev.request.headers) ev.request.headers[h] = scrubIds(ev.request.headers[h]); } if (ev.exception && ev.exception.values) ev.exception.values.forEach(function (x) { x.value = scrubIds(x.value); }); return ev; } });
+      Sentry.setTag("automated", navigator.webdriver ? "yes" : "no");
+      if (window.shFlushEarlyErrors) window.shFlushEarlyErrors();
+    }
+    }
+    window.addEventListener("load", function () {
+      var t = document.createElement("script");
+      t.src = "/vendor/sentry-8.45.0.min.js"; t.crossOrigin = "anonymous"; t.async = true;
+      t.onload = shInitSentry;
+      document.head.appendChild(t);
+    });
+  </script>
+  <script>
+    // v218: if the app is slow to start, say so; if one of its scripts fails, say that instead of leaving text with no form. The app removes this note the moment it starts.
+    (function () {
+      var n = document.getElementById("boot-note"), w = window;
+      var failed = false;
+      function show(html, final) { if (!n || w.__phStarted || (failed && !final)) return; if (final) failed = true; n.innerHTML = html; n.hidden = false; }
+      w.__phBootFail = function () { show('<p><b>This page did not load fully.</b></p><p>Reload to try again.</p><button type="button" class="btn primary" onclick="location.reload()">Reload</button>', true); };
+      if (/^\/(request|cohosts)(\/|$)/.test(location.pathname)) setTimeout(function () { show("<p>Loading the form...</p>"); }, 1500);
+      setTimeout(w.__phBootFail, 20000);
+    })();
+  </script>
+  <script src="/vendor/supabase.min.js"></script>
+  <script src="/data.js?v=220-74c91f3b" onerror="__phBootFail()"></script>
+  <script src="/app.js?v=220-74c91f3b" onerror="__phBootFail()"></script>
+  <script>
+    if ("serviceWorker" in navigator && location.protocol === "https:") {
+      window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+    }
+  </script>
+</body>
+</html>

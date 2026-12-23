@@ -69,7 +69,7 @@
   <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
   <link rel="preload" href="/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/allison-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/styles.css?v=219-7b6d67a7">
+  <link rel="stylesheet" href="/styles.css?v=220-74c91f3b">
   <link rel="canonical" href="https://pairhost.co/guides/airbnb-co-host-network-countries">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Which countries have Airbnb's Co-Host Network?", "url": "https://pairhost.co/guides/airbnb-co-host-network-countries", "description": "Is your country in Airbnb's Co-Host Network? Look it up, see the full list with the date we read it, and what to do if Airbnb shows no co-hosts near your home.", "applicationCategory": "TravelApplication", "operatingSystem": "Any", "isAccessibleForFree": true, "dateModified": "2026-12-22", "publisher": {"@type": "Organization", "name": "Pairhost"}}</script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Pairhost", "item": "https://pairhost.co/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://pairhost.co/guides"}, {"@type": "ListItem", "position": 3, "name": "Which countries have Airbnb's Co-Host Network?", "item": "https://pairhost.co/guides/airbnb-co-host-network-countries"}]}</script>
@@ -196,7 +196,7 @@
   document.addEventListener("DOMContentLoaded", draw);
 })();
 </script>
-<div class="guide-cta"><h2>Ask from any country</h2><p>Asking is free and needs no account. Co-hosts who fit see your request without your name or contact details, and you choose from up to three who put themselves forward. The button opens the request form. Anything you have already filled in there stays as it is.</p><p><a class="btn primary" href="/request" data-prefill="{&quot;help_mode&quot;: &quot;either&quot;}">Ask for a co-host</a></p></div><script>document.querySelectorAll("a[data-prefill]").forEach(function(a){a.addEventListener("click",function(){try{var K="ph_request_draft",d=JSON.parse(sessionStorage.getItem(K)||"null")||{},p=JSON.parse(a.getAttribute("data-prefill")),G="ph_guide_prefill",g=JSON.parse(sessionStorage.getItem(G)||"null")||{},n=function(v){return[].concat(v==null||v===""?[]:v).sort().join("|")},free=function(k){return!n(d[k])||(k in g&&n(g[k])===n(d[k]))};if(p.country){if(!free("region")||d.place){delete p.country;delete p.region}else delete d.country}Object.keys(p).forEach(function(k){if(free(k))d[k]=g[k]=p[k]});sessionStorage.setItem(K,JSON.stringify(d));sessionStorage.setItem(G,JSON.stringify(g))}catch(e){}})})</script><nav class="guide-more" aria-labelledby="more-h"><h2 id="more-h">Related guides</h2><ul><li><a href="/guides/co-host-outside-airbnb-network">Find a co-host where Airbnb&#x27;s network does not reach</a></li><li><a href="/guides/hire-a-remote-co-host">How to hire a remote co-host for your rental</a></li><li><a href="/guides/compare-co-hosts">How to compare two or three co-hosts and choose one</a></li></ul></nav></div></main>
+<div class="guide-cta"><h2>Ask from any country</h2><p>Asking is free and needs no account. Co-hosts who fit see your request without your name or contact details, and you choose from up to three who put themselves forward. The button opens the request form. Anything you have already filled in there stays as it is.</p><p><a class="btn primary" href="/request" data-prefill="{&quot;help_mode&quot;: &quot;either&quot;}">Ask for a co-host</a></p></div><script>document.querySelectorAll("a[data-prefill]").forEach(function(a){a.addEventListener("click",function(){try{var K="ph_request_draft",d=JSON.parse(sessionStorage.getItem(K)||"null")||{},p=JSON.parse(a.getAttribute("data-prefill")),G="ph_guide_prefill",g=JSON.parse(sessionStorage.getItem(G)||"null")||{},n=function(v){return[].concat(v==null||v===""?[]:v).sort().join("|")},free=function(k){return!n(d[k])||(k in g&&n(g[k])===n(d[k]))};if(p.country){if(!free("region")||d.place||!free("country")&&n(d.country)!==n(p.country)){delete p.country;delete p.region}else delete d.region}Object.keys(p).forEach(function(k){if(free(k))d[k]=g[k]=p[k]});sessionStorage.setItem(K,JSON.stringify(d));sessionStorage.setItem(G,JSON.stringify(g))}catch(e){}})})</script><nav class="guide-more" aria-labelledby="more-h"><h2 id="more-h">Related guides</h2><ul><li><a href="/guides/co-host-outside-airbnb-network">Find a co-host where Airbnb&#x27;s network does not reach</a></li><li><a href="/guides/hire-a-remote-co-host">How to hire a remote co-host for your rental</a></li><li><a href="/guides/compare-co-hosts">How to compare two or three co-hosts and choose one</a></li></ul></nav></div></main>
   <div id="boot-note" class="boot-note" role="status" hidden></div>
 
   <footer>
@@ -208,7 +208,7 @@
     </div>
   </footer>
 
-  <script src="/config.js?v=219-7b6d67a7"></script>
+  <script src="/config.js?v=220-74c91f3b"></script>
   <script>
     // Sentry loads after the page is interactive: it only reports errors, so it must not block first paint.
     function shInitSentry() {
@@ -246,8 +246,8 @@
     })();
   </script>
   <script src="/vendor/supabase.min.js"></script>
-  <script src="/data.js?v=219-7b6d67a7" onerror="__phBootFail()"></script>
-  <script src="/app.js?v=219-7b6d67a7" onerror="__phBootFail()"></script>
+  <script src="/data.js?v=220-74c91f3b" onerror="__phBootFail()"></script>
+  <script src="/app.js?v=220-74c91f3b" onerror="__phBootFail()"></script>
   <script>
     if ("serviceWorker" in navigator && location.protocol === "https:") {
       window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
