@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head><meta name="robots" content="noindex,nofollow">
+  <meta charset="utf-8">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <script>
+    // v217: Sentry loads late (after the page is interactive), so failures while the page starts would go unseen. This small script buffers them
+    // (at most 20) until shInitSentry has run and calls shFlushEarlyErrors, which hands them to Sentry with the tag phase=startup. After that
+    // Sentry's own handlers take over and these listeners record nothing, so nothing is reported twice. It never throws.
+    (function () {
+      var q = [], ready = false, w = window;
+      function add(v, type) { try { if (!ready && q.length < 20) q.push({ v: v, type: type }); } catch (e) {} }
+      function clean(u) { try { var x = new URL(u, location.href); return x.origin + x.pathname; } catch (e) { return String(u || ""); } }
+      w.addEventListener("error", function (e) {
+        try {
+          var t = e && e.target;
+          if (t && t !== w && (t.tagName === "SCRIPT" || t.tagName === "LINK")) {
+            var msg = "Failed to load " + t.tagName.toLowerCase() + " " + clean(t.src || t.href);
+            if (!ready) add(msg, "resource");
+            else if (w.Sentry && w.Sentry.captureMessage) w.Sentry.captureMessage(msg, "error");
+            return;
+          }
+          if (!ready) add(e && e.error ? e.error : (e && e.message) || "Unknown error", "onerror");
+        } catch (x) {}
+      }, true);
+      w.addEventListener("unhandledrejection", function (e) { try { if (!ready) add(e ? e.reason : "Unknown rejection", "onunhandledrejection"); } catch (x) {} });
+      w.shFlushEarlyErrors = function () {
+        ready = true;
+        var S = w.Sentry, items = q.splice(0, q.length);
+        if (!S || !S.withScope) return;
+        items.forEach(function (it) {
+          try {
+            S.withScope(function (sc) {
+              sc.setTag("phase", "startup");
+              if (it.v instanceof Error) S.captureException(it.v, { mechanism: { type: it.type === "resource" ? "onerror" : it.type, handled: false } });
+              else S.captureMessage(it.type === "onunhandledrejection" ? "Unhandled promise rejection: " + String(it.v) : String(it.v), "error");
+            });
+          } catch (x) {}
+        });
+      };
+    })();
+  </script>
+  <script>if(window.top!==window.self){try{window.top.location=window.self.location}catch(e){document.documentElement.style.display="none"}}</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Find a co-host where Airbnb&#x27;s network does not reach · Pairhost</title>
+  <meta name="description" content="Airbnb&#x27;s Co-Host Network covers 13 places. If your home is in Portugal, Greece, New Zealand or elsewhere, here is how to find and check a co-host.">
+  <meta property="og:title" content="Find a co-host where Airbnb&#x27;s network does not reach · Pairhost">
+  <meta property="og:description" content="Airbnb&#x27;s Co-Host Network covers 13 places. If your home is in Portugal, Greece, New Zealand or elsewhere, here is how to find and check a co-host.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://pairhost.co/guides/co-host-outside-airbnb-network">
+  <meta property="og:site_name" content="Pairhost">
+  <meta property="og:image" content="https://pairhost.co/brand/og/guides.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Pairhost: co-hosts for short-term rentals">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Find a co-host where Airbnb&#x27;s network does not reach · Pairhost">
+  <meta name="twitter:description" content="Airbnb&#x27;s Co-Host Network covers 13 places. If your home is in Portugal, Greece, New Zealand or elsewhere, here is how to find and check a co-host.">
+  <meta name="twitter:image" content="https://pairhost.co/brand/og/guides.png">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="color-scheme" content="light">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Pairhost">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png">
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
+  <link rel="preload" href="/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/allison-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css?v=219-67cc1e75">
+  <link rel="canonical" href="https://pairhost.co/guides/co-host-outside-airbnb-network">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Find a co-host where Airbnb's network does not reach", "description": "Airbnb's Co-Host Network covers 13 places. If your home is in Portugal, Greece, New Zealand or elsewhere, here is how to find and check a co-host.", "image": "https://pairhost.co/brand/og/guides.png", "mainEntityOfPage": "https://pairhost.co/guides/co-host-outside-airbnb-network", "dateModified": "2026-12-21", "author": {"@type": "Organization", "name": "Pairhost", "url": "https://pairhost.co/"}, "publisher": {"@type": "Organization", "name": "Pairhost", "logo": {"@type": "ImageObject", "url": "https://pairhost.co/brand/pairhost-wordmark.png"}}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Pairhost", "item": "https://pairhost.co/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://pairhost.co/guides"}, {"@type": "ListItem", "position": 3, "name": "Find a co-host where Airbnb's network does not reach", "item": "https://pairhost.co/guides/co-host-outside-airbnb-network"}]}</script>
+</head>
+<body>
+  <a class="skip" href="#app">Skip to content</a>
+  <header class="hdr">
+    <div class="wrap">
+      <a class="logo" href="/" aria-label="Pairhost Co-hosts for short-term rentals."><span class="wm" aria-hidden="true"><span class="wm-caps">Pair</span><span class="wm-script">host</span></span></a>
+      <!-- before the nav in the DOM so Tab from Menu reaches the first menu link (v218); flex order keeps it on the right -->
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-nav">Menu</button>
+      <nav class="nav" id="main-nav" aria-label="Main">
+        <a href="/request" class="keep">Find a co-host</a>
+        <a href="/cohosts" class="keep">Join as a co-host</a>
+        <a href="/pricing">Pricing</a>
+        <a href="/help">Help</a>
+        <a href="/signin" class="nav-signin">Sign in</a>
+      </nav>
+      <div id="auth-slot"></div>
+    </div>
+  </header>
+
+  <main id="app" tabindex="-1"><div class="wrap board" style="max-width:820px"><article class="guide doc"><span class="eyebrow">Guide for owners</span><h1>Finding a co-host where Airbnb&#x27;s network does not reach</h1><p class="lead">You open Airbnb, look for a co-host near your home, and there is nothing to look at. You may not be doing anything wrong. Airbnb&#x27;s Co-Host Network is open only in some countries, and yours may not be one of them.</p><h2>Where the network is</h2><p>On 22 December 2026, Airbnb&#x27;s help page listed these places (<a href="https://www.airbnb.com/help/article/3727">Airbnb Help</a>):</p><ul><li>Australia, Brazil, Canada, France, Germany, Italy, Japan, Mexico, Puerto Rico, South Korea, Spain, the United Kingdom and the United States</li></ul><p>Portugal, Greece, Ireland, Croatia, New Zealand, South Africa, Thailand and Indonesia are not on that list, and neither are many others. Airbnb may add places, so look at its page before you rule it out. You can also <a href="/guides/airbnb-co-host-network-countries">look up your country</a>.</p><p>A home inside a listed country can still be out of reach. Co-hosts set an area for in-person work, within about 60 miles or 100 kilometres (<a href="https://www.airbnb.com/help/article/3726">Airbnb Help</a>). On a remote island or a long mountain road, there may be nobody.</p><h2>You can still add a co-host to your listing</h2><p>The network is a way of finding people. Adding a co-host to a listing is a separate step. Airbnb says the owner of a home listing can add a co-host (<a href="https://www.airbnb.com/help/article/1243">Airbnb Help</a>). So if you find the person yourself, you can invite them and choose their level of access. Look at the co-host section of your own listing to see what is offered where you live.</p><p>Sharing the payout inside Airbnb is a different matter. Airbnb says it is restricted in some areas, depending on where the owner, the co-host or the listing is (<a href="https://www.airbnb.com/help/article/3389">Airbnb Help</a>). If it is not available to you, pay your co-host directly and keep a simple monthly statement.</p><h2>Where to look instead</h2><p><b>Your cleaner.</b> A good cleaner works for several owners and knows who runs a tidy house. They may want more responsibility themselves.</p><p><b>Other owners nearby.</b> Look for homes on the same booking sites with careful listings and recent guest comments that mention quick help. Ask the host whether they manage for others.</p><p><b>Local owners&#x27; groups.</b> Search for the name of your town or island plus &quot;holiday rental owners&quot;, in the local language as well as your own.</p><p><b>Small letting and property care firms.</b> They may not use the word co-host. In France, for instance, the usual word is conciergerie.</p><p><b>People who work remotely.</b> If you already have a cleaner and a key holder, the co-host does not have to live in the country. Our guide to <a href="/guides/hire-a-remote-co-host">hiring a remote co-host</a> explains what that covers.</p><p><b>Pairhost.</b> You can ask from any country. Co-hosts who say they work in your region can be offered the request, and remote co-hosts too if you allow it. Pairhost is only just starting, and in most places no co-host has joined yet. Your request page says so, and the request stays open.</p><h2>Checking someone without a ratings page</h2><p>Airbnb&#x27;s terms say it does not vet co-hosts beyond checking that they meet its joining rules, and that checking permits, licences and insurance is up to the owner (<a href="https://www.airbnb.com/help/article/3422">Airbnb terms</a>). So the work of checking would be yours in any country. Outside the network you may find few ratings or none. Do this instead:</p><ol><li><b>See a home they run now.</b> Open the listing. Read what guests wrote about arrival, cleaning and problems.</li><li><b>Talk to one owner.</b> Ask what went wrong and how it was handled. Ask whether they are paid on time.</li><li><b>Check that they are who they say.</b> Ask for the business registration if they have a business, and an address. Look the business up in the public register if your country has one.</li><li><b>Make a video call from the area.</b> Ask someone who offers on-site help to call you from the town.</li><li><b>Ask for the insurance papers.</b> Read what is covered and the end date.</li><li><b>Start small.</b> One month, limited access, and a limit on spending.</li></ol><p>Never pay a large amount in advance to someone you have not checked. Offer to pay after the first stays instead.</p><h2>Look up the rules yourself</h2><p>Rules differ from one country to the next, and sometimes from one street to the next. Three questions cover most of it.</p><p><b>Does the home need to be registered?</b> Ireland is a recent case. Its register for lets of up to 21 nights opened on 2 December 2026, and Fáilte Ireland says existing homes must be registered to keep advertising on rental platforms from 2 February 2027 (<a href="https://www.failteireland.ie/en/short-term-letting-register/faq">Fáilte Ireland</a>). Your country may have a national scheme, a city permit, both or neither.</p><p><b>Does the co-host need a licence?</b> It can depend on the tasks. The Paris chamber of commerce says greeting guests, handing over keys, linen and cleaning need no professional card in France, but that writing and publishing the listing, setting prices, managing bookings, choosing guests, handling the owner&#x27;s money or signing the rental contract does (<a href="https://www.entreprises.cci-paris-idf.fr/fiches-pratiques/carte-g-immobilier-cas-ou-elle-est-obligatoire-activites">CCI Paris Ile-de-France</a>). Ask the same question where your home is, and name the tasks when you ask.</p><p><b>Who pays which tax?</b> Ask a local accountant about income tax, visitor tax, and any tax on the co-host&#x27;s fee. If you live in a different country from the home, say so, because you may have duties in both.</p><p>Ask the town hall, the tourism office or a local lawyer. A co-host can tell you what they have seen, but the answer you rely on should come from the authority.</p><h2>When you and the co-host live in different countries</h2><p>An owner in Dublin has a house on Crete. The co-host lives in Chania. They speak English together, but the plumber speaks Greek. Small things make or break this:</p><ul><li>agree one currency, and who pays the transfer charge</li><li>write times with the time zone</li><li>keep one shared list of local numbers, with a second name for each trade</li><li>decide which language the agreement is in, and which country&#x27;s law it follows</li><li>ask for photos with each repair bill</li></ul><p>The <a href="/guides/co-host-agreement">agreement guide</a> turns this into a page you can both sign.</p><h2>A realistic plan</h2><p>This week, write down what you need done and which tasks need a person at the home. Next week, speak to your cleaner and two owners nearby, and put a request on Pairhost. Then compare whoever comes forward by the same questions. The guide to <a href="/guides/compare-co-hosts">comparing two or three co-hosts</a> has a list ready.</p><p>If nobody suitable appears, start with one task. A local cleaner plus remote help with messages may solve most of the problem while you keep looking.</p><h2>Sources (read 21 December 2026)</h2><ul><li>Airbnb Help, Requirements to join and stay on the Co-Host Network: <a href="https://www.airbnb.com/help/article/3727" rel="noopener">https://www.airbnb.com/help/article/3727</a></li><li>Airbnb Help, Set up your Co-Host Network profile: <a href="https://www.airbnb.com/help/article/3726" rel="noopener">https://www.airbnb.com/help/article/3726</a></li><li>Airbnb Help, Co-hosts, an introduction: <a href="https://www.airbnb.com/help/article/1243" rel="noopener">https://www.airbnb.com/help/article/1243</a></li><li>Airbnb Help, How co-host payouts work: <a href="https://www.airbnb.com/help/article/3389" rel="noopener">https://www.airbnb.com/help/article/3389</a></li><li>Airbnb, Co-Host Network additional terms: <a href="https://www.airbnb.com/help/article/3422" rel="noopener">https://www.airbnb.com/help/article/3422</a></li><li>Fáilte Ireland, short-term letting register, questions and answers: <a href="https://www.failteireland.ie/en/short-term-letting-register/faq" rel="noopener">https://www.failteireland.ie/en/short-term-letting-register/faq</a></li><li>CCI Paris Ile-de-France, professional card (in French): <a href="https://www.entreprises.cci-paris-idf.fr/fiches-pratiques/carte-g-immobilier-cas-ou-elle-est-obligatoire-activites" rel="noopener">https://www.entreprises.cci-paris-idf.fr/fiches-pratiques/carte-g-immobilier-cas-ou-elle-est-obligatoire-activites</a></li></ul><p><i>Pairhost is not affiliated with Airbnb. General information, not legal or tax advice.</i></p></article><div class="guide-cta"><h2>Ask from any country</h2><p>The button opens the request form with &quot;Either&quot; ticked, so your request can go to co-hosts on site and to co-hosts who work remotely. Pick your country from the full list. Asking is free. Anything you have already filled in there stays as it is.</p><p><a class="btn primary" href="/request" data-prefill="{&quot;help_mode&quot;: &quot;either&quot;}">Ask for a co-host</a></p></div><script>document.querySelectorAll("a[data-prefill]").forEach(function(a){a.addEventListener("click",function(){try{var K="ph_request_draft",d=JSON.parse(sessionStorage.getItem(K)||"null")||{},p=JSON.parse(a.getAttribute("data-prefill")),G="ph_guide_prefill",g=JSON.parse(sessionStorage.getItem(G)||"null")||{},n=function(v){return[].concat(v==null||v===""?[]:v).sort().join("|")},free=function(k){return!n(d[k])||(k in g&&n(g[k])===n(d[k]))};if(p.country){if(!free("region")||d.place){delete p.country;delete p.region}else delete d.country}Object.keys(p).forEach(function(k){if(free(k))d[k]=g[k]=p[k]});sessionStorage.setItem(K,JSON.stringify(d));sessionStorage.setItem(G,JSON.stringify(g))}catch(e){}})})</script><nav class="guide-more" aria-labelledby="more-h"><h2 id="more-h">Related guides</h2><ul><li><a href="/guides/airbnb-co-host-network-countries">Which countries have Airbnb&#x27;s Co-Host Network?</a></li><li><a href="/guides/hire-a-remote-co-host">How to hire a remote co-host for your rental</a></li><li><a href="/guides/compare-co-hosts">How to compare two or three co-hosts and choose one</a></li></ul></nav></div></main>
+  <div id="boot-note" class="boot-note" role="status" hidden></div>
+
+  <footer>
+    <div class="wrap ft">
+      <div class="ft-brand"><a class="logo" href="/" aria-label="Pairhost home"><span class="wm" aria-hidden="true"><span class="wm-caps">Pair</span><span class="wm-script">host</span></span></a><p>Pairhost introduces short-term rental owners to co-hosts, in any country. It is run by Discovered In Travels in Pennsylvania, USA.</p><p class="ft-fine">&copy; 2026 Pairhost</p></div>
+      <div class="ft-col"><h2>For owners</h2><a href="/request">Find a co-host</a><a href="/check">Check a listing</a><a href="/guides">Guides</a></div>
+      <div class="ft-col"><h2>For co-hosts</h2><a href="/cohosts">Join as a co-host</a><a href="/pricing">Pricing</a><a href="/guides">Guides</a></div>
+      <div class="ft-col"><h2>Pairhost</h2><a href="/help">Help</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:support@pairhost.co">support@pairhost.co</a></div>
+    </div>
+  </footer>
+
+  <script src="/config.js?v=219-67cc1e75"></script>
+  <script>
+    // Sentry loads after the page is interactive: it only reports errors, so it must not block first paint.
+    function shInitSentry() {
+    // Error reporting only: no session replay, no performance tracing, no PII beyond the user id. Works on https and inside the iOS shell (pairhost://app).
+    if (window.Sentry && window.SH_CONFIG && window.SH_CONFIG.sentryDsn) {
+      // No identity in crash data (App Privacy label): no setUser, and account ids and claim tokens (?t=) are scrubbed from URLs in breadcrumbs and events.
+      var scrubIds = function (s) { return typeof s === "string" ? s.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "<id>").replace(/(eq\.|user_id=|sender_id=|claimed_by=|\bt=)[^&\s]+/gi, "$1<id>") : s; };
+      // v217: environment from the address. Localhost does not report at all (the buffer stays harmless there).
+      var host = location.hostname, env = location.protocol === "pairhost:" ? "ios-fallback" : /^(localhost|127\.0\.0\.1|\[::1\])$/.test(host) ? "" : (host === "pairhost.co" || host === "www.pairhost.co") ? "production" : host === "staging.pairhost.co" ? "staging" : "other";
+      if (!env) return;
+      Sentry.init({ dsn: SH_CONFIG.sentryDsn, environment: env, release: "pairhost@" + (SH_CONFIG.release || "2"), sampleRate: 1.0, tracesSampleRate: 0, autoSessionTracking: false, sendDefaultPii: false,
+        ignoreErrors: ["ResizeObserver loop", "Load failed", "NetworkError", "Failed to fetch"],
+        beforeBreadcrumb: function (b) { if (b && b.data) { if (b.data.url) b.data.url = scrubIds(b.data.url); if (b.data.to) b.data.to = scrubIds(b.data.to); if (b.data.from) b.data.from = scrubIds(b.data.from); } if (b && b.message) b.message = scrubIds(b.message); return b; },
+        beforeSend: function (ev) { delete ev.user; if (ev.request && ev.request.url) ev.request.url = scrubIds(ev.request.url); if (ev.message) ev.message = scrubIds(ev.message); if (ev.request && ev.request.headers) { for (var h in ev.request.headers) ev.request.headers[h] = scrubIds(ev.request.headers[h]); } if (ev.exception && ev.exception.values) ev.exception.values.forEach(function (x) { x.value = scrubIds(x.value); }); return ev; } });
+      Sentry.setTag("automated", navigator.webdriver ? "yes" : "no");
+      if (window.shFlushEarlyErrors) window.shFlushEarlyErrors();
+    }
+    }
+    window.addEventListener("load", function () {
+      var t = document.createElement("script");
+      t.src = "/vendor/sentry-8.45.0.min.js"; t.crossOrigin = "anonymous"; t.async = true;
+      t.onload = shInitSentry;
+      document.head.appendChild(t);
+    });
+  </script>
+  <script>
+    // v218: if the app is slow to start, say so; if one of its scripts fails, say that instead of leaving text with no form. The app removes this note the moment it starts.
+    (function () {
+      var n = document.getElementById("boot-note"), w = window;
+      var failed = false;
+      function show(html, final) { if (!n || w.__phStarted || (failed && !final)) return; if (final) failed = true; n.innerHTML = html; n.hidden = false; }
+      w.__phBootFail = function () { show('<p><b>This page did not load fully.</b></p><p>Reload to try again.</p><button type="button" class="btn primary" onclick="location.reload()">Reload</button>', true); };
+      if (/^\/(request|cohosts)(\/|$)/.test(location.pathname)) setTimeout(function () { show("<p>Loading the form...</p>"); }, 1500);
+      setTimeout(w.__phBootFail, 20000);
+    })();
+  </script>
+  <script src="/vendor/supabase.min.js"></script>
+  <script src="/data.js?v=219-67cc1e75" onerror="__phBootFail()"></script>
+  <script src="/app.js?v=219-67cc1e75" onerror="__phBootFail()"></script>
+  <script>
+    if ("serviceWorker" in navigator && location.protocol === "https:") {
+      window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+    }
+  </script>
+</body>
+</html>

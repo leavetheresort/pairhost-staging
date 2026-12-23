@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head><meta name="robots" content="noindex,nofollow">
+  <meta charset="utf-8">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <script>
+    // v217: Sentry loads late (after the page is interactive), so failures while the page starts would go unseen. This small script buffers them
+    // (at most 20) until shInitSentry has run and calls shFlushEarlyErrors, which hands them to Sentry with the tag phase=startup. After that
+    // Sentry's own handlers take over and these listeners record nothing, so nothing is reported twice. It never throws.
+    (function () {
+      var q = [], ready = false, w = window;
+      function add(v, type) { try { if (!ready && q.length < 20) q.push({ v: v, type: type }); } catch (e) {} }
+      function clean(u) { try { var x = new URL(u, location.href); return x.origin + x.pathname; } catch (e) { return String(u || ""); } }
+      w.addEventListener("error", function (e) {
+        try {
+          var t = e && e.target;
+          if (t && t !== w && (t.tagName === "SCRIPT" || t.tagName === "LINK")) {
+            var msg = "Failed to load " + t.tagName.toLowerCase() + " " + clean(t.src || t.href);
+            if (!ready) add(msg, "resource");
+            else if (w.Sentry && w.Sentry.captureMessage) w.Sentry.captureMessage(msg, "error");
+            return;
+          }
+          if (!ready) add(e && e.error ? e.error : (e && e.message) || "Unknown error", "onerror");
+        } catch (x) {}
+      }, true);
+      w.addEventListener("unhandledrejection", function (e) { try { if (!ready) add(e ? e.reason : "Unknown rejection", "onunhandledrejection"); } catch (x) {} });
+      w.shFlushEarlyErrors = function () {
+        ready = true;
+        var S = w.Sentry, items = q.splice(0, q.length);
+        if (!S || !S.withScope) return;
+        items.forEach(function (it) {
+          try {
+            S.withScope(function (sc) {
+              sc.setTag("phase", "startup");
+              if (it.v instanceof Error) S.captureException(it.v, { mechanism: { type: it.type === "resource" ? "onerror" : it.type, handled: false } });
+              else S.captureMessage(it.type === "onunhandledrejection" ? "Unhandled promise rejection: " + String(it.v) : String(it.v), "error");
+            });
+          } catch (x) {}
+        });
+      };
+    })();
+  </script>
+  <script>if(window.top!==window.self){try{window.top.location=window.self.location}catch(e){document.documentElement.style.display="none"}}</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Which countries have Airbnb&#x27;s Co-Host Network? · Pairhost</title>
+  <meta name="description" content="Is your country in Airbnb&#x27;s Co-Host Network? Look it up, see the full list with the date we read it, and what to do if Airbnb shows no co-hosts near your home.">
+  <meta property="og:title" content="Which countries have Airbnb&#x27;s Co-Host Network? · Pairhost">
+  <meta property="og:description" content="Is your country in Airbnb&#x27;s Co-Host Network? Look it up, see the full list with the date we read it, and what to do if Airbnb shows no co-hosts near your home.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://pairhost.co/guides/airbnb-co-host-network-countries">
+  <meta property="og:site_name" content="Pairhost">
+  <meta property="og:image" content="https://pairhost.co/brand/og/guides.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Pairhost: co-hosts for short-term rentals">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Which countries have Airbnb&#x27;s Co-Host Network? · Pairhost">
+  <meta name="twitter:description" content="Is your country in Airbnb&#x27;s Co-Host Network? Look it up, see the full list with the date we read it, and what to do if Airbnb shows no co-hosts near your home.">
+  <meta name="twitter:image" content="https://pairhost.co/brand/og/guides.png">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="color-scheme" content="light">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Pairhost">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png">
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
+  <link rel="preload" href="/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/allison-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css?v=219-67cc1e75">
+  <link rel="canonical" href="https://pairhost.co/guides/airbnb-co-host-network-countries">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Which countries have Airbnb's Co-Host Network?", "url": "https://pairhost.co/guides/airbnb-co-host-network-countries", "description": "Is your country in Airbnb's Co-Host Network? Look it up, see the full list with the date we read it, and what to do if Airbnb shows no co-hosts near your home.", "applicationCategory": "TravelApplication", "operatingSystem": "Any", "isAccessibleForFree": true, "dateModified": "2026-12-22", "publisher": {"@type": "Organization", "name": "Pairhost"}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Pairhost", "item": "https://pairhost.co/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://pairhost.co/guides"}, {"@type": "ListItem", "position": 3, "name": "Which countries have Airbnb's Co-Host Network?", "item": "https://pairhost.co/guides/airbnb-co-host-network-countries"}]}</script>
+</head>
+<body>
+  <a class="skip" href="#app">Skip to content</a>
+  <header class="hdr">
+    <div class="wrap">
+      <a class="logo" href="/" aria-label="Pairhost Co-hosts for short-term rentals."><span class="wm" aria-hidden="true"><span class="wm-caps">Pair</span><span class="wm-script">host</span></span></a>
+      <!-- before the nav in the DOM so Tab from Menu reaches the first menu link (v218); flex order keeps it on the right -->
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-nav">Menu</button>
+      <nav class="nav" id="main-nav" aria-label="Main">
+        <a href="/request" class="keep">Find a co-host</a>
+        <a href="/cohosts" class="keep">Join as a co-host</a>
+        <a href="/pricing">Pricing</a>
+        <a href="/help">Help</a>
+        <a href="/signin" class="nav-signin">Sign in</a>
+      </nav>
+      <div id="auth-slot"></div>
+    </div>
+  </header>
+
+  <main id="app" tabindex="-1"><div class="wrap board" style="max-width:820px"><article class="guide doc calc"><span class="eyebrow">Tool for owners</span><h1>Which countries have Airbnb's Co-Host Network?</h1>
+<p class="lead">On 22 December 2026, Airbnb's help page listed 13 places. Choose your country to see whether yours is one of them, and what to do next.</p>
+<noscript><style>#net-look{display:none}</style><p>The lookup needs JavaScript. The full list is below.</p></noscript>
+<form class="form card-form" id="net-look" novalidate autocomplete="off">
+<label>Which country is the home in?<select name="country"><option value="">Choose a country</option></select></label>
+<fieldset class="fgroup"><legend>Where is it listed?</legend><p class="hint" id="nl-h1">If Airbnb is one of several sites, choose Airbnb.</p><div class="checks" aria-describedby="nl-h1">
+<label><input type="radio" name="home" value="airbnb" checked><span>Airbnb</span></label>
+<label><input type="radio" name="home" value="vrbo"><span>Vrbo</span></label>
+<label><input type="radio" name="home" value="booking"><span>Booking.com</span></label>
+<label><input type="radio" name="home" value="own"><span>My own site</span></label>
+<label><input type="radio" name="home" value="none"><span>Not listed yet</span></label></div></fieldset>
+<fieldset class="fgroup" id="nl-sawf"><legend>What did Airbnb show you?</legend><div class="checks">
+<label><input type="radio" name="saw" value="no" checked><span>I have not looked yet</span></label>
+<label><input type="radio" name="saw" value="nobody"><span>Nobody</span></label>
+<label><input type="radio" name="saw" value="nofit"><span>People, but none fit</span></label></div></fieldset>
+<div class="calc-out look-out">
+<div role="status" aria-live="polite" id="nl-out"><p>Choose a country to see the answer.</p></div>
+<div id="nl-act" hidden><p class="look-btns"><a class="btn primary" id="nl-ask" href="/request" data-prefill="{}">Ask for a co-host</a> <button type="button" class="btn" id="nl-copy">Copy a link to this answer</button></p>
+<p class="look-new" id="nl-new">Pairhost is new. If no co-host who fits has joined yet, your request page says so, and the request stays open. Anything you have already filled in on the request form stays as it is.</p>
+<p id="nl-copied" role="status"></p></div>
+</div>
+</form>
+<h2>The full list</h2>
+<p><b>Airbnb says</b> its Co-Host Network is available in these places (<a href="https://www.airbnb.com/help/article/3727">Airbnb Help</a>, read on 22 December 2026):</p>
+<ul class="look-list"><li>Australia</li><li>Brazil</li><li>Canada</li><li>France</li><li>Germany</li><li>Italy</li><li>Japan</li><li>Mexico</li><li>Puerto Rico</li><li>South Korea</li><li>Spain</li><li>United Kingdom</li><li>United States</li></ul>
+<p>Airbnb's page has no date of its own, and Airbnb may have changed it since we read it. Open it before you decide.</p>
+<p>Puerto Rico has its own entry. For other territories, such as Réunion, Guam or Jersey, the page does not say whether they count as part of France, the United States or the United Kingdom. The lookup tells you when that applies to your home.</p>
+<h2>Airbnb shows no co-hosts in my area</h2>
+<p>An empty result can have several causes, even in a country on the list.</p>
+<ul>
+<li><b>Nobody covers your spot.</b> Airbnb says co-hosts add a local service area where they can work in person, within about 60 miles or 100 kilometres (<a href="https://www.airbnb.com/help/article/3726">Airbnb Help</a>). An island or a long valley can fall outside every circle.</li>
+<li><b>Not everyone qualifies.</b> Among other things, Airbnb asks co-hosts for an active listing, 10 stays (or 3 stays that add up to 100 nights) in the past 12 months, and an average rating of 4.8 or more (<a href="https://www.airbnb.com/help/article/3727">Airbnb Help</a>).</li>
+<li><b>Some are hidden for now.</b> Airbnb says a co-host may be hidden from the results when their rating is below 4.7 or their response rate falls below 90% (<a href="https://www.airbnb.com/help/article/3727">Airbnb Help</a>).</li>
+<li><b>Some are still waiting.</b> Airbnb says a new profile may take a few weeks to appear (<a href="https://www.airbnb.com/help/article/3726">Airbnb Help</a>).</li>
+</ul>
+<p><b>Hosts report</b> the same thing. In December 2024 an owner in Alabama wrote that no co-host was listed in their area (<a href="https://communitycenter.airbnb.com/forum/2d51a5c2-16fb-4016-833b-8f987dae813c/post/bGVnYWN5X2Nj_2032614">Airbnb Community</a>).</p>
+<p><b>We could not confirm</b> how many co-hosts Airbnb shows in any town. We checked the list of places and did not search the network town by town.</p>
+<h2>What you can do instead</h2>
+<ul>
+<li><b>Find someone yourself.</b> The network is only a way to find people. Airbnb says the owner of a home listing can add a co-host to it (<a href="https://www.airbnb.com/help/article/1243">Airbnb Help</a>). Our guide to <a href="/guides/co-host-outside-airbnb-network">finding a co-host where the network does not reach</a> says where to look and how to check a person who has no ratings page.</li>
+<li><b>Split the work.</b> Messages, prices and the calendar can be done from anywhere. If you already have a cleaner and someone with a key, <a href="/guides/hire-a-remote-co-host">a remote co-host</a> may cover the rest.</li>
+<li><b>Look on the other booking sites.</b> We have guides for homes on <a href="/guides/co-host-for-a-vrbo-home">Vrbo</a>, on <a href="/guides/co-host-for-a-booking-com-home">Booking.com</a> and on <a href="/guides/co-host-for-a-direct-booking-site">your own site</a>.</li>
+</ul>
+<h2>Changes to this list</h2>
+<ul><li><b>21 December 2026:</b> First check. Airbnb&#x27;s page listed 13 places.</li></ul>
+<p>If Airbnb's page says something different today, trust Airbnb's page.</p>
+<p><i>Pairhost is not affiliated with Airbnb, Vrbo or Booking.com. What you choose here stays in your browser unless you open the request form and send it.</i></p>
+</article>
+<script>
+(function () {
+  var f = document.getElementById("net-look"), out = document.getElementById("nl-out"); if (!f || !out) return;
+  var D = {"places": [["AU", "Australia"], ["BR", "Brazil"], ["CA", "Canada"], ["FR", "France"], ["DE", "Germany"], ["IT", "Italy"], ["JP", "Japan"], ["MX", "Mexico"], ["PR", "Puerto Rico"], ["KR", "South Korea"], ["ES", "Spain"], ["GB", "United Kingdom"], ["US", "United States"]], "unclear": {"AU": ["CC", "CX", "NF"], "FR": ["BL", "GF", "GP", "MF", "MQ", "NC", "PF", "PM", "RE", "WF", "YT"], "GB": ["AI", "BM", "FK", "GG", "GI", "IM", "JE", "KY", "MS", "PN", "SH", "TC", "VG"], "US": ["AS", "GU", "MP", "UM", "VI"]}, "date": "22 December 2026"}, ISO = ["AD", "AE", "AF", "AG", "AI", "AL", "AM", "AO", "AR", "AS", "AT", "AU", "AW", "AX", "AZ", "BA", "BB", "BD", "BE", "BF", "BG", "BH", "BI", "BJ", "BL", "BM", "BN", "BO", "BQ", "BR", "BS", "BT", "BW", "BY", "BZ", "CA", "CD", "CF", "CG", "CH", "CI", "CK", "CL", "CM", "CN", "CO", "CR", "CU", "CV", "CW", "CY", "CZ", "DE", "DJ", "DK", "DM", "DO", "DZ", "EC", "EE", "EG", "EH", "ER", "ES", "ET", "FI", "FJ", "FK", "FM", "FO", "FR", "GA", "GB", "GD", "GE", "GF", "GG", "GH", "GI", "GL", "GM", "GN", "GP", "GQ", "GR", "GT", "GU", "GW", "GY", "HK", "HN", "HR", "HT", "HU", "ID", "IE", "IL", "IM", "IN", "IQ", "IR", "IS", "IT", "JE", "JM", "JO", "JP", "KE", "KG", "KH", "KI", "KM", "KN", "KP", "KR", "KW", "KY", "KZ", "LA", "LB", "LC", "LI", "LK", "LR", "LS", "LT", "LU", "LV", "LY", "MA", "MC", "MD", "ME", "MF", "MG", "MH", "MK", "ML", "MM", "MN", "MO", "MP", "MQ", "MR", "MS", "MT", "MU", "MV", "MW", "MX", "MY", "MZ", "NA", "NC", "NE", "NF", "NG", "NI", "NL", "NO", "NP", "NR", "NU", "NZ", "OM", "PA", "PE", "PF", "PG", "PH", "PK", "PL", "PM", "PR", "PS", "PT", "PW", "PY", "QA", "RE", "RO", "RS", "RU", "RW", "SA", "SB", "SC", "SD", "SE", "SG", "SH", "SI", "SK", "SL", "SM", "SN", "SO", "SR", "SS", "ST", "SV", "SX", "SY", "SZ", "TC", "TD", "TG", "TH", "TJ", "TL", "TM", "TN", "TO", "TR", "TT", "TV", "TW", "TZ", "UA", "UG", "UM", "US", "UY", "UZ", "VA", "VC", "VE", "VG", "VI", "VN", "VU", "WF", "WS", "XK", "YE", "YT", "ZA", "ZM", "ZW"], FIX = {"US": "United States", "GB": "United Kingdom", "XK": "Kosovo", "CN": "China", "FK": "Falkland Islands (Islas Malvinas)", "HK": "Hong Kong", "MO": "Macao", "PS": "Palestine"}, PAGE = "https://pairhost.co/guides/airbnb-co-host-network-countries";
+  var $ = function (id) { return document.getElementById(id); }, E = f.elements, names = {}, dn = null, touched = false;
+  D.places.forEach(function (p) { names[p[0]] = p[1]; });
+  try { dn = new Intl.DisplayNames(["en"], { type: "region" }); } catch (e) {}
+  var all = ISO.map(function (c) { return [c, FIX[c] || (dn && dn.of(c)) || names[c] || c]; }).filter(function (x) { return x[1] !== x[0]; });
+  var us = all.filter(function (x) { return x[0] === "US"; }), rest = all.filter(function (x) { return x[0] !== "US"; }).sort(function (a, b) { return a[1].localeCompare(b[1]); });
+  us.concat(rest).forEach(function (x) { var o = document.createElement("option"); o.value = x[0]; o.textContent = x[1]; E.country.appendChild(o); if (!names[x[0]]) names[x[0]] = x[1]; });
+  var pick = function (n) { return f.querySelector("input[name=" + n + "]:checked").value; };
+  // "the United States" reads better inside a sentence; the request form keeps the plain name.
+  var the = function (c) { return (/^(US|GB|NL|PH|AE|BS|MV|KY|TC|VG|VI|FK|MP|UM|CF|DO|SC|MH|SB|KM|FO|CC|IM)$/.test(c) && !/^the /i.test(names[c]) ? "the " : "") + names[c]; };
+  var GUIDE = { vrbo: ["Vrbo", "/guides/co-host-for-a-vrbo-home", "How to find a co-host for a home on Vrbo"], booking: ["Booking.com", "/guides/co-host-for-a-booking-com-home", "How to find a co-host for a home on Booking.com"], own: ["your own site", "/guides/co-host-for-a-direct-booking-site", "A co-host for your own direct booking site"] };
+  // Links in an answer are written as {address|words}; everything goes in as text, never as HTML.
+  function say(tag, text, cls) {
+    var n = document.createElement(tag); if (cls) n.className = cls;
+    text.split(/(\{[^}]+\})/).forEach(function (t) { var m = /^\{(.+)\|(.+)\}$/.exec(t); if (!m) return n.appendChild(document.createTextNode(t)); var a = document.createElement("a"); a.href = m[1]; a.textContent = m[2]; n.appendChild(a); });
+    out.appendChild(n);
+  }
+  function answer(c, home, saw) {
+    var listed = D.places.some(function (p) { return p[0] === c; }), parent = null, n = the(c);
+    Object.keys(D.unclear).forEach(function (k) { if (D.unclear[k].indexOf(c) >= 0) parent = k; });
+    var OUTSIDE = "{/guides/co-host-outside-airbnb-network|how to find a co-host where the network does not reach}", COMPARE = "{/guides/compare-co-hosts|how to compare two or three co-hosts}";
+    if (GUIDE[home]) return ["Airbnb's network is for hosts on Airbnb.", "Your home is on " + GUIDE[home][0] + ", so start with our guide: {" + GUIDE[home][1] + "|" + GUIDE[home][2] + "}.",
+      listed ? "Airbnb lists " + n + ", so its network could be an option if you also host there." : parent ? "Airbnb lists " + the(parent) + ". Its page does not say whether that includes " + n + "." : "Airbnb did not list " + n + " when we checked on " + D.date + "."];
+    if (listed && saw === "no") return ["Airbnb lists " + n + ". Try its Co-Host Network first.", "Open {https://www.airbnb.com/host/co-hosts|Airbnb's co-host page} and look for your town. If people come up, read " + COMPARE + ".", "If nobody comes up, choose \"Nobody\" above. You can also ask on Pairhost at the same time, free."];
+    if (listed) return ["Airbnb lists " + n + ", but its co-hosts set a service area within about 60 miles (100 km), so a place can still be empty.", saw === "nobody" ? "You can look for someone yourself: read " + OUTSIDE + "." : "Before you rule them out, write down what did not fit, then read " + COMPARE + ".", "You can also ask on Pairhost, free. The button opens the request form with your country filled in and \"Either\" ticked, so the request can go to co-hosts on site and to co-hosts who work remotely."];
+    if (parent) return ["Airbnb lists " + the(parent) + ". Its page does not say whether that includes " + n + ".", (saw === "no" ? "Look for your town on {https://www.airbnb.com/host/co-hosts|Airbnb's co-host page}. " : "") + "Even where the network runs, its co-hosts set a service area within about 60 miles (100 km), so a place can be empty.", "If nobody comes up, read " + OUTSIDE + ", or ask on Pairhost, free."];
+    return ["Airbnb did not list " + n + " when we checked on " + D.date + ".", "Read " + OUTSIDE + ". It says where to look and how to check someone who has no ratings page.", "You can also ask on Pairhost from any country, free. The button opens the request form with your country filled in and \"Either\" ticked, so the request can go to co-hosts on site and to co-hosts who work remotely."];
+  }
+  function draw() {
+    var c = E.country.value, home = pick("home"), known = D.places.some(function (p) { return p[0] === c; }) || Object.keys(D.unclear).some(function (k) { return D.unclear[k].indexOf(c) >= 0; });
+    $("nl-sawf").hidden = !!GUIDE[home] || (!!c && !known);
+    out.textContent = ""; $("nl-copied").textContent = ""; $("nl-act").hidden = !c;
+    var pre = { help_mode: "either" };  // The empty region clears a state that another guide's button wrote for another country, never one the visitor chose (PREFILL_JS in prerender.py).
+    if (!c) say("p", "Choose a country to see the answer.");
+    else { var a = answer(c, home, pick("saw")); say("p", a[0], "look-a"); say("p", a[1]); say("p", a[2]); pre.country = names[c]; pre.region = ""; if (touched) pre.status = home === "none" ? "Not listed yet" : "Listed"; }
+    $("nl-ask").setAttribute("data-prefill", JSON.stringify(pre));
+    var end = document.querySelector(".guide-cta a[data-prefill]"); if (end) end.setAttribute("data-prefill", JSON.stringify(pre));
+  }
+  function link() { var home = pick("home"), saw = pick("saw"); return PAGE + "?country=" + E.country.value + (home !== "airbnb" ? "&home=" + home : "") + (saw !== "no" && !$("nl-sawf").hidden ? "&saw=" + saw : ""); }
+  $("nl-copy").addEventListener("click", function () {
+    var u = link(), done = function (t) { $("nl-copied").textContent = t; };
+    try { navigator.clipboard.writeText(u).then(function () { done("Link copied."); }, function () { done("Copy this link: " + u); }); } catch (e) { done("Copy this link: " + u); }
+  });
+  try {
+    var q = new URLSearchParams(location.search), c = (q.get("country") || "").toUpperCase(), set = function (n) { var r = f.querySelector('input[name="' + n + '"][value="' + (q.get(n) || "").replace(/[^a-z]/g, "") + '"]'); if (r) { r.checked = true; if (n === "home") touched = true; } };
+    if (ISO.indexOf(c) >= 0) E.country.value = c;
+    set("home"); set("saw");
+  } catch (e) {}
+  f.addEventListener("change", function (e) { if (e.target.name === "home") touched = true; draw(); }); f.addEventListener("submit", function (e) { e.preventDefault(); }); draw();
+  // The end-of-page button is written after this script.
+  document.addEventListener("DOMContentLoaded", draw);
+})();
+</script>
+<div class="guide-cta"><h2>Ask from any country</h2><p>Asking is free and needs no account. Co-hosts who fit see your request without your name or contact details, and you choose from up to three who put themselves forward. The button opens the request form. Anything you have already filled in there stays as it is.</p><p><a class="btn primary" href="/request" data-prefill="{&quot;help_mode&quot;: &quot;either&quot;}">Ask for a co-host</a></p></div><script>document.querySelectorAll("a[data-prefill]").forEach(function(a){a.addEventListener("click",function(){try{var K="ph_request_draft",d=JSON.parse(sessionStorage.getItem(K)||"null")||{},p=JSON.parse(a.getAttribute("data-prefill")),G="ph_guide_prefill",g=JSON.parse(sessionStorage.getItem(G)||"null")||{},n=function(v){return[].concat(v==null||v===""?[]:v).sort().join("|")},free=function(k){return!n(d[k])||(k in g&&n(g[k])===n(d[k]))};if(p.country){if(!free("region")||d.place){delete p.country;delete p.region}else delete d.country}Object.keys(p).forEach(function(k){if(free(k))d[k]=g[k]=p[k]});sessionStorage.setItem(K,JSON.stringify(d));sessionStorage.setItem(G,JSON.stringify(g))}catch(e){}})})</script><nav class="guide-more" aria-labelledby="more-h"><h2 id="more-h">Related guides</h2><ul><li><a href="/guides/co-host-outside-airbnb-network">Find a co-host where Airbnb&#x27;s network does not reach</a></li><li><a href="/guides/hire-a-remote-co-host">How to hire a remote co-host for your rental</a></li><li><a href="/guides/compare-co-hosts">How to compare two or three co-hosts and choose one</a></li></ul></nav></div></main>
+  <div id="boot-note" class="boot-note" role="status" hidden></div>
+
+  <footer>
+    <div class="wrap ft">
+      <div class="ft-brand"><a class="logo" href="/" aria-label="Pairhost home"><span class="wm" aria-hidden="true"><span class="wm-caps">Pair</span><span class="wm-script">host</span></span></a><p>Pairhost introduces short-term rental owners to co-hosts, in any country. It is run by Discovered In Travels in Pennsylvania, USA.</p><p class="ft-fine">&copy; 2026 Pairhost</p></div>
+      <div class="ft-col"><h2>For owners</h2><a href="/request">Find a co-host</a><a href="/check">Check a listing</a><a href="/guides">Guides</a></div>
+      <div class="ft-col"><h2>For co-hosts</h2><a href="/cohosts">Join as a co-host</a><a href="/pricing">Pricing</a><a href="/guides">Guides</a></div>
+      <div class="ft-col"><h2>Pairhost</h2><a href="/help">Help</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:support@pairhost.co">support@pairhost.co</a></div>
+    </div>
+  </footer>
+
+  <script src="/config.js?v=219-67cc1e75"></script>
+  <script>
+    // Sentry loads after the page is interactive: it only reports errors, so it must not block first paint.
+    function shInitSentry() {
+    // Error reporting only: no session replay, no performance tracing, no PII beyond the user id. Works on https and inside the iOS shell (pairhost://app).
+    if (window.Sentry && window.SH_CONFIG && window.SH_CONFIG.sentryDsn) {
+      // No identity in crash data (App Privacy label): no setUser, and account ids and claim tokens (?t=) are scrubbed from URLs in breadcrumbs and events.
+      var scrubIds = function (s) { return typeof s === "string" ? s.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "<id>").replace(/(eq\.|user_id=|sender_id=|claimed_by=|\bt=)[^&\s]+/gi, "$1<id>") : s; };
+      // v217: environment from the address. Localhost does not report at all (the buffer stays harmless there).
+      var host = location.hostname, env = location.protocol === "pairhost:" ? "ios-fallback" : /^(localhost|127\.0\.0\.1|\[::1\])$/.test(host) ? "" : (host === "pairhost.co" || host === "www.pairhost.co") ? "production" : host === "staging.pairhost.co" ? "staging" : "other";
+      if (!env) return;
+      Sentry.init({ dsn: SH_CONFIG.sentryDsn, environment: env, release: "pairhost@" + (SH_CONFIG.release || "2"), sampleRate: 1.0, tracesSampleRate: 0, autoSessionTracking: false, sendDefaultPii: false,
+        ignoreErrors: ["ResizeObserver loop", "Load failed", "NetworkError", "Failed to fetch"],
+        beforeBreadcrumb: function (b) { if (b && b.data) { if (b.data.url) b.data.url = scrubIds(b.data.url); if (b.data.to) b.data.to = scrubIds(b.data.to); if (b.data.from) b.data.from = scrubIds(b.data.from); } if (b && b.message) b.message = scrubIds(b.message); return b; },
+        beforeSend: function (ev) { delete ev.user; if (ev.request && ev.request.url) ev.request.url = scrubIds(ev.request.url); if (ev.message) ev.message = scrubIds(ev.message); if (ev.request && ev.request.headers) { for (var h in ev.request.headers) ev.request.headers[h] = scrubIds(ev.request.headers[h]); } if (ev.exception && ev.exception.values) ev.exception.values.forEach(function (x) { x.value = scrubIds(x.value); }); return ev; } });
+      Sentry.setTag("automated", navigator.webdriver ? "yes" : "no");
+      if (window.shFlushEarlyErrors) window.shFlushEarlyErrors();
+    }
+    }
+    window.addEventListener("load", function () {
+      var t = document.createElement("script");
+      t.src = "/vendor/sentry-8.45.0.min.js"; t.crossOrigin = "anonymous"; t.async = true;
+      t.onload = shInitSentry;
+      document.head.appendChild(t);
+    });
+  </script>
+  <script>
+    // v218: if the app is slow to start, say so; if one of its scripts fails, say that instead of leaving text with no form. The app removes this note the moment it starts.
+    (function () {
+      var n = document.getElementById("boot-note"), w = window;
+      var failed = false;
+      function show(html, final) { if (!n || w.__phStarted || (failed && !final)) return; if (final) failed = true; n.innerHTML = html; n.hidden = false; }
+      w.__phBootFail = function () { show('<p><b>This page did not load fully.</b></p><p>Reload to try again.</p><button type="button" class="btn primary" onclick="location.reload()">Reload</button>', true); };
+      if (/^\/(request|cohosts)(\/|$)/.test(location.pathname)) setTimeout(function () { show("<p>Loading the form...</p>"); }, 1500);
+      setTimeout(w.__phBootFail, 20000);
+    })();
+  </script>
+  <script src="/vendor/supabase.min.js"></script>
+  <script src="/data.js?v=219-67cc1e75" onerror="__phBootFail()"></script>
+  <script src="/app.js?v=219-67cc1e75" onerror="__phBootFail()"></script>
+  <script>
+    if ("serviceWorker" in navigator && location.protocol === "https:") {
+      window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+    }
+  </script>
+</body>
+</html>

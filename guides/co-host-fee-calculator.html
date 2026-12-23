@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head><meta name="robots" content="noindex,nofollow">
+  <meta charset="utf-8">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <script>
+    // v217: Sentry loads late (after the page is interactive), so failures while the page starts would go unseen. This small script buffers them
+    // (at most 20) until shInitSentry has run and calls shFlushEarlyErrors, which hands them to Sentry with the tag phase=startup. After that
+    // Sentry's own handlers take over and these listeners record nothing, so nothing is reported twice. It never throws.
+    (function () {
+      var q = [], ready = false, w = window;
+      function add(v, type) { try { if (!ready && q.length < 20) q.push({ v: v, type: type }); } catch (e) {} }
+      function clean(u) { try { var x = new URL(u, location.href); return x.origin + x.pathname; } catch (e) { return String(u || ""); } }
+      w.addEventListener("error", function (e) {
+        try {
+          var t = e && e.target;
+          if (t && t !== w && (t.tagName === "SCRIPT" || t.tagName === "LINK")) {
+            var msg = "Failed to load " + t.tagName.toLowerCase() + " " + clean(t.src || t.href);
+            if (!ready) add(msg, "resource");
+            else if (w.Sentry && w.Sentry.captureMessage) w.Sentry.captureMessage(msg, "error");
+            return;
+          }
+          if (!ready) add(e && e.error ? e.error : (e && e.message) || "Unknown error", "onerror");
+        } catch (x) {}
+      }, true);
+      w.addEventListener("unhandledrejection", function (e) { try { if (!ready) add(e ? e.reason : "Unknown rejection", "onunhandledrejection"); } catch (x) {} });
+      w.shFlushEarlyErrors = function () {
+        ready = true;
+        var S = w.Sentry, items = q.splice(0, q.length);
+        if (!S || !S.withScope) return;
+        items.forEach(function (it) {
+          try {
+            S.withScope(function (sc) {
+              sc.setTag("phase", "startup");
+              if (it.v instanceof Error) S.captureException(it.v, { mechanism: { type: it.type === "resource" ? "onerror" : it.type, handled: false } });
+              else S.captureMessage(it.type === "onunhandledrejection" ? "Unhandled promise rejection: " + String(it.v) : String(it.v), "error");
+            });
+          } catch (x) {}
+        });
+      };
+    })();
+  </script>
+  <script>if(window.top!==window.self){try{window.top.location=window.self.location}catch(e){document.documentElement.style.display="none"}}</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Co-host fee calculator: what an owner keeps · Pairhost</title>
+  <meta name="description" content="Work out what you keep after a co-host&#x27;s fee. Enter your own nightly rate, nights, fee and cleaning, in any currency. No sign-up, and nothing is sent or stored.">
+  <meta property="og:title" content="Co-host fee calculator: what an owner keeps · Pairhost">
+  <meta property="og:description" content="Work out what you keep after a co-host&#x27;s fee. Enter your own nightly rate, nights, fee and cleaning, in any currency. No sign-up, and nothing is sent or stored.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://pairhost.co/guides/co-host-fee-calculator">
+  <meta property="og:site_name" content="Pairhost">
+  <meta property="og:image" content="https://pairhost.co/brand/og/guides.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Pairhost: co-hosts for short-term rentals">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Co-host fee calculator: what an owner keeps · Pairhost">
+  <meta name="twitter:description" content="Work out what you keep after a co-host&#x27;s fee. Enter your own nightly rate, nights, fee and cleaning, in any currency. No sign-up, and nothing is sent or stored.">
+  <meta name="twitter:image" content="https://pairhost.co/brand/og/guides.png">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="color-scheme" content="light">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Pairhost">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png">
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
+  <link rel="preload" href="/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/allison-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css?v=219-67cc1e75">
+  <link rel="canonical" href="https://pairhost.co/guides/co-host-fee-calculator">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Co-host fee calculator", "url": "https://pairhost.co/guides/co-host-fee-calculator", "description": "Work out what you keep after a co-host's fee. Enter your own nightly rate, nights, fee and cleaning, in any currency. No sign-up, and nothing is sent or stored.", "applicationCategory": "BusinessApplication", "operatingSystem": "Any", "isAccessibleForFree": true, "publisher": {"@type": "Organization", "name": "Pairhost"}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Pairhost", "item": "https://pairhost.co/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://pairhost.co/guides"}, {"@type": "ListItem", "position": 3, "name": "Co-host fee calculator", "item": "https://pairhost.co/guides/co-host-fee-calculator"}]}</script>
+</head>
+<body>
+  <a class="skip" href="#app">Skip to content</a>
+  <header class="hdr">
+    <div class="wrap">
+      <a class="logo" href="/" aria-label="Pairhost Co-hosts for short-term rentals."><span class="wm" aria-hidden="true"><span class="wm-caps">Pair</span><span class="wm-script">host</span></span></a>
+      <!-- before the nav in the DOM so Tab from Menu reaches the first menu link (v218); flex order keeps it on the right -->
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-nav">Menu</button>
+      <nav class="nav" id="main-nav" aria-label="Main">
+        <a href="/request" class="keep">Find a co-host</a>
+        <a href="/cohosts" class="keep">Join as a co-host</a>
+        <a href="/pricing">Pricing</a>
+        <a href="/help">Help</a>
+        <a href="/signin" class="nav-signin">Sign in</a>
+      </nav>
+      <div id="auth-slot"></div>
+    </div>
+  </header>
+
+  <main id="app" tabindex="-1"><div class="wrap board" style="max-width:820px"><article class="guide doc calc"><span class="eyebrow">Tool for owners</span><h1>Co-host fee calculator</h1>
+<p class="lead">See what you keep after a co-host's fee. Every number is yours: we show no market prices, and nothing you type is sent or stored.</p>
+<noscript><p>The calculator needs JavaScript. The sums are explained below, so you can also do them on paper.</p></noscript>
+<form class="form card-form" id="fee-calc" novalidate autocomplete="off">
+<div class="two">
+<label>Nightly rate<input type="text" name="rate" inputmode="decimal" aria-describedby="fc-h1"><span class="hint" id="fc-h1">The usual price for one night, without the cleaning fee.</span></label>
+<label>Nights booked in a month<input type="text" name="nights" inputmode="decimal" aria-describedby="fc-h2"><span class="hint" id="fc-h2">Try a busy month, then a quiet one.</span></label>
+</div>
+<div class="two">
+<label>Currency<select name="currency"><option value="">Show plain numbers</option></select></label>
+<label>Booking site's fee, % (optional)<input type="text" name="site" inputmode="decimal" aria-describedby="fc-h3"><span class="hint" id="fc-h3">What the site takes from you. Look at one of your own payouts.</span></label>
+</div>
+<fieldset class="fgroup"><legend>How does the co-host charge?</legend><div class="checks">
+<label><input type="radio" name="model" value="pct" checked><span>A percentage</span></label>
+<label><input type="radio" name="model" value="flat"><span>A flat amount per month</span></label></div></fieldset>
+<div class="two">
+<label><span id="fc-feel">Co-host's fee, %</span><input type="text" name="fee" inputmode="decimal" aria-labelledby="fc-feel"></label>
+<label id="fc-basew">Percentage of what?<select name="base"><option value="gross">All booking income</option><option value="net">What is left after the booking site's fee</option></select></label>
+</div>
+<fieldset class="fgroup"><legend>Who pays for cleaning?</legend><div class="checks">
+<label><input type="radio" name="clean" value="guest" checked><span>Guests, through a cleaning fee</span></label>
+<label><input type="radio" name="clean" value="me"><span>I pay</span></label>
+<label><input type="radio" name="clean" value="cohost"><span>The co-host, from their fee</span></label></div></fieldset>
+<div class="two" id="fc-cleanw" hidden>
+<label>Cost of one clean<input type="text" name="cost" inputmode="decimal"></label>
+<label>Stays in the month<input type="text" name="stays" inputmode="decimal" aria-describedby="fc-h4"><span class="hint" id="fc-h4">One clean after each stay.</span></label>
+</div>
+<div class="calc-out" role="status" aria-live="polite" id="fc-out"><p>Fill in the nightly rate, the nights and the co-host's fee to see the result.</p></div>
+</form>
+<h2>How the sums work</h2>
+<ol><li><b>Booking income</b> is the nightly rate times the nights booked.</li>
+<li><b>The booking site's fee</b> is taken from that income, if you entered one.</li>
+<li><b>The co-host's fee</b> is a percentage of all booking income, a percentage of what is left after the site's fee, or a flat amount. You choose, because the same percentage gives a different fee on each base.</li>
+<li><b>Cleaning</b> is taken off only if you pay it yourself. If guests pay a cleaning fee, the calculator assumes that it covers the clean and leaves both out. If the co-host pays, it shows what remains of their fee.</li>
+<li><b>You keep</b> what is left.</li></ol>
+<p>That is not your profit. You still pay for supplies, energy, repairs, insurance, any loan and tax. Ask an accountant where the home is about tax, and whether tax is due on the co-host's fee.</p>
+<h2>Three things to try</h2>
+<ul><li><b>A quiet month.</b> A percentage falls with your income. A flat fee does not. Halve the nights and see which one you could live with.</li>
+<li><b>Short stays against long ones.</b> Keep the nights the same and change the number of stays. If you pay for cleaning, short stays cost you more.</li>
+<li><b>Two offers side by side.</b> Work out one, write down what you keep, then enter the other. Compare what each co-host does for the money as well as the total.</li></ul>
+<h2>Ask before you agree</h2>
+<ul><li>What is the percentage counted on, and does it include the cleaning fee or extras?</li>
+<li>What happens to the fee when a guest cancels or gets a refund?</li>
+<li>Is there a setup fee or a minimum monthly amount?</li>
+<li>Which tasks cost extra?</li></ul>
+<p>Our guide to <a href="/guides/compare-co-hosts">comparing two or three co-hosts</a> has the rest of the questions, and <a href="/guides/co-host-agreement">what to put in a written agreement</a> helps you fix the answers.</p>
+</article>
+<script>
+(function () {
+  var f = document.getElementById("fee-calc"), out = document.getElementById("fc-out"); if (!f || !out) return;
+  var E = f.elements, codes = []; try { codes = Intl.supportedValuesOf("currency"); } catch (e) { codes = "AUD BRL CAD CHF COP CZK DKK EUR GBP HUF IDR INR JPY KRW MXN MYR NOK NZD PHP PLN SEK THB TRY USD ZAR".split(" "); }
+  var names; try { names = new Intl.DisplayNames(["en"], { type: "currency" }); } catch (e) {}
+  codes.forEach(function (c) { var o = document.createElement("option"), n = c; try { n = names.of(c); } catch (e) {} o.value = c; o.textContent = n && n !== c ? c + ", " + n : c; E.currency.appendChild(o); });
+  // Reads "15.5", "15,5", "1,200.50", "1.200,50" and "1 200". Returns a number, null when empty, or { ask: text } when it cannot be sure.
+  var read = function (s, percent) {
+    s = s.trim().replace(/(\d)[\s'\u2019](?=\d{3}(\D|$))/g, "$1"); if (percent) s = s.replace(/\s*%$/, "");
+    var bad = { ask: "We could not read this. Type only the number, for example 15.5 or 15,5." }, m;
+    if (s === "") return null;
+    if (!/^-?[\d.,]*\d[\d.,]*$/.test(s)) return bad;
+    if (!percent && (m = s.match(/^(\d{1,3})[.,](\d{3})$/)) && +m[1]) return { ask: "We cannot tell if " + s + " is " + m[1] + m[2] + " or a number with decimals. Type " + m[1] + m[2] + ", or use two decimals at most." };
+    if (/^-?\d*[.,]?\d*$/.test(s)) return Number(s.replace(",", "."));
+    if (/^\d{1,3}(,\d{2,3})*,\d{3}(\.\d*)?$/.test(s)) return Number(s.replace(/,/g, ""));
+    if (/^\d{1,3}(\.\d{3})+(,\d*)?$/.test(s)) return Number(s.replace(/\./g, "").replace(",", "."));
+    return bad;
+  };
+  var notes = {}, unread;
+  var val = function (n, percent) {
+    var i = E[n], r = i.offsetParent === null ? null : read(i.value, percent), ask = r && r.ask || "", e = notes[n];
+    if (!e) { e = notes[n] = document.createElement("span"); e.className = "field-err"; e.id = "fc-e-" + n; i.after(e); i.setAttribute("aria-describedby", (e.id + " " + (i.getAttribute("aria-describedby") || "")).trim()); }
+    if (e.textContent !== ask) e.textContent = ask;
+    if (ask) { i.setAttribute("aria-invalid", "true"); unread++; return null; }
+    i.removeAttribute("aria-invalid"); return r;
+  };
+  var pick = function (n) { return f.querySelector("input[name=" + n + "]:checked").value; };
+  var money = function (x) { var c = E.currency.value; x = Math.abs(x) < 0.005 ? 0 : x; try { return c ? new Intl.NumberFormat(undefined, { style: "currency", currency: c }).format(x) : new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(x); } catch (e) { return String(Math.round(x * 100) / 100); } };
+  var pct = function (x) { return new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(x) + "%"; };
+  var add = function (p, tag, text, cls) { var n = document.createElement(tag); n.textContent = text; if (cls) n.className = cls; p.appendChild(n); return n; };
+  var model = pick("model"), fees = {};  // one fee for each way of charging, so 20% never turns into 20 a month
+  function calc() {
+    if (pick("model") !== model) { fees[model] = E.fee.value; model = pick("model"); E.fee.value = fees[model] || ""; }
+    var flat = model === "flat", clean = pick("clean"), needClean = clean !== "guest";
+    document.getElementById("fc-feel").textContent = flat ? "Co-host's fee per month" : "Co-host's fee, %";
+    document.getElementById("fc-basew").hidden = flat; document.getElementById("fc-cleanw").hidden = !needClean;
+    unread = 0;
+    var rate = val("rate"), nights = val("nights"), fee = val("fee", !flat), site = val("site", true) || 0, cost = val("cost"), stays = val("stays");
+    out.textContent = "";
+    var say = function (t) { add(out, "p", t); };
+    if (unread) return say("We could not read " + (unread > 1 ? "some of your numbers. See the notes under those fields." : "one of your numbers. See the note under that field."));
+    if ([rate, nights, fee, site, needClean ? cost : 0, needClean ? stays : 0].some(function (x) { return x !== null && (isNaN(x) || x < 0); })) return say("Use numbers of zero or more.");
+    if (nights > 31) return say("A month has at most 31 nights.");
+    if (site > 100 || (!flat && fee > 100)) return say("A percentage cannot be more than 100.");
+    if (needClean && stays !== null && nights !== null && stays > nights) return say("There cannot be more stays than nights.");
+    if (rate === null || nights === null || fee === null) return say("Fill in the nightly rate, the nights and the co-host's fee to see the result.");
+    if (needClean && (cost === null || stays === null)) return say("Add the cost of one clean and the number of stays to see the result.");
+    var income = rate * nights, siteFee = income * site / 100, left = income - siteFee;
+    var co = flat ? fee : (E.base.value === "net" ? left : income) * fee / 100, cl = needClean ? cost * stays : 0, keep = left - co - (clean === "me" ? cl : 0);
+    add(out, "p", "You keep", "calc-k"); add(out, "p", money(keep), "calc-v"); add(out, "p", "a month, before tax and your other costs", "calc-s");
+    var dl = document.createElement("dl"); var row = function (a, b) { var d = document.createElement("div"); add(d, "dt", a); add(d, "dd", b); dl.appendChild(d); };
+    row("Booking income", money(income)); if (site) row("Booking site's fee", money(siteFee)); row("Co-host's fee", money(co)); if (clean === "me") row("Cleaning you pay", money(cl));
+    if (nights) row("You keep for each night booked", money(keep / nights));
+    if (income && (flat || E.base.value === "net")) row("The co-host's fee as a share of booking income", pct(co / income * 100));
+    if (clean === "cohost") row("Left of the co-host's fee after cleaning", money(co - cl));
+    out.appendChild(dl);
+    if (keep < 0) say("These costs are higher than the income for this month.");
+    if (clean === "cohost" && co < cl) say("Cleaning costs more than the co-host's fee here, so expect them to ask for a different deal.");
+  }
+  f.addEventListener("input", calc); f.addEventListener("change", calc); f.addEventListener("submit", function (e) { e.preventDefault(); }); calc();
+})();
+</script>
+<div class="guide-cta"><h2>Now find out who would do the work</h2><p>Send one short request from any country. Up to three co-hosts can put themselves forward, each with their usual fee, and you choose whom to be introduced to. Asking is free.</p><p><a class="btn primary" href="/request">Ask for a co-host</a></p></div><nav class="guide-more" aria-labelledby="more-h"><h2 id="more-h">Related guides</h2><ul><li><a href="/guides/compare-co-hosts">How to compare two or three co-hosts and choose one</a></li><li><a href="/guides/co-host-agreement">What to put in a written co-host agreement</a></li><li><a href="/guides/what-does-a-cohost-do">What does a co-host or property manager do?</a></li></ul></nav></div></main>
+  <div id="boot-note" class="boot-note" role="status" hidden></div>
+
+  <footer>
+    <div class="wrap ft">
+      <div class="ft-brand"><a class="logo" href="/" aria-label="Pairhost home"><span class="wm" aria-hidden="true"><span class="wm-caps">Pair</span><span class="wm-script">host</span></span></a><p>Pairhost introduces short-term rental owners to co-hosts, in any country. It is run by Discovered In Travels in Pennsylvania, USA.</p><p class="ft-fine">&copy; 2026 Pairhost</p></div>
+      <div class="ft-col"><h2>For owners</h2><a href="/request">Find a co-host</a><a href="/check">Check a listing</a><a href="/guides">Guides</a></div>
+      <div class="ft-col"><h2>For co-hosts</h2><a href="/cohosts">Join as a co-host</a><a href="/pricing">Pricing</a><a href="/guides">Guides</a></div>
+      <div class="ft-col"><h2>Pairhost</h2><a href="/help">Help</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:support@pairhost.co">support@pairhost.co</a></div>
+    </div>
+  </footer>
+
+  <script src="/config.js?v=219-67cc1e75"></script>
+  <script>
+    // Sentry loads after the page is interactive: it only reports errors, so it must not block first paint.
+    function shInitSentry() {
+    // Error reporting only: no session replay, no performance tracing, no PII beyond the user id. Works on https and inside the iOS shell (pairhost://app).
+    if (window.Sentry && window.SH_CONFIG && window.SH_CONFIG.sentryDsn) {
+      // No identity in crash data (App Privacy label): no setUser, and account ids and claim tokens (?t=) are scrubbed from URLs in breadcrumbs and events.
+      var scrubIds = function (s) { return typeof s === "string" ? s.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "<id>").replace(/(eq\.|user_id=|sender_id=|claimed_by=|\bt=)[^&\s]+/gi, "$1<id>") : s; };
+      // v217: environment from the address. Localhost does not report at all (the buffer stays harmless there).
+      var host = location.hostname, env = location.protocol === "pairhost:" ? "ios-fallback" : /^(localhost|127\.0\.0\.1|\[::1\])$/.test(host) ? "" : (host === "pairhost.co" || host === "www.pairhost.co") ? "production" : host === "staging.pairhost.co" ? "staging" : "other";
+      if (!env) return;
+      Sentry.init({ dsn: SH_CONFIG.sentryDsn, environment: env, release: "pairhost@" + (SH_CONFIG.release || "2"), sampleRate: 1.0, tracesSampleRate: 0, autoSessionTracking: false, sendDefaultPii: false,
+        ignoreErrors: ["ResizeObserver loop", "Load failed", "NetworkError", "Failed to fetch"],
+        beforeBreadcrumb: function (b) { if (b && b.data) { if (b.data.url) b.data.url = scrubIds(b.data.url); if (b.data.to) b.data.to = scrubIds(b.data.to); if (b.data.from) b.data.from = scrubIds(b.data.from); } if (b && b.message) b.message = scrubIds(b.message); return b; },
+        beforeSend: function (ev) { delete ev.user; if (ev.request && ev.request.url) ev.request.url = scrubIds(ev.request.url); if (ev.message) ev.message = scrubIds(ev.message); if (ev.request && ev.request.headers) { for (var h in ev.request.headers) ev.request.headers[h] = scrubIds(ev.request.headers[h]); } if (ev.exception && ev.exception.values) ev.exception.values.forEach(function (x) { x.value = scrubIds(x.value); }); return ev; } });
+      Sentry.setTag("automated", navigator.webdriver ? "yes" : "no");
+      if (window.shFlushEarlyErrors) window.shFlushEarlyErrors();
+    }
+    }
+    window.addEventListener("load", function () {
+      var t = document.createElement("script");
+      t.src = "/vendor/sentry-8.45.0.min.js"; t.crossOrigin = "anonymous"; t.async = true;
+      t.onload = shInitSentry;
+      document.head.appendChild(t);
+    });
+  </script>
+  <script>
+    // v218: if the app is slow to start, say so; if one of its scripts fails, say that instead of leaving text with no form. The app removes this note the moment it starts.
+    (function () {
+      var n = document.getElementById("boot-note"), w = window;
+      var failed = false;
+      function show(html, final) { if (!n || w.__phStarted || (failed && !final)) return; if (final) failed = true; n.innerHTML = html; n.hidden = false; }
+      w.__phBootFail = function () { show('<p><b>This page did not load fully.</b></p><p>Reload to try again.</p><button type="button" class="btn primary" onclick="location.reload()">Reload</button>', true); };
+      if (/^\/(request|cohosts)(\/|$)/.test(location.pathname)) setTimeout(function () { show("<p>Loading the form...</p>"); }, 1500);
+      setTimeout(w.__phBootFail, 20000);
+    })();
+  </script>
+  <script src="/vendor/supabase.min.js"></script>
+  <script src="/data.js?v=219-67cc1e75" onerror="__phBootFail()"></script>
+  <script src="/app.js?v=219-67cc1e75" onerror="__phBootFail()"></script>
+  <script>
+    if ("serviceWorker" in navigator && location.protocol === "https:") {
+      window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head><meta name="robots" content="noindex,nofollow">
+  <meta charset="utf-8">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <script>
+    // v217: Sentry loads late (after the page is interactive), so failures while the page starts would go unseen. This small script buffers them
+    // (at most 20) until shInitSentry has run and calls shFlushEarlyErrors, which hands them to Sentry with the tag phase=startup. After that
+    // Sentry's own handlers take over and these listeners record nothing, so nothing is reported twice. It never throws.
+    (function () {
+      var q = [], ready = false, w = window;
+      function add(v, type) { try { if (!ready && q.length < 20) q.push({ v: v, type: type }); } catch (e) {} }
+      function clean(u) { try { var x = new URL(u, location.href); return x.origin + x.pathname; } catch (e) { return String(u || ""); } }
+      w.addEventListener("error", function (e) {
+        try {
+          var t = e && e.target;
+          if (t && t !== w && (t.tagName === "SCRIPT" || t.tagName === "LINK")) {
+            var msg = "Failed to load " + t.tagName.toLowerCase() + " " + clean(t.src || t.href);
+            if (!ready) add(msg, "resource");
+            else if (w.Sentry && w.Sentry.captureMessage) w.Sentry.captureMessage(msg, "error");
+            return;
+          }
+          if (!ready) add(e && e.error ? e.error : (e && e.message) || "Unknown error", "onerror");
+        } catch (x) {}
+      }, true);
+      w.addEventListener("unhandledrejection", function (e) { try { if (!ready) add(e ? e.reason : "Unknown rejection", "onunhandledrejection"); } catch (x) {} });
+      w.shFlushEarlyErrors = function () {
+        ready = true;
+        var S = w.Sentry, items = q.splice(0, q.length);
+        if (!S || !S.withScope) return;
+        items.forEach(function (it) {
+          try {
+            S.withScope(function (sc) {
+              sc.setTag("phase", "startup");
+              if (it.v instanceof Error) S.captureException(it.v, { mechanism: { type: it.type === "resource" ? "onerror" : it.type, handled: false } });
+              else S.captureMessage(it.type === "onunhandledrejection" ? "Unhandled promise rejection: " + String(it.v) : String(it.v), "error");
+            });
+          } catch (x) {}
+        });
+      };
+    })();
+  </script>
+  <script>if(window.top!==window.self){try{window.top.location=window.self.location}catch(e){document.documentElement.style.display="none"}}</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>How to switch co-host and protect your reviews · Pairhost</title>
+  <meta name="description" content="Change co-host step by step: check whose account the listing is in, read the notice terms, overlap the two, and hand over keys, logins and bookings.">
+  <meta property="og:title" content="How to switch co-host and protect your reviews · Pairhost">
+  <meta property="og:description" content="Change co-host step by step: check whose account the listing is in, read the notice terms, overlap the two, and hand over keys, logins and bookings.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://pairhost.co/guides/switch-co-host-keep-reviews">
+  <meta property="og:site_name" content="Pairhost">
+  <meta property="og:image" content="https://pairhost.co/brand/og/guides.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Pairhost: co-hosts for short-term rentals">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="How to switch co-host and protect your reviews · Pairhost">
+  <meta name="twitter:description" content="Change co-host step by step: check whose account the listing is in, read the notice terms, overlap the two, and hand over keys, logins and bookings.">
+  <meta name="twitter:image" content="https://pairhost.co/brand/og/guides.png">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="color-scheme" content="light">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Pairhost">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png">
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
+  <link rel="preload" href="/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/allison-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css?v=219-67cc1e75">
+  <link rel="canonical" href="https://pairhost.co/guides/switch-co-host-keep-reviews">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "How to switch co-host and protect your reviews", "description": "Change co-host step by step: check whose account the listing is in, read the notice terms, overlap the two, and hand over keys, logins and bookings.", "image": "https://pairhost.co/brand/og/guides.png", "mainEntityOfPage": "https://pairhost.co/guides/switch-co-host-keep-reviews", "dateModified": "2026-12-21", "author": {"@type": "Organization", "name": "Pairhost", "url": "https://pairhost.co/"}, "publisher": {"@type": "Organization", "name": "Pairhost", "logo": {"@type": "ImageObject", "url": "https://pairhost.co/brand/pairhost-wordmark.png"}}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Pairhost", "item": "https://pairhost.co/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://pairhost.co/guides"}, {"@type": "ListItem", "position": 3, "name": "How to switch co-host and protect your reviews", "item": "https://pairhost.co/guides/switch-co-host-keep-reviews"}]}</script>
+</head>
+<body>
+  <a class="skip" href="#app">Skip to content</a>
+  <header class="hdr">
+    <div class="wrap">
+      <a class="logo" href="/" aria-label="Pairhost Co-hosts for short-term rentals."><span class="wm" aria-hidden="true"><span class="wm-caps">Pair</span><span class="wm-script">host</span></span></a>
+      <!-- before the nav in the DOM so Tab from Menu reaches the first menu link (v218); flex order keeps it on the right -->
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-nav">Menu</button>
+      <nav class="nav" id="main-nav" aria-label="Main">
+        <a href="/request" class="keep">Find a co-host</a>
+        <a href="/cohosts" class="keep">Join as a co-host</a>
+        <a href="/pricing">Pricing</a>
+        <a href="/help">Help</a>
+        <a href="/signin" class="nav-signin">Sign in</a>
+      </nav>
+      <div id="auth-slot"></div>
+    </div>
+  </header>
+
+  <main id="app" tabindex="-1"><div class="wrap board" style="max-width:820px"><article class="guide doc"><span class="eyebrow">Guide for owners</span><h1>How to switch co-host and protect your reviews</h1><p class="lead">Keep the same listing, and check whose account it is in before you say anything. Airbnb&#x27;s page about removing a co-host does not mention reviews, so we cannot tell you that they are safe. Ask Airbnb in writing before you change anything.</p><p>Most of the trouble in a change of co-host comes from doing the steps in the wrong order. Someone loses access before the next person has it, or notice is given before anyone has looked at the account. The order below is meant to avoid both.</p><h2>What the booking sites say</h2><p><b>Airbnb says</b>, on its page about removing a co-host (<a href="https://www.airbnb.com/help/article/1632">Airbnb Help</a>):</p><ul><li>a removed co-host can no longer update the listing, accept or decline inquiries, see the calendar, manage dates or message guests</li><li>on a home listing, they get no co-host payout for bookings that start after they are removed</li><li>you stay responsible for current and future bookings, including those they accepted</li><li>if they were the primary host and nobody else has full access, that role goes to the listing owner</li></ul><p><b>Hosts report</b> that reviews stay with the profile that holds the listing. When an owner in Florence asked in November how to make a co-host the main host without losing reviews, another host answered that the reviews remain on the old profile and the new one starts from nothing (<a href="https://communitycenter.airbnb.com/forum/074005e0-0626-4b7e-92f9-8bd3b1daab97/post/77aab650-e3d6-4b61-aea8-c995012e90a3">Airbnb Community</a>). That is a host speaking, not Airbnb.</p><p><b>We could not confirm</b> what happens to reviews when you remove a co-host from a listing that is in your own account. We found no Airbnb page that says. Nothing on the page suggests they are deleted, but that is not a promise.</p><p><b>Vrbo says</b> that a property manager connected through software can ask it to move reviews from an old Vrbo listing to a new one, if the address is the same, the old listing is inactive and the new one is active (<a href="https://help.vrbo.com/articles/IPM-Transfer-reviews-to-another-listing">Vrbo Help</a>). We found no such page for owners who are not connected that way, so ask Vrbo.</p><p><b>We could not confirm</b> how Booking.com treats reviews when a home changes hands. Its page on the subject would not open for us. Ask through your extranet inbox.</p><h2>Step 1: Check who holds each listing</h2><p>Do this for every booking site the home is on. Sign in with your own account and see whether you are shown as the owner.</p><p>If the answer is &quot;theirs&quot; or &quot;I am not sure&quot;, stop here. Read <a href="/guides/who-should-own-the-airbnb-listing">who should hold the listing</a> first, because giving notice before you know could leave you without the listing, the bookings or both.</p><h2>Step 2: Ask in writing</h2><p>Write to the booking site&#x27;s support before you change anything. For example: &quot;I own the listing at this address. I plan to remove my co-host and add a different one. Will the listing, its reviews and its bookings stay as they are?&quot; Save the answer with the date.</p><h2>Step 3: Read your agreement and list the bookings</h2><p>Look for the notice period, how notice must be given, who is paid for later stays, and what must be handed back. If nothing is written down, agree these points now, by email, while you are still on good terms.</p><p>Choose a last day that falls between two stays. If you can, avoid your busiest week.</p><p>Write down every upcoming booking now, with dates, number of guests and anything promised to them. If the co-host holds the bookings, ask for that list before you give notice.</p><h2>Step 4: Find the next co-host before the last day</h2><p>Aim for one or two weeks when both are there. The new co-host can read how things work while the old one still answers.</p><p>You can look around without announcing it. On Pairhost, co-hosts see the country (and the state, for a home in the United States), the region only if they work there, the number of bedrooms, whether the home is listed and the help you want. They also see whether you want help on site or remotely, and when to start. They do not see your name, contact details, listing link or note unless you choose them. If your present co-host is on Pairhost, they could be offered the request and might recognise the home. Pairhost is new, and in most places no co-host has joined yet.</p><p>When you have two or three people to choose from, use the same questions for each: <a href="/guides/compare-co-hosts">how to compare co-hosts</a>.</p><h2>Step 5: Give notice, kindly and in writing</h2><p>Say three things: thank you, the last day, and what you need back. You could write: &quot;Thank you for looking after the house these two years. I have decided to make a change. Our last day will be 14 May, as our agreement says. Could we go through the list below together next week?&quot;</p><p>If the home is on Airbnb, look at access before you write. Full access lets a co-host remove other co-hosts and choose the primary host (<a href="https://www.airbnb.com/help/article/1534">Airbnb Help</a>). Check who the primary host is. When you give notice, decide whether to lower their access, if your agreement allows it, and take over the work that level cannot do.</p><p>Leave the reasons for a conversation, if you want one. Do not cancel guests to make a point. They have done nothing wrong, and on Airbnb you remain responsible for their bookings.</p><h2>Step 6: Hand over in this order</h2><ol><li>Go through the list of upcoming bookings again, and add any that came in since you wrote it.</li><li>Add the new co-host to each listing. Let them look, then answer guests while the old co-host is still there.</li><li>Change the logins of your pricing tool, door lock, cameras, thermostat and Wi-Fi to accounts that you hold.</li><li>Introduce the new co-host to the cleaner and the handyman. Ask each of them what is unfinished.</li><li>Count the keys. Set new door codes for the last day.</li><li>Tell guests who arrive soon whom to call.</li><li>On the last day, not before, remove the old co-host from every site and tool.</li><li>Settle the final statement: stays up to the last day, deposits, supplies, refunds that are still open.</li></ol><p>The <a href="/guides/handover-planner">handover planner</a> turns the steps on this page into a checklist with dates. It runs in your browser, and Pairhost receives nothing from it.</p><h2>Three ways it goes wrong</h2><p><b>The old access ends first.</b> An owner in Cape Town removes a co-host on Friday, and the new one starts on Monday. A guest is locked out on Saturday. Overlap them, even by two days.</p><p><b>The old codes still work.</b> The key box, the Wi-Fi and the spare set at the café are easy to forget. Walk through the arrival yourself, or ask the cleaner to.</p><p><b>The money is left open.</b> Someone is owed for a clean, someone holds a deposit, and nobody writes it down. Send one final list and ask for a yes by email.</p><h2>The first month after</h2><p>Look at the messages every few days and at the first monthly statement line by line. The new co-host will find things that nobody told you about, so ask for that list too. Our guide to <a href="/guides/first-month-with-a-co-host">the first month with a new co-host</a> goes through it week by week.</p><p>If the old co-host did decent work, say so. They may hold a key to the flat next door.</p><h2>Sources (read 21 December 2026)</h2><ul><li>Airbnb Help, Remove a co-host from your listing: <a href="https://www.airbnb.com/help/article/1632" rel="noopener">https://www.airbnb.com/help/article/1632</a></li><li>Airbnb Community, Switching hosts without losing reviews? (translated from Italian by the site): <a href="https://communitycenter.airbnb.com/forum/074005e0-0626-4b7e-92f9-8bd3b1daab97/post/77aab650-e3d6-4b61-aea8-c995012e90a3" rel="noopener">https://communitycenter.airbnb.com/forum/074005e0-0626-4b7e-92f9-8bd3b1daab97/post/77aab650-e3d6-4b61-aea8-c995012e90a3</a></li><li>Vrbo Help, Integrated Property Managers, transfer reviews to another listing: <a href="https://help.vrbo.com/articles/IPM-Transfer-reviews-to-another-listing" rel="noopener">https://help.vrbo.com/articles/IPM-Transfer-reviews-to-another-listing</a></li></ul><p><i>Pairhost is not affiliated with Airbnb, Vrbo or Booking.com. General information, not legal advice.</i></p></article><div class="guide-cta"><h2>Looking for the next co-host?</h2><p>The button opens the request form with &quot;Listed&quot; already chosen. Co-hosts who fit see your request without your name, contact details or listing link. Asking is free and needs no account. Anything you have already filled in there stays as it is.</p><p><a class="btn primary" href="/request" data-prefill="{&quot;status&quot;: &quot;Listed&quot;}">Ask for a co-host</a></p></div><script>document.querySelectorAll("a[data-prefill]").forEach(function(a){a.addEventListener("click",function(){try{var K="ph_request_draft",d=JSON.parse(sessionStorage.getItem(K)||"null")||{},p=JSON.parse(a.getAttribute("data-prefill")),G="ph_guide_prefill",g=JSON.parse(sessionStorage.getItem(G)||"null")||{},n=function(v){return[].concat(v==null||v===""?[]:v).sort().join("|")},free=function(k){return!n(d[k])||(k in g&&n(g[k])===n(d[k]))};if(p.country){if(!free("region")||d.place){delete p.country;delete p.region}else delete d.country}Object.keys(p).forEach(function(k){if(free(k))d[k]=g[k]=p[k]});sessionStorage.setItem(K,JSON.stringify(d));sessionStorage.setItem(G,JSON.stringify(g))}catch(e){}})})</script><nav class="guide-more" aria-labelledby="more-h"><h2 id="more-h">Related guides</h2><ul><li><a href="/guides/who-should-own-the-airbnb-listing">Can you transfer an Airbnb listing to a co-host?</a></li><li><a href="/guides/handover-planner">Co-host handover planner</a></li><li><a href="/guides/compare-co-hosts">How to compare two or three co-hosts and choose one</a></li></ul></nav></div></main>
+  <div id="boot-note" class="boot-note" role="status" hidden></div>
+
+  <footer>
+    <div class="wrap ft">
+      <div class="ft-brand"><a class="logo" href="/" aria-label="Pairhost home"><span class="wm" aria-hidden="true"><span class="wm-caps">Pair</span><span class="wm-script">host</span></span></a><p>Pairhost introduces short-term rental owners to co-hosts, in any country. It is run by Discovered In Travels in Pennsylvania, USA.</p><p class="ft-fine">&copy; 2026 Pairhost</p></div>
+      <div class="ft-col"><h2>For owners</h2><a href="/request">Find a co-host</a><a href="/check">Check a listing</a><a href="/guides">Guides</a></div>
+      <div class="ft-col"><h2>For co-hosts</h2><a href="/cohosts">Join as a co-host</a><a href="/pricing">Pricing</a><a href="/guides">Guides</a></div>
+      <div class="ft-col"><h2>Pairhost</h2><a href="/help">Help</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:support@pairhost.co">support@pairhost.co</a></div>
+    </div>
+  </footer>
+
+  <script src="/config.js?v=219-67cc1e75"></script>
+  <script>
+    // Sentry loads after the page is interactive: it only reports errors, so it must not block first paint.
+    function shInitSentry() {
+    // Error reporting only: no session replay, no performance tracing, no PII beyond the user id. Works on https and inside the iOS shell (pairhost://app).
+    if (window.Sentry && window.SH_CONFIG && window.SH_CONFIG.sentryDsn) {
+      // No identity in crash data (App Privacy label): no setUser, and account ids and claim tokens (?t=) are scrubbed from URLs in breadcrumbs and events.
+      var scrubIds = function (s) { return typeof s === "string" ? s.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "<id>").replace(/(eq\.|user_id=|sender_id=|claimed_by=|\bt=)[^&\s]+/gi, "$1<id>") : s; };
+      // v217: environment from the address. Localhost does not report at all (the buffer stays harmless there).
+      var host = location.hostname, env = location.protocol === "pairhost:" ? "ios-fallback" : /^(localhost|127\.0\.0\.1|\[::1\])$/.test(host) ? "" : (host === "pairhost.co" || host === "www.pairhost.co") ? "production" : host === "staging.pairhost.co" ? "staging" : "other";
+      if (!env) return;
+      Sentry.init({ dsn: SH_CONFIG.sentryDsn, environment: env, release: "pairhost@" + (SH_CONFIG.release || "2"), sampleRate: 1.0, tracesSampleRate: 0, autoSessionTracking: false, sendDefaultPii: false,
+        ignoreErrors: ["ResizeObserver loop", "Load failed", "NetworkError", "Failed to fetch"],
+        beforeBreadcrumb: function (b) { if (b && b.data) { if (b.data.url) b.data.url = scrubIds(b.data.url); if (b.data.to) b.data.to = scrubIds(b.data.to); if (b.data.from) b.data.from = scrubIds(b.data.from); } if (b && b.message) b.message = scrubIds(b.message); return b; },
+        beforeSend: function (ev) { delete ev.user; if (ev.request && ev.request.url) ev.request.url = scrubIds(ev.request.url); if (ev.message) ev.message = scrubIds(ev.message); if (ev.request && ev.request.headers) { for (var h in ev.request.headers) ev.request.headers[h] = scrubIds(ev.request.headers[h]); } if (ev.exception && ev.exception.values) ev.exception.values.forEach(function (x) { x.value = scrubIds(x.value); }); return ev; } });
+      Sentry.setTag("automated", navigator.webdriver ? "yes" : "no");
+      if (window.shFlushEarlyErrors) window.shFlushEarlyErrors();
+    }
+    }
+    window.addEventListener("load", function () {
+      var t = document.createElement("script");
+      t.src = "/vendor/sentry-8.45.0.min.js"; t.crossOrigin = "anonymous"; t.async = true;
+      t.onload = shInitSentry;
+      document.head.appendChild(t);
+    });
+  </script>
+  <script>
+    // v218: if the app is slow to start, say so; if one of its scripts fails, say that instead of leaving text with no form. The app removes this note the moment it starts.
+    (function () {
+      var n = document.getElementById("boot-note"), w = window;
+      var failed = false;
+      function show(html, final) { if (!n || w.__phStarted || (failed && !final)) return; if (final) failed = true; n.innerHTML = html; n.hidden = false; }
+      w.__phBootFail = function () { show('<p><b>This page did not load fully.</b></p><p>Reload to try again.</p><button type="button" class="btn primary" onclick="location.reload()">Reload</button>', true); };
+      if (/^\/(request|cohosts)(\/|$)/.test(location.pathname)) setTimeout(function () { show("<p>Loading the form...</p>"); }, 1500);
+      setTimeout(w.__phBootFail, 20000);
+    })();
+  </script>
+  <script src="/vendor/supabase.min.js"></script>
+  <script src="/data.js?v=219-67cc1e75" onerror="__phBootFail()"></script>
+  <script src="/app.js?v=219-67cc1e75" onerror="__phBootFail()"></script>
+  <script>
+    if ("serviceWorker" in navigator && location.protocol === "https:") {
+      window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+    }
+  </script>
+</body>
+</html>

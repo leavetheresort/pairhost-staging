@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head><meta name="robots" content="noindex,nofollow">
+  <meta charset="utf-8">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <script>
+    // v217: Sentry loads late (after the page is interactive), so failures while the page starts would go unseen. This small script buffers them
+    // (at most 20) until shInitSentry has run and calls shFlushEarlyErrors, which hands them to Sentry with the tag phase=startup. After that
+    // Sentry's own handlers take over and these listeners record nothing, so nothing is reported twice. It never throws.
+    (function () {
+      var q = [], ready = false, w = window;
+      function add(v, type) { try { if (!ready && q.length < 20) q.push({ v: v, type: type }); } catch (e) {} }
+      function clean(u) { try { var x = new URL(u, location.href); return x.origin + x.pathname; } catch (e) { return String(u || ""); } }
+      w.addEventListener("error", function (e) {
+        try {
+          var t = e && e.target;
+          if (t && t !== w && (t.tagName === "SCRIPT" || t.tagName === "LINK")) {
+            var msg = "Failed to load " + t.tagName.toLowerCase() + " " + clean(t.src || t.href);
+            if (!ready) add(msg, "resource");
+            else if (w.Sentry && w.Sentry.captureMessage) w.Sentry.captureMessage(msg, "error");
+            return;
+          }
+          if (!ready) add(e && e.error ? e.error : (e && e.message) || "Unknown error", "onerror");
+        } catch (x) {}
+      }, true);
+      w.addEventListener("unhandledrejection", function (e) { try { if (!ready) add(e ? e.reason : "Unknown rejection", "onunhandledrejection"); } catch (x) {} });
+      w.shFlushEarlyErrors = function () {
+        ready = true;
+        var S = w.Sentry, items = q.splice(0, q.length);
+        if (!S || !S.withScope) return;
+        items.forEach(function (it) {
+          try {
+            S.withScope(function (sc) {
+              sc.setTag("phase", "startup");
+              if (it.v instanceof Error) S.captureException(it.v, { mechanism: { type: it.type === "resource" ? "onerror" : it.type, handled: false } });
+              else S.captureMessage(it.type === "onunhandledrejection" ? "Unhandled promise rejection: " + String(it.v) : String(it.v), "error");
+            });
+          } catch (x) {}
+        });
+      };
+    })();
+  </script>
+  <script>if(window.top!==window.self){try{window.top.location=window.self.location}catch(e){document.documentElement.style.display="none"}}</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Co-host handover planner: a dated checklist · Pairhost</title>
+  <meta name="description" content="Changing co-host? Get a dated checklist: who holds the listing, notice, bookings, logins, keys and the final statement. Nothing is sent to us.">
+  <meta property="og:title" content="Co-host handover planner: a dated checklist · Pairhost">
+  <meta property="og:description" content="Changing co-host? Get a dated checklist: who holds the listing, notice, bookings, logins, keys and the final statement. Nothing is sent to us.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://pairhost.co/guides/handover-planner">
+  <meta property="og:site_name" content="Pairhost">
+  <meta property="og:image" content="https://pairhost.co/brand/og/guides.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Pairhost: co-hosts for short-term rentals">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Co-host handover planner: a dated checklist · Pairhost">
+  <meta name="twitter:description" content="Changing co-host? Get a dated checklist: who holds the listing, notice, bookings, logins, keys and the final statement. Nothing is sent to us.">
+  <meta name="twitter:image" content="https://pairhost.co/brand/og/guides.png">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="color-scheme" content="light">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Pairhost">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png">
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
+  <link rel="preload" href="/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/allison-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css?v=219-67cc1e75">
+  <link rel="canonical" href="https://pairhost.co/guides/handover-planner">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Co-host handover planner", "url": "https://pairhost.co/guides/handover-planner", "description": "Changing co-host? Get a dated checklist: who holds the listing, notice, bookings, logins, keys and the final statement. Nothing is sent to us.", "applicationCategory": "BusinessApplication", "operatingSystem": "Any", "isAccessibleForFree": true, "publisher": {"@type": "Organization", "name": "Pairhost"}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Pairhost", "item": "https://pairhost.co/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://pairhost.co/guides"}, {"@type": "ListItem", "position": 3, "name": "Co-host handover planner", "item": "https://pairhost.co/guides/handover-planner"}]}</script>
+</head>
+<body>
+  <a class="skip" href="#app">Skip to content</a>
+  <header class="hdr">
+    <div class="wrap">
+      <a class="logo" href="/" aria-label="Pairhost Co-hosts for short-term rentals."><span class="wm" aria-hidden="true"><span class="wm-caps">Pair</span><span class="wm-script">host</span></span></a>
+      <!-- before the nav in the DOM so Tab from Menu reaches the first menu link (v218); flex order keeps it on the right -->
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-nav">Menu</button>
+      <nav class="nav" id="main-nav" aria-label="Main">
+        <a href="/request" class="keep">Find a co-host</a>
+        <a href="/cohosts" class="keep">Join as a co-host</a>
+        <a href="/pricing">Pricing</a>
+        <a href="/help">Help</a>
+        <a href="/signin" class="nav-signin">Sign in</a>
+      </nav>
+      <div id="auth-slot"></div>
+    </div>
+  </header>
+
+  <main id="app" tabindex="-1"><div class="wrap board" style="max-width:820px"><article class="guide doc calc planner"><span class="eyebrow">Tool for owners</span><h1>Plan a handover from one co-host to the next</h1>
+<p class="lead">Answer four questions and get a checklist with dates. The account check comes first, and the new co-host is added before the present one loses access.</p>
+<p>This stays in your browser. Pairhost does not receive it. Nothing is saved either, so <span id="hp-keep">print it or copy it</span> before you leave the page.</p>
+<noscript><style>#hand-form{display:none}</style><p>The planner needs JavaScript. The blank sheet below has the same steps, and you can print this page.</p></noscript>
+<form class="form card-form" id="hand-form" novalidate autocomplete="off">
+<fieldset class="fgroup"><legend>1. Where is the home listed?</legend><div class="checks">
+<label><input type="checkbox" name="site" value="airbnb"><span>Airbnb</span></label>
+<label><input type="checkbox" name="site" value="vrbo"><span>Vrbo</span></label>
+<label><input type="checkbox" name="site" value="booking"><span>Booking.com</span></label>
+<label><input type="checkbox" name="site" value="own"><span>My own site</span></label>
+<label><input type="checkbox" name="site" value="other"><span>Another booking site</span></label>
+<label><input type="checkbox" name="site" value="none"><span>Not listed yet</span></label></div></fieldset>
+<fieldset class="fgroup" id="hp-who" hidden><legend>2. Whose account is each one in?</legend>
+<div class="two hp-who">
+<label data-site="airbnb" hidden>Airbnb<select name="who_airbnb"><option value="">Choose</option><option value="mine">Mine</option><option value="theirs">Theirs</option><option value="unsure">I am not sure</option></select></label>
+<label data-site="vrbo" hidden>Vrbo<select name="who_vrbo"><option value="">Choose</option><option value="mine">Mine</option><option value="theirs">Theirs</option><option value="unsure">I am not sure</option></select></label>
+<label data-site="booking" hidden>Booking.com<select name="who_booking"><option value="">Choose</option><option value="mine">Mine</option><option value="theirs">Theirs</option><option value="unsure">I am not sure</option></select></label>
+<label data-site="own" hidden>My own site<select name="who_own"><option value="">Choose</option><option value="mine">Mine</option><option value="theirs">Theirs</option><option value="unsure">I am not sure</option></select></label>
+<label data-site="other" hidden>Another booking site<select name="who_other"><option value="">Choose</option><option value="mine">Mine</option><option value="theirs">Theirs</option><option value="unsure">I am not sure</option></select></label>
+</div></fieldset>
+<label>3. When is the present co-host's last day?<input type="date" name="last" aria-describedby="hp-h1 hp-err"><span class="hint" id="hp-h1">Leave it empty to get the list without dates.</span></label>
+<p class="err" id="hp-err" role="alert" hidden></p>
+<fieldset class="fgroup"><legend>4. What does the present co-host hold?</legend><div class="checks">
+<label><input type="checkbox" name="holds" value="keys"><span>Keys and locks</span></label>
+<label><input type="checkbox" name="holds" value="pricing"><span>Pricing tool</span></label>
+<label><input type="checkbox" name="holds" value="cleaner"><span>Cleaner and repair contacts</span></label>
+<label><input type="checkbox" name="holds" value="permits"><span>Permits</span></label>
+<label><input type="checkbox" name="holds" value="deposits"><span>Deposits</span></label>
+<label><input type="checkbox" name="holds" value="bookings"><span>Upcoming bookings</span></label></div></fieldset>
+<p class="look-btns"><button type="button" class="btn" id="hp-blank">Print a blank sheet</button></p>
+<p id="hp-ready" role="status"></p>
+</form>
+<section class="calc-out hp-plan" id="hp-plan" aria-labelledby="hp-title" hidden>
+<h2 id="hp-title">Your handover plan</h2>
+<div id="hp-out"></div>
+<p class="look-btns"><button type="button" class="btn primary" id="hp-print">Print</button> <button type="button" class="btn" id="hp-copy">Copy as text</button></p>
+<p id="hp-said" role="status"></p>
+<textarea id="hp-text" aria-label="Your plan as text" rows="10" readonly hidden></textarea>
+</section>
+<section class="hp-sheet" id="hp-sheet">
+<h2>The same list on paper</h2>
+<p>Write the dates in yourself. The last day comes first, and the others follow from it.</p>
+<p class="hp-line">Last day: <span></span></p>
+<h3>1. Check who holds each listing. Date: <span class="hp-gap"></span></h3>
+<ul class="ticks"><li>Sign in to each booking site and see whose account the home is in</li><li>Ask each site in writing whether the listing, reviews and bookings stay as they are when you change co-host</li><li>For your own site, check who holds the domain, the website login and the payment account</li></ul>
+<h3>2. Read the agreement. Date: <span class="hp-gap"></span></h3>
+<ul class="ticks"><li>Find how much notice you must give, and how</li><li>Find who is paid for later stays, and what must be handed back</li></ul>
+<h3>3. List upcoming bookings and collect the papers. Date: <span class="hp-gap"></span></h3>
+<ul class="ticks"><li>Dates, number of guests, money paid and anything promised</li><li>Copies of permits and registration numbers, with renewal dates</li></ul>
+<h3>4. Find the next co-host. Date: <span class="hp-gap"></span></h3>
+<ul class="ticks"><li>Ask each person the same questions</li><li>Agree the fee and the first day in writing</li></ul>
+<h3>5. Give notice. Date: <span class="hp-gap"></span></h3>
+<ul class="ticks"><li>Wait until step 1 is clear and you have the list of bookings</li><li>Give notice in writing, with the last day and what you need back</li><li>On Airbnb: check who the primary host is, and decide whether to lower their access</li></ul>
+<h3>6. Add the new co-host. Date: <span class="hp-gap"></span></h3>
+<ul class="ticks"><li>Give them their own access on each site, at the lowest level that works</li><li>Introduce them to the cleaner and the handyman</li></ul>
+<h3>7. Change the logins. Date: <span class="hp-gap"></span></h3>
+<ul class="ticks"><li>Pricing tool, door lock, cameras, thermostat and Wi-Fi, to accounts you hold</li><li>Tell guests who arrive soon whom to call</li></ul>
+<h3>8. End the present co-host's access, on the last day. Date: <span class="hp-gap"></span></h3>
+<ul class="ticks"><li>Take away their access on every site and tool</li><li>Get the keys back, count them and change the codes</li></ul>
+<h3>9. Settle the final statement. Date: <span class="hp-gap"></span></h3>
+<ul class="ticks"><li>Fees up to the last day, deposits, supplies and open refunds</li><li>Ask for a written yes that nothing is left</li></ul>
+</section>
+<section class="hp-notes">
+<h2>Why this order</h2>
+<p>The new co-host comes in before the present one leaves, so that guests have someone to answer them. The account check and the list of bookings come before notice, because giving notice first could leave you without the listing, or without the details of guests already booked. More on both: <a href="/guides/who-should-own-the-airbnb-listing">who should hold the listing</a> and <a href="/guides/switch-co-host-keep-reviews">how to switch co-host and protect your reviews</a>.</p>
+<p>The dates are suggestions. Your agreement may ask for longer notice, and some places or licensed managers need another set-up. If your agreement and this list disagree, follow the agreement, or ask a lawyer where the home is.</p>
+<p><i>Pairhost is not affiliated with Airbnb, Vrbo or Booking.com. General information, not legal advice.</i></p>
+</section>
+</article>
+<script>
+(function () {
+  var f = document.getElementById("hand-form"), $ = function (id) { return document.getElementById(id); }; if (!f) return;
+  var NAME = { airbnb: "Airbnb", vrbo: "Vrbo", booking: "Booking.com", own: "your own site", other: "the other booking site" }, E = f.elements, text = "";
+  var ticked = function (n) { return [].map.call(f.querySelectorAll("input[name=" + n + "]:checked"), function (i) { return i.value; }); };
+  var list = function (a) { return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]; };
+  var midnight = function () { var d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
+  var plus = function (d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); };
+  var show = function (d) { return d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "long", year: "numeric" }); };
+  function parse(v) { var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(v); return m ? new Date(+m[1], m[2] - 1, +m[3]) : null; }
+  function el(p, tag, t, cls) { var n = document.createElement(tag); if (t) n.textContent = t; if (cls) n.className = cls; p.appendChild(n); return n; }
+
+  // Returns [{day, title, items}], oldest first. last is null when the owner gave no date. An owner's own site has nobody to write to, so it gets its own lines.
+  function plan(sites, who, last, holds, today) {
+    var has = function (x) { return holds.indexOf(x) >= 0; }, listed = sites.filter(function (s) { return s !== "none"; }), booking = listed.filter(function (s) { return s !== "own"; }), names = function (l) { return list(l.map(function (s) { return NAME[s]; })); };
+    var isMine = function (s) { return who[s] === "mine"; }, notMine = function (s) { return who[s] !== "mine"; }, held = booking.filter(isMine), open = booking.filter(notMine), mine = listed.filter(isMine);
+    var own = listed.indexOf("own") >= 0, ownOpen = own && notMine("own"), n = last ? Math.round((last - today) / 864e5) : null, D = {}, left = 0;
+    if (last) {
+      var on = function (most, part) { return plus(today, Math.min(most, Math.floor(n / part))); };
+      D.check = today; D.terms = on(1, 8); D.book = on(3, 6); D.find = on(7, 5); D.notice = on(14, 3); left = n - Math.min(14, Math.floor(n / 3));
+      D.add = plus(last, -Math.min(14, Math.floor(n / 2))); D.login = plus(last, -Math.min(3, Math.floor(n / 4))); D.last = last; D.settle = plus(last, 7);
+    }
+    var a = [], step = function (k, title, items) { a.push({ day: D[k] || null, title: title, items: items.filter(Boolean) }); };
+    if (listed.length) step("check", booking.length ? "Check who holds the listing" : "Check who holds your site", [
+      held.length ? "Sign in to " + names(held) + " and make sure you are shown as the owner." : "",
+      held.indexOf("airbnb") >= 0 ? "On Airbnb, check who the primary host is. Full access lets a co-host remove other co-hosts and choose the primary host." : "",
+      open.length ? "Find out whose account the listing on " + names(open) + " is in, and what can be moved." : "",
+      booking.length ? "Ask " + names(booking) + " in writing whether the listing, its reviews and its bookings stay as they are when you change co-host. Keep the answer." : "",
+      own && !ownOpen ? "For your own site, check that the domain, the website login and the payment account are all in your name." : "",
+      ownOpen ? "For your own site, find out who holds the domain, the website login and the payment account. Ask for each one to be moved to your name." : ""]);
+    else step("check", "Decide who will hold the listing", ["Create the listing in your own account, on every booking site you choose.", "If the present co-host has already started a listing for you, ask whose account it is in."]);
+    step("terms", "Read the agreement", ["Find how much notice you must give, and how." + (last ? " This plan leaves " + (left === 1 ? "1 day" : left + " days") + " between giving notice and the last day. If your agreement asks for more, move the last day." : ""), "Find who is paid for later stays, and what must be handed back."]);
+    step("book", listed.length || has("bookings") ? "List upcoming bookings" : "Collect the papers", [
+      has("bookings") ? "Ask the present co-host for every booking they hold: dates, number of guests, money paid and anything promised." : listed.length ? "Write down every booking after today: dates, number of guests and anything promised." : "Ask for the photographs, the text and any notes made for the listing.",
+      has("permits") ? "Get copies of every permit and registration number. Check whose name each one is in and when it ends." : ""]);
+    step("find", "Find the next co-host", ["Ask each person the same questions, so that you can compare the answers.", "Agree the fee and the first day in writing before you give notice."]);
+    step("notice", "Give notice", [
+      open.length || ownOpen ? "Wait until the first step is settled, even if that moves the last day." : booking.length ? "Wait until " + names(booking) + (booking.length > 1 ? " have" : " has") + " answered you, even if that moves the last day." : "",
+      "Give notice in writing, with the last day and a list of what you need back.",
+      mine.indexOf("airbnb") >= 0 ? "Decide whether to lower their access on Airbnb, if your agreement allows it, and take over the work that level cannot do." : "",
+      open.length ? "For " + names(open) + ", agree in writing who looks after guests already booked, and when their listing stops taking bookings." : ""]);
+    step("add", "Add the new co-host", [
+      mine.length ? "Give them their own access on " + names(mine) + ", at the lowest level that lets them work." : "",
+      open.length ? "For " + names(open) + ", add them once you have a listing in your own account." : "",
+      ownOpen ? "For your own site, add them once the website login is yours." : "",
+      !listed.length ? "When your listing exists, add them to it with their own access." : "",
+      has("cleaner") ? "Ask the present co-host for the names and numbers of the cleaner and repair people. Introduce the new co-host to each of them." : "Introduce them to the cleaner and to anyone who does repairs.",
+      mine.length ? "Let them answer guests while the present co-host is still there." : ""]);
+    step("login", "Change the logins", [
+      has("pricing") ? "Move the pricing tool to an account you hold, and write down the lowest price you accept." : "",
+      "Put the door lock, cameras, thermostat and Wi-Fi under accounts you hold.", listed.length ? "Tell guests who arrive soon whom to call." : ""]);
+    step("last", "End the present co-host's access, on the last day", [
+      mine.length ? "Take away their access on " + names(mine) + ". Do it on the last day, not before." : "",
+      open.length ? "Check that no new bookings come in through their account on " + names(open) + ", as you agreed." : "",
+      ownOpen ? "Check that the domain, the website login and the payment account for your own site are now in your name." : "",
+      "Remove them from every tool, group chat and shared folder.", has("keys") ? "Get back every key and count them. Change the door codes and the key box code." : "Change the door codes and the key box code."]);
+    step("settle", "Settle the final statement", [listed.length ? "Compare it with the stays up to the last day." : "Compare it with the work done up to the last day.", has("deposits") ? "Agree in writing where each deposit they hold goes, and check that it arrives." : "Ask whether they hold any deposit or prepaid money.", "Ask for a written yes that nothing is left to pay on either side."]);
+    return { steps: a, open: names(open), ownOpen: ownOpen, days: n };
+  }
+  function draw() {
+    var sites = ticked("site"), listed = sites.filter(function (s) { return s !== "none"; }), who = {}, waiting = false, err = "";
+    $("hp-who").hidden = !listed.length;
+    [].forEach.call(f.querySelectorAll("[data-site]"), function (l) { var s = l.getAttribute("data-site"), on = sites.indexOf(s) >= 0; l.hidden = !on; if (on) { who[s] = E["who_" + s].value; if (!who[s]) waiting = true; } });
+    var today = midnight(), last = parse(E.last.value);
+    if (last && last < today) err = "That day has already passed. Choose today or a later day.";
+    else if (last && last > plus(today, 1100)) err = "That is more than three years away. Check the year.";
+    $("hp-err").textContent = err; $("hp-err").hidden = !err; E.last.setAttribute("aria-invalid", err ? "true" : "false");
+    var ready = sites.length && !waiting && !err; $("hp-plan").hidden = !ready; if (!ready !== !$("hp-ready").textContent) $("hp-ready").textContent = ready ? "Your plan is ready below." : ""; $("hp-said").textContent = ""; $("hp-text").hidden = true;
+    var end = document.querySelector(".guide-cta a[data-prefill]"); if (end) end.setAttribute("data-prefill", JSON.stringify(listed.length ? { status: "Listed" } : sites.length ? { status: "Not listed yet" } : {}));
+    if (!ready) { text = ""; return; }
+    var p = plan(sites, who, last, ticked("holds"), today), out = $("hp-out"), t = ["Handover plan" + (last ? ". Last day: " + show(last) : "")]; out.textContent = "";
+    if (last) el(out, "p", "Last day: " + show(last), "hp-lastday");
+    if (p.open || p.ownOpen) {
+      var w = el(out, "p", "", "hp-warn"), more = function (x) { w.appendChild(document.createTextNode(x)); }; el(w, "b", "Sort this out before you give notice.");
+      if (p.open) { more(" The listing on " + p.open + " is not in your account, or you are not sure. Read "); var g = el(w, "a", "who should hold the listing"); g.href = "/guides/who-should-own-the-airbnb-listing"; more(" first."); }
+      if (p.ownOpen) more(" Your own site is not in your name, or you are not sure.");
+      t.push("", w.textContent + (p.open ? " https://pairhost.co/guides/who-should-own-the-airbnb-listing" : ""));
+    }
+    if (last && p.days < 14) { var s = "This is a short handover: " + (p.days === 0 ? "the last day is today" : p.days === 1 ? "1 day" : p.days + " days") + ". Check that your agreement allows it."; el(out, "p", s); t.push("", s); }
+    var ol = el(out, "ol", "", "hp-steps");
+    p.steps.forEach(function (x, i) { var li = el(ol, "li"), h = el(li, "h3", x.title); if (x.day) { el(li, "p", show(x.day), "hp-day"); } var ul = el(li, "ul", "", "ticks"); t.push("", (i + 1) + ". " + x.title + (x.day ? " (" + show(x.day) + ")" : "")); x.items.forEach(function (y) { el(ul, "li", y); t.push("[ ] " + y); }); });
+    text = t.join("\n") + "\n";
+  }
+  function print(cls) { document.body.classList.add(cls); window.print(); }
+  window.addEventListener("beforeprint", function () { if (document.querySelector(".planner") && text && !document.body.classList.contains("print-blank")) document.body.classList.add("print-plan"); });
+  window.addEventListener("afterprint", function () { document.body.classList.remove("print-plan", "print-blank"); });
+  $("hp-print").addEventListener("click", function () { print("print-plan"); }); $("hp-blank").addEventListener("click", function () { print("print-blank"); });
+  $("hp-copy").addEventListener("click", function () {
+    var fail = function () { var b = $("hp-text"); b.hidden = false; b.value = text; b.focus(); b.select(); $("hp-said").textContent = "Your browser did not allow copying. The text is selected below; copy it from there."; };
+    try { navigator.clipboard.writeText(text).then(function () { $("hp-said").textContent = "Copied."; }, fail); } catch (e) { fail(); }
+  });
+  // The iPhone app shows pages in a web view that cannot print, so it offers Copy only and leaves out the sheet to write on.
+  if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.native) { $("hp-print").hidden = true; $("hp-blank").hidden = true; $("hp-sheet").hidden = true; $("hp-keep").textContent = "copy it"; }
+  f.addEventListener("change", function (e) {
+    if (e.target.name === "site" && e.target.checked) [].forEach.call(f.querySelectorAll("input[name=site]"), function (i) { if ((e.target.value === "none") !== (i.value === "none")) i.checked = false; });
+    draw();
+  });
+  f.addEventListener("input", function (e) { if (e.target.name === "last") draw(); });
+  f.addEventListener("submit", function (e) { e.preventDefault(); }); draw();
+})();
+</script>
+<div class="guide-cta"><h2>Still need the next co-host?</h2><p>Send one short request from any country. Co-hosts who fit see it without your name, contact details or listing link. If your present co-host is on Pairhost, they could be offered it and might recognise the home. Asking is free. The button opens the request form. Anything you have already filled in there stays as it is.</p><p><a class="btn primary" href="/request" data-prefill="{&quot;status&quot;: &quot;Listed&quot;}">Ask for a co-host</a></p></div><script>document.querySelectorAll("a[data-prefill]").forEach(function(a){a.addEventListener("click",function(){try{var K="ph_request_draft",d=JSON.parse(sessionStorage.getItem(K)||"null")||{},p=JSON.parse(a.getAttribute("data-prefill")),G="ph_guide_prefill",g=JSON.parse(sessionStorage.getItem(G)||"null")||{},n=function(v){return[].concat(v==null||v===""?[]:v).sort().join("|")},free=function(k){return!n(d[k])||(k in g&&n(g[k])===n(d[k]))};if(p.country){if(!free("region")||d.place){delete p.country;delete p.region}else delete d.country}Object.keys(p).forEach(function(k){if(free(k))d[k]=g[k]=p[k]});sessionStorage.setItem(K,JSON.stringify(d));sessionStorage.setItem(G,JSON.stringify(g))}catch(e){}})})</script><nav class="guide-more" aria-labelledby="more-h"><h2 id="more-h">Related guides</h2><ul><li><a href="/guides/switch-co-host-keep-reviews">How to switch co-host and protect your reviews</a></li><li><a href="/guides/who-should-own-the-airbnb-listing">Can you transfer an Airbnb listing to a co-host?</a></li><li><a href="/guides/first-month-with-a-co-host">The first month with a new co-host, week by week</a></li></ul></nav></div></main>
+  <div id="boot-note" class="boot-note" role="status" hidden></div>
+
+  <footer>
+    <div class="wrap ft">
+      <div class="ft-brand"><a class="logo" href="/" aria-label="Pairhost home"><span class="wm" aria-hidden="true"><span class="wm-caps">Pair</span><span class="wm-script">host</span></span></a><p>Pairhost introduces short-term rental owners to co-hosts, in any country. It is run by Discovered In Travels in Pennsylvania, USA.</p><p class="ft-fine">&copy; 2026 Pairhost</p></div>
+      <div class="ft-col"><h2>For owners</h2><a href="/request">Find a co-host</a><a href="/check">Check a listing</a><a href="/guides">Guides</a></div>
+      <div class="ft-col"><h2>For co-hosts</h2><a href="/cohosts">Join as a co-host</a><a href="/pricing">Pricing</a><a href="/guides">Guides</a></div>
+      <div class="ft-col"><h2>Pairhost</h2><a href="/help">Help</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:support@pairhost.co">support@pairhost.co</a></div>
+    </div>
+  </footer>
+
+  <script src="/config.js?v=219-67cc1e75"></script>
+  <script>
+    // Sentry loads after the page is interactive: it only reports errors, so it must not block first paint.
+    function shInitSentry() {
+    // Error reporting only: no session replay, no performance tracing, no PII beyond the user id. Works on https and inside the iOS shell (pairhost://app).
+    if (window.Sentry && window.SH_CONFIG && window.SH_CONFIG.sentryDsn) {
+      // No identity in crash data (App Privacy label): no setUser, and account ids and claim tokens (?t=) are scrubbed from URLs in breadcrumbs and events.
+      var scrubIds = function (s) { return typeof s === "string" ? s.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "<id>").replace(/(eq\.|user_id=|sender_id=|claimed_by=|\bt=)[^&\s]+/gi, "$1<id>") : s; };
+      // v217: environment from the address. Localhost does not report at all (the buffer stays harmless there).
+      var host = location.hostname, env = location.protocol === "pairhost:" ? "ios-fallback" : /^(localhost|127\.0\.0\.1|\[::1\])$/.test(host) ? "" : (host === "pairhost.co" || host === "www.pairhost.co") ? "production" : host === "staging.pairhost.co" ? "staging" : "other";
+      if (!env) return;
+      Sentry.init({ dsn: SH_CONFIG.sentryDsn, environment: env, release: "pairhost@" + (SH_CONFIG.release || "2"), sampleRate: 1.0, tracesSampleRate: 0, autoSessionTracking: false, sendDefaultPii: false,
+        ignoreErrors: ["ResizeObserver loop", "Load failed", "NetworkError", "Failed to fetch"],
+        beforeBreadcrumb: function (b) { if (b && b.data) { if (b.data.url) b.data.url = scrubIds(b.data.url); if (b.data.to) b.data.to = scrubIds(b.data.to); if (b.data.from) b.data.from = scrubIds(b.data.from); } if (b && b.message) b.message = scrubIds(b.message); return b; },
+        beforeSend: function (ev) { delete ev.user; if (ev.request && ev.request.url) ev.request.url = scrubIds(ev.request.url); if (ev.message) ev.message = scrubIds(ev.message); if (ev.request && ev.request.headers) { for (var h in ev.request.headers) ev.request.headers[h] = scrubIds(ev.request.headers[h]); } if (ev.exception && ev.exception.values) ev.exception.values.forEach(function (x) { x.value = scrubIds(x.value); }); return ev; } });
+      Sentry.setTag("automated", navigator.webdriver ? "yes" : "no");
+      if (window.shFlushEarlyErrors) window.shFlushEarlyErrors();
+    }
+    }
+    window.addEventListener("load", function () {
+      var t = document.createElement("script");
+      t.src = "/vendor/sentry-8.45.0.min.js"; t.crossOrigin = "anonymous"; t.async = true;
+      t.onload = shInitSentry;
+      document.head.appendChild(t);
+    });
+  </script>
+  <script>
+    // v218: if the app is slow to start, say so; if one of its scripts fails, say that instead of leaving text with no form. The app removes this note the moment it starts.
+    (function () {
+      var n = document.getElementById("boot-note"), w = window;
+      var failed = false;
+      function show(html, final) { if (!n || w.__phStarted || (failed && !final)) return; if (final) failed = true; n.innerHTML = html; n.hidden = false; }
+      w.__phBootFail = function () { show('<p><b>This page did not load fully.</b></p><p>Reload to try again.</p><button type="button" class="btn primary" onclick="location.reload()">Reload</button>', true); };
+      if (/^\/(request|cohosts)(\/|$)/.test(location.pathname)) setTimeout(function () { show("<p>Loading the form...</p>"); }, 1500);
+      setTimeout(w.__phBootFail, 20000);
+    })();
+  </script>
+  <script src="/vendor/supabase.min.js"></script>
+  <script src="/data.js?v=219-67cc1e75" onerror="__phBootFail()"></script>
+  <script src="/app.js?v=219-67cc1e75" onerror="__phBootFail()"></script>
+  <script>
+    if ("serviceWorker" in navigator && location.protocol === "https:") {
+      window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+    }
+  </script>
+</body>
+</html>

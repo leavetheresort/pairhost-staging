@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head><meta name="robots" content="noindex,nofollow">
+  <meta charset="utf-8">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <script>
+    // v217: Sentry loads late (after the page is interactive), so failures while the page starts would go unseen. This small script buffers them
+    // (at most 20) until shInitSentry has run and calls shFlushEarlyErrors, which hands them to Sentry with the tag phase=startup. After that
+    // Sentry's own handlers take over and these listeners record nothing, so nothing is reported twice. It never throws.
+    (function () {
+      var q = [], ready = false, w = window;
+      function add(v, type) { try { if (!ready && q.length < 20) q.push({ v: v, type: type }); } catch (e) {} }
+      function clean(u) { try { var x = new URL(u, location.href); return x.origin + x.pathname; } catch (e) { return String(u || ""); } }
+      w.addEventListener("error", function (e) {
+        try {
+          var t = e && e.target;
+          if (t && t !== w && (t.tagName === "SCRIPT" || t.tagName === "LINK")) {
+            var msg = "Failed to load " + t.tagName.toLowerCase() + " " + clean(t.src || t.href);
+            if (!ready) add(msg, "resource");
+            else if (w.Sentry && w.Sentry.captureMessage) w.Sentry.captureMessage(msg, "error");
+            return;
+          }
+          if (!ready) add(e && e.error ? e.error : (e && e.message) || "Unknown error", "onerror");
+        } catch (x) {}
+      }, true);
+      w.addEventListener("unhandledrejection", function (e) { try { if (!ready) add(e ? e.reason : "Unknown rejection", "onunhandledrejection"); } catch (x) {} });
+      w.shFlushEarlyErrors = function () {
+        ready = true;
+        var S = w.Sentry, items = q.splice(0, q.length);
+        if (!S || !S.withScope) return;
+        items.forEach(function (it) {
+          try {
+            S.withScope(function (sc) {
+              sc.setTag("phase", "startup");
+              if (it.v instanceof Error) S.captureException(it.v, { mechanism: { type: it.type === "resource" ? "onerror" : it.type, handled: false } });
+              else S.captureMessage(it.type === "onunhandledrejection" ? "Unhandled promise rejection: " + String(it.v) : String(it.v), "error");
+            });
+          } catch (x) {}
+        });
+      };
+    })();
+  </script>
+  <script>if(window.top!==window.self){try{window.top.location=window.self.location}catch(e){document.documentElement.style.display="none"}}</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>The first month with a new co-host, week by week · Pairhost</title>
+  <meta name="description" content="What to hand over before day one, how to widen access step by step, what to check each week, and how to decide after a month whether to go on.">
+  <meta property="og:title" content="The first month with a new co-host, week by week · Pairhost">
+  <meta property="og:description" content="What to hand over before day one, how to widen access step by step, what to check each week, and how to decide after a month whether to go on.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://pairhost.co/guides/first-month-with-a-co-host">
+  <meta property="og:site_name" content="Pairhost">
+  <meta property="og:image" content="https://pairhost.co/brand/og/guides.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Pairhost: co-hosts for short-term rentals">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="The first month with a new co-host, week by week · Pairhost">
+  <meta name="twitter:description" content="What to hand over before day one, how to widen access step by step, what to check each week, and how to decide after a month whether to go on.">
+  <meta name="twitter:image" content="https://pairhost.co/brand/og/guides.png">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="color-scheme" content="light">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Pairhost">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png">
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
+  <link rel="preload" href="/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/allison-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css?v=219-67cc1e75">
+  <link rel="canonical" href="https://pairhost.co/guides/first-month-with-a-co-host">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "The first month with a new co-host, week by week", "description": "What to hand over before day one, how to widen access step by step, what to check each week, and how to decide after a month whether to go on.", "image": "https://pairhost.co/brand/og/guides.png", "mainEntityOfPage": "https://pairhost.co/guides/first-month-with-a-co-host", "dateModified": "2026-12-21", "author": {"@type": "Organization", "name": "Pairhost", "url": "https://pairhost.co/"}, "publisher": {"@type": "Organization", "name": "Pairhost", "logo": {"@type": "ImageObject", "url": "https://pairhost.co/brand/pairhost-wordmark.png"}}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Pairhost", "item": "https://pairhost.co/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://pairhost.co/guides"}, {"@type": "ListItem", "position": 3, "name": "The first month with a new co-host, week by week", "item": "https://pairhost.co/guides/first-month-with-a-co-host"}]}</script>
+</head>
+<body>
+  <a class="skip" href="#app">Skip to content</a>
+  <header class="hdr">
+    <div class="wrap">
+      <a class="logo" href="/" aria-label="Pairhost Co-hosts for short-term rentals."><span class="wm" aria-hidden="true"><span class="wm-caps">Pair</span><span class="wm-script">host</span></span></a>
+      <!-- before the nav in the DOM so Tab from Menu reaches the first menu link (v218); flex order keeps it on the right -->
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-nav">Menu</button>
+      <nav class="nav" id="main-nav" aria-label="Main">
+        <a href="/request" class="keep">Find a co-host</a>
+        <a href="/cohosts" class="keep">Join as a co-host</a>
+        <a href="/pricing">Pricing</a>
+        <a href="/help">Help</a>
+        <a href="/signin" class="nav-signin">Sign in</a>
+      </nav>
+      <div id="auth-slot"></div>
+    </div>
+  </header>
+
+  <main id="app" tabindex="-1"><div class="wrap board" style="max-width:820px"><article class="guide doc"><span class="eyebrow">Guide for owners</span><h1>The first month with a new co-host</h1><p class="lead">You have chosen someone. The relief lasts until the first evening, when you wonder whether they have seen the message about the parking space. The first month is awkward for both of you. The co-host does not know your home yet, and you do not know yet what you can stop worrying about.</p><p>Here is a plan that moves from &quot;I watch everything&quot; to &quot;I read one page a month&quot;, in four weeks.</p><h2>Before day one</h2><p>Put everything the co-host needs into one shared folder. It takes an afternoon and saves weeks of small questions.</p><ul><li><b>The home:</b> address, how to get in, where the water, gas and electricity shut off, the Wi-Fi name and password, which appliances misbehave</li><li><b>The people:</b> cleaner, plumber, electrician, locksmith, neighbours, building manager, with phone numbers and what each one charges</li><li><b>The rules:</b> house rules, quiet hours, bins, parking, what your building or community allows</li><li><b>The papers:</b> registration or permit number, renewal date, insurance contact</li><li><b>The bookings:</b> every stay already confirmed, with anything you have promised the guest</li></ul><p>The last item is the one owners forget. If you told a family that the baby cot would be ready, only you know that.</p><p>Sign the agreement before you share the folder. The <a href="/guides/co-host-agreement">agreement guide</a> covers what belongs in it.</p><h2>Give access in steps</h2><p>On Airbnb you choose a level when you add a co-host. With calendar and messaging access, they can write to guests and view the calendar but not edit it. Full access lets them change prices, edit the listing and handle bookings (<a href="https://www.airbnb.com/help/article/1534">Airbnb Help</a>). Full access also lets a co-host remove other co-hosts and choose the primary host. Start with the first and move to the second when you are ready. On other sites, look for a separate sign-in with limited rights, and keep the owner account to yourself.</p><p>Do the same with keys. Hand over one set, and write down who has it.</p><h2>Week 1: Look and listen</h2><p>The co-host reads your last twenty guest conversations. They visit the home, or if they work remotely, they take a video tour with you or the cleaner. They walk through it as a guest would: find the door, open it, switch on the light, make a coffee.</p><p>You still send the replies. The co-host writes a draft for each one, and you say what you would change. After ten or so, they will know your tone.</p><p><b>At the end of the week, ask:</b> what surprised you about the home? A co-host with nothing to say has not looked closely.</p><h2>Week 2: They answer, you watch</h2><p>The co-host now replies to guests. You read along but do not step in unless something is wrong. That is harder than it sounds. If you reply first even once, the guest will write to you from then on.</p><p>Agree what counts as urgent. For instance:</p><ul><li><b>Call me at once:</b> injury, fire, flood, police, a guest who cannot get in and has nowhere to go</li><li><b>Tell me the same day:</b> damage, a complaint about a neighbour, a refund request</li><li><b>Put it in the weekly note:</b> everything else</li></ul><p>Watch the clock too. Airbnb counts how many new enquiries and booking requests get a response within 24 hours. A reply after that counts as late (<a href="https://www.airbnb.com/help/article/430">Airbnb Help</a>). A good co-host will be far faster, but that is the outer limit.</p><h2>Week 3: The whole turn</h2><p>Choose one checkout and follow it from start to finish. When did the guest leave? When did the cleaner arrive? Who looked at the home afterwards, and where are the photographs? Was the next guest told in time?</p><p>If you live nearby, go and look for yourself after the clean. If you live far away, ask for a two-minute video of the kitchen, the bathroom and the beds. This is not distrust. You are setting the standard while it is easy to set.</p><p>This is also the week to let them suggest prices. Ask for a short reason with each change: a local festival, a gap of two nights, a slow week. You enter the changes, or approve them, until the reasons sound right to you.</p><h2>Week 4: The money and the talk</h2><p>Ask for the first monthly statement. It should let you follow every amount: each booking, the booking site&#x27;s fee, cleaning, supplies, the co-host&#x27;s fee, and what is left. Compare it with your bank account and with the agreement. If the fee is a percentage, work it out yourself once. The <a href="/guides/co-host-fee-calculator">fee calculator</a> helps.</p><p>Then talk for half an hour. Use the same four questions for both of you:</p><ol><li>What went well?</li><li>What took more time than we expected?</li><li>What should we change in the agreement?</li><li>What should I stop doing?</li></ol><p>The fourth is for the owner. It is easy to hire help and then go on doing it all yourself.</p><h2>What good looks like after a month</h2><p>You do not need perfect reviews. You are looking for these signs:</p><ul><li>guests get replies without you</li><li>you heard about problems from the co-host, not from a guest</li><li>the home looks the same after each clean</li><li>the figures match</li><li>you have gone three days without checking the inbox</li></ul><p>If all five are true, widen the access and move to one report a month.</p><h2>If it is not working</h2><p>Be specific, and be early. &quot;Replies took more than four hours on three evenings last week&quot; can be fixed. &quot;I&#x27;m not happy&quot; cannot. Agree on one change and a date, and look again two weeks later.</p><p>If the problem is honesty, safety or money you cannot trace, do not wait. Follow the ending in your agreement. Take back the access and the keys the same day, and check every booking still to come. On Airbnb, the owner stays responsible for current and future bookings even after a co-host is removed (<a href="https://www.airbnb.com/help/article/1632">Airbnb Help</a>), so your first job is making sure somebody is looking after the next guest.</p><h2>Two cases</h2><p><b>Far away.</b> Ana lives in Madrid and owns a flat in Cartagena, Colombia. In week one, her new co-host films the way from the street to the bed. They find out that the building needs guests&#x27; names a day ahead. Nobody had written that down. It goes into the folder.</p><p><b>Close by.</b> Tom lives twenty minutes from his cottage in Cornwall and is used to dropping in. In week two he agrees not to visit between guests unless he is asked. His co-host, who had been cleaning up after his visits, gets an hour back every Friday.</p><p>Ana and Tom are invented, but the problems are ordinary. Most of the first month is finding out what you know about your own home and have never said aloud.</p><h2>Sources (read 21 December 2026)</h2><ul><li>Airbnb Help, What co-hosts can do: <a href="https://www.airbnb.com/help/article/1534" rel="noopener">https://www.airbnb.com/help/article/1534</a></li><li>Airbnb Help, response rate and response time: <a href="https://www.airbnb.com/help/article/430" rel="noopener">https://www.airbnb.com/help/article/430</a></li><li>Airbnb Help, Remove a co-host from your listing: <a href="https://www.airbnb.com/help/article/1632" rel="noopener">https://www.airbnb.com/help/article/1632</a></li></ul><p><i>General information, not legal advice.</i></p></article><div class="guide-cta"><h2>Need the co-host first?</h2><p>The button opens the request form with &quot;As soon as possible&quot; already chosen. Asking is free, from any country, and you choose whom to be introduced to. Anything you have already filled in there stays as it is.</p><p><a class="btn primary" href="/request" data-prefill="{&quot;start&quot;: &quot;As soon as possible&quot;}">Ask for a co-host</a></p></div><script>document.querySelectorAll("a[data-prefill]").forEach(function(a){a.addEventListener("click",function(){try{var K="ph_request_draft",d=JSON.parse(sessionStorage.getItem(K)||"null")||{},p=JSON.parse(a.getAttribute("data-prefill")),G="ph_guide_prefill",g=JSON.parse(sessionStorage.getItem(G)||"null")||{},n=function(v){return[].concat(v==null||v===""?[]:v).sort().join("|")},free=function(k){return!n(d[k])||(k in g&&n(g[k])===n(d[k]))};if(p.country){if(!free("region")||d.place){delete p.country;delete p.region}else delete d.country}Object.keys(p).forEach(function(k){if(free(k))d[k]=g[k]=p[k]});sessionStorage.setItem(K,JSON.stringify(d));sessionStorage.setItem(G,JSON.stringify(g))}catch(e){}})})</script><nav class="guide-more" aria-labelledby="more-h"><h2 id="more-h">Related guides</h2><ul><li><a href="/guides/co-host-agreement">What to put in a written co-host agreement</a></li><li><a href="/guides/switch-co-host-keep-reviews">How to switch co-host and protect your reviews</a></li><li><a href="/guides/what-does-a-cohost-do">What does a co-host or property manager do?</a></li></ul></nav></div></main>
+  <div id="boot-note" class="boot-note" role="status" hidden></div>
+
+  <footer>
+    <div class="wrap ft">
+      <div class="ft-brand"><a class="logo" href="/" aria-label="Pairhost home"><span class="wm" aria-hidden="true"><span class="wm-caps">Pair</span><span class="wm-script">host</span></span></a><p>Pairhost introduces short-term rental owners to co-hosts, in any country. It is run by Discovered In Travels in Pennsylvania, USA.</p><p class="ft-fine">&copy; 2026 Pairhost</p></div>
+      <div class="ft-col"><h2>For owners</h2><a href="/request">Find a co-host</a><a href="/check">Check a listing</a><a href="/guides">Guides</a></div>
+      <div class="ft-col"><h2>For co-hosts</h2><a href="/cohosts">Join as a co-host</a><a href="/pricing">Pricing</a><a href="/guides">Guides</a></div>
+      <div class="ft-col"><h2>Pairhost</h2><a href="/help">Help</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:support@pairhost.co">support@pairhost.co</a></div>
+    </div>
+  </footer>
+
+  <script src="/config.js?v=219-67cc1e75"></script>
+  <script>
+    // Sentry loads after the page is interactive: it only reports errors, so it must not block first paint.
+    function shInitSentry() {
+    // Error reporting only: no session replay, no performance tracing, no PII beyond the user id. Works on https and inside the iOS shell (pairhost://app).
+    if (window.Sentry && window.SH_CONFIG && window.SH_CONFIG.sentryDsn) {
+      // No identity in crash data (App Privacy label): no setUser, and account ids and claim tokens (?t=) are scrubbed from URLs in breadcrumbs and events.
+      var scrubIds = function (s) { return typeof s === "string" ? s.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "<id>").replace(/(eq\.|user_id=|sender_id=|claimed_by=|\bt=)[^&\s]+/gi, "$1<id>") : s; };
+      // v217: environment from the address. Localhost does not report at all (the buffer stays harmless there).
+      var host = location.hostname, env = location.protocol === "pairhost:" ? "ios-fallback" : /^(localhost|127\.0\.0\.1|\[::1\])$/.test(host) ? "" : (host === "pairhost.co" || host === "www.pairhost.co") ? "production" : host === "staging.pairhost.co" ? "staging" : "other";
+      if (!env) return;
+      Sentry.init({ dsn: SH_CONFIG.sentryDsn, environment: env, release: "pairhost@" + (SH_CONFIG.release || "2"), sampleRate: 1.0, tracesSampleRate: 0, autoSessionTracking: false, sendDefaultPii: false,
+        ignoreErrors: ["ResizeObserver loop", "Load failed", "NetworkError", "Failed to fetch"],
+        beforeBreadcrumb: function (b) { if (b && b.data) { if (b.data.url) b.data.url = scrubIds(b.data.url); if (b.data.to) b.data.to = scrubIds(b.data.to); if (b.data.from) b.data.from = scrubIds(b.data.from); } if (b && b.message) b.message = scrubIds(b.message); return b; },
+        beforeSend: function (ev) { delete ev.user; if (ev.request && ev.request.url) ev.request.url = scrubIds(ev.request.url); if (ev.message) ev.message = scrubIds(ev.message); if (ev.request && ev.request.headers) { for (var h in ev.request.headers) ev.request.headers[h] = scrubIds(ev.request.headers[h]); } if (ev.exception && ev.exception.values) ev.exception.values.forEach(function (x) { x.value = scrubIds(x.value); }); return ev; } });
+      Sentry.setTag("automated", navigator.webdriver ? "yes" : "no");
+      if (window.shFlushEarlyErrors) window.shFlushEarlyErrors();
+    }
+    }
+    window.addEventListener("load", function () {
+      var t = document.createElement("script");
+      t.src = "/vendor/sentry-8.45.0.min.js"; t.crossOrigin = "anonymous"; t.async = true;
+      t.onload = shInitSentry;
+      document.head.appendChild(t);
+    });
+  </script>
+  <script>
+    // v218: if the app is slow to start, say so; if one of its scripts fails, say that instead of leaving text with no form. The app removes this note the moment it starts.
+    (function () {
+      var n = document.getElementById("boot-note"), w = window;
+      var failed = false;
+      function show(html, final) { if (!n || w.__phStarted || (failed && !final)) return; if (final) failed = true; n.innerHTML = html; n.hidden = false; }
+      w.__phBootFail = function () { show('<p><b>This page did not load fully.</b></p><p>Reload to try again.</p><button type="button" class="btn primary" onclick="location.reload()">Reload</button>', true); };
+      if (/^\/(request|cohosts)(\/|$)/.test(location.pathname)) setTimeout(function () { show("<p>Loading the form...</p>"); }, 1500);
+      setTimeout(w.__phBootFail, 20000);
+    })();
+  </script>
+  <script src="/vendor/supabase.min.js"></script>
+  <script src="/data.js?v=219-67cc1e75" onerror="__phBootFail()"></script>
+  <script src="/app.js?v=219-67cc1e75" onerror="__phBootFail()"></script>
+  <script>
+    if ("serviceWorker" in navigator && location.protocol === "https:") {
+      window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+    }
+  </script>
+</body>
+</html>
