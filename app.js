@@ -265,8 +265,7 @@
     if (!t.startsWith("+")) return { kind: "national" };
     return /^\+[1-9]\d{6,14}$/.test(t) ? { kind: "ok", value: t } : { kind: "bad" }; };
   const anyPhone = (v) => { const p = phoneParts(v); return p.kind === "ok" ? p.value : null; };
-  const PHONE_EG = "+44 7700 900123";
-  const phoneMsg = (v, eg = PHONE_EG) => { const k = phoneParts(v).kind; return k === "national" ? `Start the number with its country code, for example ${eg}.` : k === "ext" ? "Leave out the extension: a number with an extension cannot be saved." : `That number does not look complete. Use a plus sign, the country code and the number, for example ${eg}.`; };
+  const phoneMsg = (v, eg = "") => { const k = phoneParts(v).kind, like = eg ? `, for example ${eg}` : ""; return k === "national" ? `Start with + and your country code${like}.` : k === "ext" ? "Leave out the extension: a number with an extension cannot be saved." : `That number does not look complete. Use a plus sign, the country code and the number${like}.`; };
   const contactOf = (s) => { const t = String(s || "").trim(); if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t)) return { kind: "email", value: t.toLowerCase() }; const p = anyPhone(t); return p ? { kind: "phone", value: p } : null; };
   const normLink = (v) => { const t = String(v == null ? "" : v).trim(); if (!t) return { value: "" };
     if (/\s/.test(t)) return { error: "The listing link has a space in it. Paste the link again, or leave it empty." };
@@ -495,6 +494,7 @@
     "Ireland": ["Galway, County Galway", "+353 87 123 4567"], "Portugal": ["Lisbon, Lisboa", "+351 912 345 678"], "Spain": ["Malaga, Andalusia", "+34 612 345 678"],
     "France": ["Nice, Provence", "+33 6 12 34 56 78"], "Italy": ["Lucca, Tuscany", "+39 312 345 6789"], "Greece": ["Chania, Crete", "+30 691 234 5678"], "Croatia": ["Split, Dalmatia", "+385 91 234 5678"] };
   const langEg = () => { try { const dn = new Intl.DisplayNames(["en"], { type: "language" }); const l = [...new Set((navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "en"]).map((x) => String(x).split("-")[0]).filter(Boolean))].slice(0, 2).map((x) => dn.of(x)).filter(Boolean); return l.length ? l.join(", ") : "English"; } catch (_) { return "English"; } };
+  const phoneEg = (c) => (COUNTRY_EG[String(c || "").trim()] || [])[1] || "";   // "" when there is no example for that country
   const countryEg = (c) => COUNTRY_EG[String(c || "").trim()] || ["Town or city", "+ country code and number"];
   const ISO = "AD AE AF AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BW BY BZ CA CD CF CG CH CI CK CL CM CN CO CR CU CV CW CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GT GU GW GY HK HN HR HT HU ID IE IL IM IN IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TG TH TJ TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW".split(" ");
   const COUNTRY_NAMES = (() => { let dn = null; try { dn = new Intl.DisplayNames(["en"], { type: "region" }); } catch (_) {}
@@ -504,11 +504,10 @@
   const COUNTRIES = COUNTRY_NAMES.map(([, n]) => n);
   const US_STATES = ["Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorado", "Connecticut", "Delaware", "District of Columbia", "Florida", "Georgia", "Hawaii", "Idaho", "Illinois", "Indiana", "Iowa", "Kansas", "Kentucky", "Louisiana", "Maine", "Maryland", "Massachusetts", "Michigan", "Minnesota", "Mississippi", "Missouri", "Montana", "Nebraska", "Nevada", "New Hampshire", "New Jersey", "New Mexico", "New York", "North Carolina", "North Dakota", "Ohio", "Oklahoma", "Oregon", "Pennsylvania", "Rhode Island", "South Carolina", "South Dakota", "Tennessee", "Texas", "Utah", "Vermont", "Virginia", "Washington", "West Virginia", "Wisconsin", "Wyoming"];
   const isUS = (c) => /^(us|usa|u\.s\.a?\.?|united states( of america)?|america)$/i.test(String(c || "").trim());
-  const localeCountry = () => { try { const r = new Intl.Locale(navigator.language || "").maximize().region; const hit = COUNTRY_NAMES.find(([c]) => c === r); return hit ? hit[1] : "United States"; } catch (_) { return "United States"; } };
   function placeFields(opts) {
-    const o = opts || {}; const cur = o.country && COUNTRIES.includes(o.country) ? o.country : isUS(o.country) ? "United States" : o.country ? o.country : (o.blankCountry ? "" : localeCountry());
+    const o = opts || {}; const cur = isUS(o.country) ? "United States" : o.country || "";   // no country is filled in by guess: it is the chosen or saved one, else none
     const cSel = el("select", { name: o.countryName || "country", autocomplete: "country-name" },
-      o.blankCountry ? el("option", { value: "" }, "Choose") : null,
+      el("option", { value: "" }, "Choose"),
       ...(cur && !COUNTRIES.includes(cur) ? [el("option", { value: cur }, cur)] : []),
       ...COUNTRIES.map((n) => el("option", { value: n }, n)));
     cSel.value = cur || "";
@@ -626,7 +625,7 @@
     funnel("request_view");
     const err = formErr();
     const form = wizardForm(); form.noValidate = true;
-    const pf = placeFields({ regionName: "region", blankCountry: true });   // no country is assumed: a browser language is not a home address (v220)
+    const pf = placeFields({ regionName: "region" });
     const radioRow = (name, items, sel) => el("div", { class: "checks" }, items.map(([v, l, h]) => el("label", {}, el("input", { type: "radio", name, value: v, checked: sel === v }), el("span", {}, l, h ? el("small", { class: "hint", style: "display:block" }, h) : null))));
     form.append(
       el("h2", { class: "form-sec" }, "Where is the home?"),
@@ -673,8 +672,8 @@
       else if (jobs.includes("Cleaning and turnovers") && o.help_mode === "remote") E.push(["Cleaning and turnovers need someone on site. Choose On site or Either.", "help_mode"]);
       if (!o.start) E.push(["Choose when you want to start.", "start"]);
       if (String(o.name || "").trim().length < 2) E.push(["Type your name.", "name"]);
-      if (!contactOf(o.contact)) { const eg = o.country ? countryEg(o.country)[1] : "", num = /\d/.test(eg) ? eg : PHONE_EG;   // the example fits the country of the home, like the one in the box
-        E.push([/@/.test(String(o.contact || "")) || !/\d/.test(String(o.contact || "")) ? `Type an email address, or a mobile number with its country code, like ${num}.` : phoneMsg(o.contact, num), "contact"]); }
+      if (!contactOf(o.contact)) { const num = phoneEg(o.country);   // the example fits the country of the home, like the one in the box
+        E.push([/@/.test(String(o.contact || "")) || !/\p{Nd}/u.test(String(o.contact || "")) ? (num ? `Type an email address, or a mobile number with its country code, like ${num}.` : "Type an email address, like you@example.com, or a mobile number that starts with + and its country code.") : phoneMsg(o.contact, num), "contact"]); }
       { const L = normLink(o.link); if (L.error) E.push([L.error, "link"]); }
       return E.length ? E : null;
     };
@@ -836,7 +835,7 @@
     else { h = justSaved ? "Request saved" : "Your request is saved"; p = justSaved ? "Pairhost is matching it to co-hosts now." : "Pairhost is looking for co-hosts who fit."; }
     if (s.reopened === true && !removed && !ready.length && (s.state === "new" || s.state === "offered") && !acc.length && s.fit_count !== 0) { h = "Finding another co-host"; p = "The co-host you were introduced to is no longer available. Pairhost is offering your request to other co-hosts again." + (s.open_offers > 0 ? ` It is offered to ${pl(s.open_offers, "co-host", "co-hosts")} now, without your name or contact details.` : ""); }
     const saySaved = !/without your name or contact details/.test(p);
-    const savedNote = !justSaved || !saySaved ? null : el("div", { class: "just-saved", role: "status" },
+    const savedNote = !justSaved || !saySaved || intro ? null : el("div", { class: "just-saved", role: "status" },
       el("p", { style: "margin:0 0 10px" }, "Co-hosts who fit are offered it without your name or contact details. When one puts themselves forward, a card for them appears on this page, and you choose whom to talk to."));
     const line = (k, v) => v ? el("div", { class: "kv" }, el("span", {}, k), el("b", {}, v)) : null;
     const who = (c) => el("div", { class: "card who-card", "data-offer": c.offer_id }, el("div", { class: "me-hd" }, el("div", { class: "avatar", "aria-hidden": "true" }, String(c.name || c.business_name || "C").trim().charAt(0).toUpperCase()),
@@ -1510,9 +1509,9 @@
       row._pf = pf; row._towns = towns; applyInputHints(row); list.append(row);
     };
     (start && start.length ? start : [null]).forEach(addRow);
-    const add = el("button", { class: "btn small", type: "button", onclick: () => { addRow(null); list.lastChild.querySelector("select").focus(); } }, "Add another area");
-    const read = () => [...list.querySelectorAll(".area-row")].map((r) => ({ country: codeOfCountry(r._pf.cSel.value), admin: r._pf.regionValue() || null,
-      towns: r._towns.value.split(",").map((x) => x.trim().replace(/\s+/g, " ")).filter((x) => x && !/\d{3,}/.test(x)).slice(0, 30) })).filter((a) => a.country);
+    const add = el("button", { class: "btn small", type: "button", onclick: () => { addRow({ country: codeOfCountry(list.querySelector(".area-row")._pf.cSel.value) }); list.lastChild.querySelector("select").focus(); } }, "Add another area");
+    const read = (draft) => [...list.querySelectorAll(".area-row")].map((r) => ({ country: codeOfCountry(r._pf.cSel.value), admin: r._pf.regionValue() || null,
+      towns: r._towns.value.split(",").map((x) => x.trim().replace(/\s+/g, " ")).filter((x) => x && !/\d{3,}/.test(x)).slice(0, 30) })).filter((a) => a.country || (draft && (a.admin || a.towns.length)));   // the draft keeps what was typed beside no country
     return { node: el("div", {}, list, add), read };
   }
   const workChoice = (on) => el("div", { class: "checks workmode" }, [["onsite", "On site", "Homes in the areas you add below."], ["remote", "Remote", "Online, for homes anywhere."]]
@@ -1619,7 +1618,7 @@
         foundingBlock(form, d),
         joinErr, el("button", { class: "btn primary lg", type: "submit" }, "Join as a co-host"), el("p", { class: "fine", style: "text-align:left;margin:8px 0 0" }, "Free. No card. Owners never see your email, phone, website, surname or business name until the owner chooses you. You can change your answers later in Edit profile."));
       wireWorkMode(form); applyInputHints(form); nameGroups(form, ["work_on", "services", "remote_services"]);
-      { const keep = () => { try { const o = readForm(form); delete o.password; Object.assign(d,  /* saveWz leaves the password out of storage; d keeps it for a submit in flight */ o); d.work_on = [].concat(o.work_on || []); if (form._areas) d.areas = form._areas.read(); saveWz("cohost"); } catch (_) {} };
+      { const keep = () => { try { const o = readForm(form); delete o.password; Object.assign(d,  /* saveWz leaves the password out of storage; d keeps it for a submit in flight */ o); d.work_on = [].concat(o.work_on || []); if (form._areas) d.areas = form._areas.read(true); saveWz("cohost"); } catch (_) {} };
         const later = () => { clearTimeout(form._keep); form._keep = setTimeout(keep, 400); }; form.addEventListener("input", later); form.addEventListener("change", later); }
       { const ph = form.querySelector("input[name=phone]"), ct = form.querySelector("select[name=area_country_0]");
         const eg = () => { if (!ph) return; ph.placeholder = ct && form.querySelector("input[name=work_on][value=onsite]:checked") ? countryEg(ct.value)[1] : "+ country code and number"; };
@@ -1630,13 +1629,13 @@
           if (String(o.full_name || "").trim().split(/\s+/).filter((w) => w.length > 0).length < 2) E.push(["Type your first and last name.", "full_name"]);
           if (String(o.business_name || "").trim().length < 2) E.push(["Type your business name, or your own name if you work solo.", "business_name"]);
           if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(o.email || "").trim())) E.push(["Type the email you will sign in with.", "email"]);
-          if (o.phone && !phoneOk(o.phone)) { const eg = form.querySelector("input[name=phone]").placeholder; E.push([phoneMsg(o.phone, /\d/.test(eg) ? eg : PHONE_EG) + " Or leave it empty.", "phone"]); }
+          if (o.phone && !phoneOk(o.phone)) { const eg = form.querySelector("input[name=phone]").placeholder; E.push([phoneMsg(o.phone, /\d/.test(eg) ? eg : "") + " Or leave it empty.", "phone"]); }
           if (String(o.password || "").length < 8) E.push(["Choose a password of at least 8 characters.", "password"]);
         } else if (String(o.business_name || "").trim().length < 2) E.push(["Type your business name, or your own name if you work solo.", "business_name"]);
         const on = [].concat(o.work_on || []);
         if (!on.length) E.push(["Choose where you work: on site, remote, or both.", "work_on"]);
         if (on.includes("onsite")) {
-          [...form.querySelectorAll(".area-row")].filter((r) => !r._pf.regionValue()).forEach((bad) => E.push([isUS(bad._pf.cSel.value) ? "Choose the state you work in." : "Type the region or state you work in.", bad.querySelector("select[data-us]:not([disabled])") ? bad.querySelector("select[data-us]").name : bad.querySelector("input[name^=area_region]").name]));
+          [...form.querySelectorAll(".area-row")].filter((r) => !r._pf.cSel.value || !r._pf.regionValue()).forEach((bad) => E.push(!bad._pf.cSel.value ? ["Choose the country you work in.", bad._pf.cSel.name] : [isUS(bad._pf.cSel.value) ? "Choose the state you work in." : "Type the region or state you work in.", bad.querySelector("select[data-us]:not([disabled])") ? bad.querySelector("select[data-us]").name : bad.querySelector("input[name^=area_region]").name]));
           if (!(o.services || []).length) E.push(["Tick at least one thing you do on site.", "services"]);
         }
         if (on.includes("remote") && !(o.remote_services || []).length) E.push(["Tick at least one thing you can do remotely.", "remote_services"]);
@@ -1678,13 +1677,13 @@
       wireWorkMode(form);
       form._picks = () => { const o = readForm(form), on = [].concat(o.work_on || []), out = [];
         if (!on.length) out.push(["Choose where you work: on site, remote, or both.", "work_on"]);
-        if (on.includes("onsite")) [...form.querySelectorAll(".area-row")].forEach((r) => { if (!r._pf.regionValue()) { const n = r.querySelector("[name^=area_region_]:not([disabled])"); if (n) out.push(["Give this area its state or region.", n.name]); } });
+        if (on.includes("onsite")) [...form.querySelectorAll(".area-row")].forEach((r) => { if (!r._pf.cSel.value) out.push(["Choose the country you work in.", r._pf.cSel.name]); else if (!r._pf.regionValue()) { const n = r.querySelector("[name^=area_region_]:not([disabled])"); if (n) out.push(["Give this area its state or region.", n.name]); } });
         if (on.includes("remote") && !(o.remote_services || []).length) out.push(["Tick at least one thing you can do remotely.", "remote_services"]);
         return out; };
       form.onsubmit = next(async () => { const o = readForm(form); const on = [].concat(o.work_on || []); const onsite = on.includes("onsite"), remote = on.includes("remote");
         if (!on.length) throw new Error("Choose where you work: on site, remote, or both.");
         const areas = onsite ? ed.read() : [];
-        if (onsite && (!areas.length || [...form.querySelectorAll(".area-row")].some((r) => !r._pf.regionValue()))) throw new Error("Give each area its country and state or region.");
+        if (onsite && (!areas.length || [...form.querySelectorAll(".area-row")].some((r) => !r._pf.cSel.value || !r._pf.regionValue()))) throw new Error("Give each area its country and state or region.");
         if (remote && !(o.remote_services || []).length) throw new Error("Tick at least one thing you can do remotely.");
         d.work_on = on; d.areas = areas; d.languages_text = o.languages;
         if (m) { const patch = { onsite, remote, areas, work_mode: onsite && remote ? "both" : remote ? "remote" : "onsite", ...(remote ? { remote_services: [].concat(o.remote_services || []), languages: String(o.languages || "").split(",").map((x) => x.trim()).filter(Boolean).slice(0, 8), timezone: o.timezone || null } : {}) };
