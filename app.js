@@ -69,7 +69,8 @@
   const toast = (msg, kind = "ok") => { if (kind === "err") msg = cleanMsg(String(msg)); document.querySelectorAll(".toast:not(#offline-note)").forEach((x) => x.remove()); const t = el("div", { class: "toast " + kind, "aria-hidden": "true" }, msg); document.body.append(t); announce(String(msg), kind === "err"); setTimeout(() => t.remove(), kind === "err" ? 10000 : 6000); };
   const S = { user: null, profile: null, myCohost: null, cohosts: [], listings: [], loaded: false, offline: !sb, unread: 0, meState: sb ? "unknown" : "ready" }; // meState: unknown, loading (signed in, profile not read yet), ready, error (the profile call failed)
   const curPath = () => location.hash.startsWith("#/") ? location.hash.slice(1) : (location.pathname || "/");
-  function go(p) { ctaClick(p); p = String(p).replace(/^#/, ""); if (onReset()) return location.assign(p); if (p !== location.pathname + location.search + location.hash) { history.replaceState({ ...(history.state || {}), y: window.scrollY }, ""); history.pushState({}, "", p); } closeModal(); render(); }
+  function go(p) { if (OVER.tidy) { OVER.next = () => go(p); return; } ctaClick(p); p = String(p).replace(/^#/, ""); if (onReset()) { clearTimeout(OVER.timer); return location.assign(p); }
+    if (p !== location.pathname + location.search + location.hash) { if (OVER.id && overHere() === OVER.id) history.replaceState({}, "", p); /* the entry of the menu or sheet the link was in */ else { history.replaceState({ ...(history.state || {}), y: window.scrollY }, ""); history.pushState({}, "", p); } OVER.id = 0; } closeModal(); render(); }
   const rerender = () => render(false, true);
   const FUN = { path: null, seen: new Set() };
   let ADMIN_IDS = new Set(); // ids of admin accounts, loaded on /admin so lists show "admin" instead of the owner role
@@ -85,7 +86,8 @@
     .replace(/\b[a-z][a-z0-9+.-]*:\/\/\S+/gi, "[link]").replace(/\?\S+/g, "").replace(/[^\s@]+@[^\s@]+/g, "[email]")
     .replace(/[0-9a-f]{8}-[0-9a-f-]{20,}|[0-9a-f]{16,}/gi, "[code]").replace(/\+?\d(?:[\s().-]*\d){5,}/g, "[number]").slice(0, max); }
   (function () { let n = 0; const seen = new Set(); const log = (msg, where) => { try { msg = cleanText(msg, 200); where = cleanText(where, 120); const k = msg + where; if (n >= 5 || seen.has(k) || /^Script error\.?$/.test(msg)) return; seen.add(k); n++; track("client_error", { msg, where, v: (window.SH_CONFIG && SH_CONFIG.release) || "" }); } catch (_) {} };
-    window.addEventListener("error", (e) => log(e.message, (e.filename || "").split("/").pop() + ":" + (e.lineno || 0)));
+    const fileOf = (f) => { let p = String(f || "").split(/[?#]/)[0]; try { const u = new URL(p); if (u.origin === location.origin) p = plainPath(u.pathname); } catch (_) {} return p.split("/").pop(); };
+    window.addEventListener("error", (e) => log(e.message, fileOf(e.filename) + ":" + (e.lineno || 0)));
     window.addEventListener("unhandledrejection", (e) => { const r = e.reason; log(r && r.message ? r.message : r, "promise"); }); })();
   function trackSrc() { try { const t = readTouch().utm_source || new URLSearchParams(location.search).get("utm_source") || ""; return /^[a-z0-9_-]{1,40}$/i.test(t) ? t.toLowerCase() : ""; } catch (_) { return ""; } }
   const AUTOMATED = (() => { try { return navigator.webdriver === true || /Headless|Lighthouse/i.test(navigator.userAgent || ""); } catch (_) { return false; } })();
@@ -98,12 +100,13 @@
     if (/^(.+\.)?(facebook\.com|fb\.com|fb\.me|instagram\.com|threads\.(net|com)|t\.co|twitter\.com|x\.com|tiktok\.com|linkedin\.com|lnkd\.in|pinterest\.[a-z.]{2,6}|reddit\.com|youtube\.com|youtu\.be|nextdoor\.com|whatsapp\.com|snapchat\.com|quora\.com|discord\.com|t\.me|bsky\.app)$/.test(h)) return "social";
     return "site";
   }
+  const MOVED = (() => { try { const m = JSON.parse(sessionStorage.getItem("sh_moved") || "null"); sessionStorage.removeItem("sh_moved"); return m; } catch (_) { return null; } })();
   const VISIT = (() => { if (MUTED) return {}; let v = null;
-    let moved = null; try { v = JSON.parse(sessionStorage.getItem("sh_visit") || "null"); moved = JSON.parse(sessionStorage.getItem("sh_moved") || "null"); sessionStorage.removeItem("sh_moved"); } catch (_) {}  // sh_moved: an old address that redirects here notes [referrer, path] first (tools/prerender.py)
+    try { v = JSON.parse(sessionStorage.getItem("sh_visit") || "null"); } catch (_) {}
     if (v && /^[0-9a-f]{16}$/.test(v.sid || "")) return v;
-    try { let ref = String((moved && moved[0]) || document.referrer || ""); const own = (u) => { try { return new URL(u).hostname.replace(/^www\./, "") === location.hostname.replace(/^www\./, ""); } catch (_) { return false; } };
+    try { let ref = String((MOVED && MOVED[0]) || document.referrer || ""); const own = (u) => { try { return new URL(u).hostname.replace(/^www\./, "") === location.hostname.replace(/^www\./, ""); } catch (_) { return false; } };
       if (own(ref)) ref = readTouch().referrer || "";  // one of our own links opened in a new tab: use what first brought this browser here
-      v = { sid: [...crypto.getRandomValues(new Uint8Array(8))].map((x) => x.toString(16).padStart(2, "0")).join(""), from: referrerClass(ref), land: plainPath((moved && moved[1]) || curPath()) };
+      v = { sid: [...crypto.getRandomValues(new Uint8Array(8))].map((x) => x.toString(16).padStart(2, "0")).join(""), from: referrerClass(ref), land: plainPath((MOVED && MOVED[1]) || curPath()) };
       sessionStorage.setItem("sh_visit", JSON.stringify(v)); } catch (_) {}
     return v || {}; })();
   let fixedProps = null;
@@ -332,7 +335,7 @@
       el("div", { class: "aside-body" },
         el("div", { class: "aside-card" }, el("h3", { "aria-level": "2" }, "What happens next"),
           el("ol", { class: "mini-tl" },
-            el("li", { "data-n": "1" }, el("b", {}, "Saved"), "Your private request page opens, with a way to keep its link." + (deviceKeeps() ? " This device keeps it too." : " This browser does not keep it for you.")),
+            el("li", { "data-n": "1" }, el("b", {}, "Saved"), "Your private request page opens, with a way to keep its link." + (STORE.app ? ` The browser inside ${STORE.app} may not keep it for you.` : deviceKeeps() ? " This device keeps it too." : " This browser does not keep it for you.")),
             el("li", { "data-n": "2" }, el("b", {}, "Offered"), "Up to 3 co-hosts who fit at a time, each with 24 hours to put themselves forward."),
             el("li", { "data-n": "3" }, el("b", {}, "Co-hosts ready"), "Up to three co-hosts appear on your page without names. You choose whom to be introduced to."),
             el("li", { "data-n": "4" }, el("b", {}, "Introduced"), "Your page shows who you chose and how to reach them. They can see how to reach you. Write to them first."))),
@@ -355,6 +358,16 @@
   const cleanToken = (t) => { const x = String(t || "").trim().toLowerCase().replace(/[.,;:!?)\]>]+$/, ""); return TOKEN_RE.test(x) ? x : ""; };  // a link pasted in capitals or with a full stop after it still opens
   const statusArgs = () => { const h = /^#t=/.test(location.hash) ? location.hash.slice(1) : "", q = new URLSearchParams(h || location.search); return { t: q.get("t") || "", saved: q.get("saved") === "1", old: !h && !!q.get("t") }; };
   const STORE = (() => {
+    const app = (() => { try { const u = navigator.userAgent || ""; return /Instagram/.test(u) ? "Instagram" : /Messenger|Orca-Android/.test(u) ? "Messenger" : /\bFB(AN|AV|_IAB)\b/.test(u) ? "Facebook" : ""; } catch (_) { return ""; } })();
+    const LEAN = ["country", "region", "place", "bedrooms", "status", "job", "help_mode", "start", "link"], WEEK = 6048e5, DRAFTS = ["ph_request_draft", "ph_request_sent"];
+    const cut = (d) => { const o = JSON.parse(d); return JSON.stringify(Object.fromEntries(LEAN.filter((f) => f in o).map((f) => [f, o[f]]))); };
+    const lean = (k, v) => { if (!DRAFTS.includes(k)) return v; try { return k === DRAFTS[0] ? cut(v) : JSON.stringify(JSON.parse(v).map((x) => ({ ...x, d: x.d ? cut(x.d) : x.d }))); } catch (_) { return null; } };   // null: it cannot be read, so it does not go there
+    const onDevice = (k) => { let x = null; try { x = JSON.parse(localStorage.getItem(k)); } catch (_) {} if (x && Date.now() - x.at < WEEK) return x; if (x) localStorage.removeItem(k); return null; };
+    const toDevice = (k, v, at) => { const d = lean(k, v); if (d === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify({ at, v: d })); };
+    const week = { getItem: (k) => { const t = sessionStorage.getItem(k); if (t !== null) return t; const x = onDevice(k); return x ? x.v : null; },
+      setItem: (k, v) => { try { toDevice(k, v, Date.now()); } catch (_) { try { localStorage.removeItem(k); } catch (_e) {} } sessionStorage.setItem(k, v); },
+      removeItem: (k) => { try { sessionStorage.removeItem(k); } finally { localStorage.removeItem(k); } } };
+    if (app) DRAFTS.forEach((k) => { try { const x = onDevice(k); if (x) toDevice(k, x.v, x.at); } catch (_) {} });
     const held = {}, GONE = "ph_gone:"; let timer = 0, gone = {}, blocked = false, last = 0;
     const tick = () => (last = Math.max(Date.now(), last + 1));   // two things in one millisecond keep their order
     try { if (window.name.startsWith(GONE)) gone = JSON.parse(window.name.slice(GONE.length)) || {}; last = Math.max(0, ...Object.values(gone).filter(Number.isFinite)); } catch (_) {}
@@ -366,7 +379,7 @@
         held[k] = String(v); if (!soon) write(); else if (!timer) timer = setTimeout(write, 300); return false; },
       drop: (k) => { const was = k in held; delete held[k]; gone[k] = tick(); try { real().removeItem(k); } catch (_) { blocked = true; } if (was) write(); if (was || blocked) try { window.name = GONE + JSON.stringify(gone); } catch (_) {} } });
     const recall = () => { try { const h = history.state && history.state.held; if (h) for (const [k, v] of Object.entries(h.v)) if (!(k in held) && !(h.at <= (gone[k] || 0))) held[k] = v; } catch (_) {} };
-    recall(); return { tab: area(() => sessionStorage, true), device: area(() => localStorage), recall, flush: () => { if (timer) write(); }, onPage: (k) => k in held };
+    recall(); return { app, tab: area(() => app ? week : sessionStorage, true), device: area(() => localStorage), recall, flush: () => { if (timer) write(); }, onPage: (k) => k in held };
   })();
   let statusShown = null;   // the private code of the status page on screen, so a changed address is drawn once
   const withCountry = (place, country) => { const p = String(place || "").trim(), c = String(country || "").trim(); return !p || !c || p.toLowerCase().endsWith(c.toLowerCase()) ? p : `${p}, ${c}`; };
@@ -389,7 +402,15 @@
   const keepSent = (t, w) => { STORE.tab.set(SENT_KEPT, JSON.stringify([{ t, d: STORE.tab.get("ph_request_draft"), w: w || null }, ...sentKept()].slice(0, 5))); };
   const dropSent = (t) => { const x = sentKept().find((y) => y.t === t); if (!x) return; const now = STORE.tab.get("ph_request_draft"); if (now !== null && now !== x.d) return;
     STORE.tab.drop("ph_request_draft"); if (x.w) forgetVia(x.w); STORE.tab.drop(SENT_KEPT); };
+  const knows = (fn, t) => Promise.resolve(sb.rpc(fn, { p_token: t })).then(({ data, error }) => (error ? null : fn === "lead_repeat_check" ? !!(data && data.repeat) : !!data), () => null);
+  const within4 = (p) => Promise.race([p, new Promise((r) => setTimeout(() => r(null), 4000))]);
   const arrived = (t) => offlineMsg() ? Promise.resolve(null) : Promise.race([Promise.resolve(sb.rpc("lead_status", { p_token: t })).then(({ data, error }) => (error ? null : !!data), () => null), new Promise((r) => setTimeout(() => r(null), 4000))]);
+  const landed = (t) => offlineMsg() ? Promise.resolve(null) : within4(new Promise((done) => { const both = ["lead_status", "lead_repeat_check"].map((fn) => knows(fn, t)); both.forEach((q) => q.then((is) => { if (is) done(true); })); Promise.all(both).then((all) => done(all.includes(null) ? null : false)); }));
+  const sentSince = (t, k, at) => !!k && [...requestTries(), ...myRequests()].some((x) => x.t !== t && x.k === k && x.at > at);
+  async function keepArrived(t, place, k, at) {
+    if (sentSince(t, k, at)) { const own = await within4(knows("lead_status", t)); if (own === false) dropTry(t); if (!own) return; }
+    rememberRequest(t, place, k, at);
+  }
   const openTries = () => requestTries().filter((x) => !x.uid || x.uid === S.user?.id);
   const shownTries = () => { const saved = myRequests(), seen = new Set(); return openTries().filter((x) => !x.k || (!saved.some((y) => y.k === x.k && y.at >= x.at) && !seen.has(x.k) && seen.add(x.k))); };
   async function settleTries(tell) { let found = 0; for (const x of openTries()) { const is = await arrived(x.t); if (tell) tell(x.t, is);
@@ -398,12 +419,12 @@
     const row = { t, at: old.at || at || Date.now(), place: String(place || old.place || "").slice(0, 120) }; const kk = k || old.k; if (kk) row.k = kk; const ss = sent || old.sent; if (ss) row.sent = ss;
     if (i >= 0) list.splice(i, 1); list.unshift(row); STORE.device.set(REQ_KEY, JSON.stringify(list.slice(0, 20))); renderHeader(); };
   const forgetRequest = (t) => { dropTry(t); STORE.device.set(REQ_KEY, JSON.stringify(myRequests().filter((x) => x.t !== t))); if (STORE.device.get("ph_last_request") === t) STORE.device.drop("ph_last_request"); renderHeader(); };
-  async function sendRequest(row, token, place, k) {
+  async function sendRequest(row, token, place, k, press = mark()) {
     keepTry(token, place, k);
-    let error = null; try { ({ error } = await sb.from("waitlist").insert(row)); } catch (e) { error = e || { message: "" }; }
-    if (error) { if (!["net", "slow", "raw"].includes(errKind(error.message))) { dropTry(token); return error; }   // refused in words: it was not saved
-      if (!(await arrived(token))) return error; }
-    rememberRequest(token, place, k); return null;
+    const known = async () => { if (stillThere(press)) { const is = await landed(token); if (stillThere(press)) return is; } return arrived(token); };   // a form that was left is treated as the live site treats it (139 a)
+    const { error } = await onceMore(() => sb.from("waitlist").insert(row), known, press);   // after a stall the same row goes once more, with the same private link: the database makes one request of the two (0064, 0074)
+    if (error) { if (!UNSURE.includes(errKind(error.message))) dropTry(token); return error; }   // refused in words: it was not saved
+    await keepArrived(token, place, k, press.at); return null;
   }
   const fullStatusLink = (t) => `${/^https?:$/.test(location.protocol) ? location.origin : "https://pairhost.co"}${statusHref(t)}`;
   const copyTextBtn = (txt, label) => { const b = el("button", { class: "btn", type: "button" }, label);
@@ -417,7 +438,7 @@
   const canOpenLinks = () => !nativeApp() || nativeApp().links === true;
   const canShare = () => typeof navigator.share === "function" && canOpenLinks();
   const canText = () => canOpenLinks() && /iPhone|iPad|iPod|Android|Macintosh/.test(navigator.userAgent || "");   // systems that open sms: links in a messages app; elsewhere the button would do nothing
-  const canCalendarFile = () => !nativeApp() || nativeApp().ics === true;
+  const canCalendarFile = () => !STORE.app && (!nativeApp() || nativeApp().ics === true);   // a browser inside another app often drops a file without a word
   const mailTo = (e) => "mailto:" + encodeURIComponent(String(e || "")).replace(/%40/g, "@");
   const smsHref = (t) => `sms:?&body=${encodeURIComponent("My Pairhost request. Keep this link private: " + fullStatusLink(t))}`;   // "?&body=" is read by both iPhone and Android
   const mailHref = (t) => `${mailTo(sentWith && sentWith.t === t ? sentWith.email : "")}?subject=${encodeURIComponent("My Pairhost request")}&body=${encodeURIComponent("This is the link to my co-host request on Pairhost. Keep it private: anyone who has it can open the page and choose a co-host as me.\r\n\r\n" + fullStatusLink(t))}`;
@@ -435,18 +456,20 @@
     return b; };
   const icsNoteText = (t) => "The reminder holds your private link, so add it to a calendar only you can see." + (icsFor === t && !nativeApp() ? ` To add it, open the file ${REMINDER_FILE}. Then check that your calendar shows an alert for it.` : "");
   const keepLinkRow = (t, remind = true) => { const link = fullStatusLink(t);
-    return el("div", { class: "row-btns keep-link" },
+    const copy = copyLinkBtn(t); if (STORE.app) copy.classList.add("primary");   // inside another app this is the one button that needs nothing from that app, so it comes first
+    return el("div", { class: "row-btns keep-link" }, STORE.app ? copy : null,
       canText() ? el("a", { class: "btn", href: smsHref(t) }, "Write a text with my link") : null,
       canOpenLinks() ? el("a", { class: "btn", href: mailHref(t) }, "Write an email with my link") : null,
-      remind ? calendarBtn(t) : null, copyLinkBtn(t),
+      remind ? calendarBtn(t) : null, STORE.app ? null : copy,
       canShare() ? el("button", { class: "btn", type: "button", onclick: async () => { try { await navigator.share({ title: "My Pairhost request", text: "My private Pairhost request link. Anyone who has it can choose a co-host as me.", url: link }); } catch (_) { /* closed without sharing */ } } }, "Share link") : null); };
   const keepRequestBlock = (t, justSent, remind = true) => el("section", { class: "note keep-note" + (justSent ? " saved-note" : ""), "aria-labelledby": "keep-h" },
     el("h2", { id: "keep-h" }, "Keep this request"),
-    el("p", {}, "This page is how you follow your request. " + (canOpenLinks() ? `Send yourself the link so you can open it again from any device. The buttons use your own apps${remind && canCalendarFile() ? " and calendar" : ""}; Pairhost sends nothing when you press them.` : "Copy the link and save it somewhere of your own, so you can open it again from any device.")),
+    STORE.app ? el("p", {}, el("b", {}, `The browser inside ${STORE.app} may not keep your request. `), "Copy its private link, or send it to yourself, before you close this window. The link opens your request in Safari, Chrome or on any other device. Pairhost sends nothing when you press a button here.")
+      : el("p", {}, "This page is how you follow your request. " + (canOpenLinks() ? `Send yourself the link so you can open it again from any device. The buttons use your own apps${remind && canCalendarFile() ? " and calendar" : ""}; Pairhost sends nothing when you press them.` : "Copy the link and save it somewhere of your own, so you can open it again from any device.")),
     justSent ? el("p", { class: "fine", style: "text-align:left;overflow-wrap:anywhere" }, "Your private link: ", el("span", { class: "code inline", style: "user-select:all" }, fullStatusLink(t))) : null,
     keepLinkRow(t, remind),
     remind && canCalendarFile() ? el("p", { class: "fine ics-note", role: "status", style: "text-align:left" }, icsNoteText(t)) : null,
-    el("p", { class: "fine", style: "text-align:left" }, el("b", {}, "Keep the link private. "), "Anyone who has it can open this page and choose a co-host as you, and after an introduction it shows that co-host's contact details. " + (linkKept(t) ? "This device also lists it under Your requests in the menu." : "This browser does not keep the link for you, so save it before you close this page.")));
+    el("p", { class: "fine", style: "text-align:left" }, el("b", {}, "Keep the link private. "), "Anyone who has it can open this page and choose a co-host as you, and after an introduction it shows that co-host's contact details. " + (STORE.app ? "" : linkKept(t) ? "This device also lists it under Your requests in the menu." : "This browser does not keep the link for you, so save it before you close this page.")));
   const hour24 = (() => { try { return new Intl.DateTimeFormat(undefined, { hour: "numeric" }).resolvedOptions().hour12 === false; } catch (_) { return false; } })();
   const whenText = (iso) => { const d = new Date(iso), n = new Date(nowMs()); if (isNaN(d)) return ""; const day = (x) => Date.UTC(x.getFullYear(), x.getMonth(), x.getDate()) / 864e5, diff = day(d) - day(n);
     const time = d.toLocaleTimeString("en-US", { hour: hour24 ? "2-digit" : "numeric", minute: "2-digit", hourCycle: hour24 ? "h23" : "h12" });
@@ -775,7 +798,7 @@
     const b = el("button", { class: "btn", type: "button", onclick: async () => {
       say(""); { const off = offlineMsg(); if (off) return say(off); }
       b.disabled = true; b.classList.add("is-loading"); box.classList.add("pick-confirm");   // the page does not refresh itself while this is being sent or while its message shows
-      const { data, error } = await sb.rpc("lead_open_to_others", { p_token: token });
+      const { data, error } = await onceMore(() => sb.rpc("lead_open_to_others", { p_token: token }), undefined, mark(b));
       if (error || !data || !data.opened) { b.disabled = false; b.classList.remove("is-loading"); return say(error ? actErr(error) : "We could not find that request. Check the link you saved."); }
       track("request_link_opened"); const w = await viewRequest(token, undefined, undefined, Date.now() + 60000); wrap.replaceWith(w); const h = w.querySelector("h1"); if (h) { h.setAttribute("tabindex", "-1"); h.focus(); } } }, "Also offer this to other co-hosts who fit");
     const box = el("section", { class: "note link-open", "aria-label": "Offer this request to other co-hosts" },
@@ -792,7 +815,8 @@
       const url = requestLinkUrl(d.code), msg = el("p", { class: "inline-msg err form-msg", role: "alert", hidden: true }), said = el("p", { class: "inline-msg ok", role: "status", tabindex: "-1" }, done || "");
       const act = (label, action, ask, after) => { const b = el("button", { class: "btn", type: "button", onclick: async () => { if (ask && !confirm(ask)) return; msg.hidden = true; const fail = (t) => { msg.textContent = t; msg.hidden = false; };
         { const off = offlineMsg(); if (off) return fail(off); } b.disabled = true; b.classList.add("is-loading");
-        const { data, error } = await sb.rpc("request_link_set", { p_action: action }); b.disabled = false; b.classList.remove("is-loading");
+        const send = () => sb.rpc("request_link_set", { p_action: action }), { data, error } = await (action === "new" ? send() : onceMore(send, undefined, mark(b)));   // "new" makes another link each time, so it is sent once
+         b.disabled = false; b.classList.remove("is-loading");
         if (error || !data || !data.code) return fail(error ? actErr(error) : MSG.fail); if (S.myCohost) S.myCohost.request_code = data.code; draw(data, after); const n = body.querySelector("[role=status]"); if (n) n.focus(); } }, label); return b; };
       body.replaceChildren(el("div", { class: "tile" }, done ? said : null,
         ...(d.on ? [el("p", {}, "Give this link to owners you already talk to. What they send through it is offered to you, whether or not it fits where you work and what you do."),
@@ -847,7 +871,8 @@
     const egs = () => { if (kHint) kHint.textContent = !COUNTRY_EG[cIn.value] ? kHint0 : kHint0.replace(/with its country code\.$/, `with its country code, like ${countryEg(cIn.value)[1]}.`); };  // the phone example in the visitor's country format sits in the hint, not the placeholder (v218)
     cIn.addEventListener("change", egs);
     const DRAFT = "ph_request_draft";
-    const saveDraft = (e) => { try { const o = readForm(form); delete o[TRAP]; STORE.tab.set(DRAFT, JSON.stringify(o), !!e && e.type === "input"); } catch (_) {} };
+    let sent = false;   // once sent, nothing writes it back: a change event still comes when the form leaves the page (Chromium)
+    const saveDraft = (e) => { if (sent) return; try { const o = readForm(form); delete o[TRAP]; STORE.tab.set(DRAFT, JSON.stringify(o), !!e && e.type === "input"); } catch (_) {} };
     try { const d = JSON.parse(STORE.tab.get(DRAFT) || "null"); if (d) for (const [k, v] of Object.entries(d)) form.querySelectorAll(`[name="${k}"]`).forEach((f) => { if (f.type === "checkbox" || f.type === "radio") f.checked = [].concat(v).includes(f.value); else f.value = v; }); } catch (_) {}
     { const us = isUS(pf.cSel.value); form.querySelectorAll('[name="region"]').forEach((f) => { if ((f.tagName === "SELECT") !== us) f.value = ""; }); }   // a US state never waits in the region box for another country
     pf.sync(); egs(); applyInputHints(form); nameGroups(form, ["job", "help_mode"]); form.addEventListener("input", saveDraft); form.addEventListener("change", saveDraft);
@@ -876,7 +901,7 @@
     let shownAt = Date.now(); // a person needs more than a few seconds for this form; a script does not (M4, with the database limit)
     let sending = false;
     form.onsubmit = async (e) => {
-      e.preventDefault(); const b = form.querySelector("button[type=submit]");
+      e.preventDefault(); const b = form.querySelector("button[type=submit]"), press = mark(b);
       if (sending || !validate()) return;
       if (trapped(form)) return shownAt = 0, showErr(err, "Your request was not sent yet. Press Send my request again.");
       const o = readForm(form);
@@ -886,7 +911,7 @@
       const region = String(o.region || "").trim(), country = String(o.country || "").trim(), c = contactOf(o.contact);
       const typed = String(o.place || "").trim(), place = placeSent(typed, region);
       if (!sb) return showErr(err, "We could not reach Pairhost. Check your connection and try again.");
-      sending = true; b.setAttribute("aria-disabled", "true"); b.textContent = "Sending..."; sayLive("Sending your request");   // aria-disabled, not disabled: the button keeps the keyboard focus
+      if (err && err.textContent) showErr(err, ""); sending = true; b.setAttribute("aria-disabled", "true"); b.textContent = "Sending..."; sayLive("Sending your request");   // aria-disabled, not disabled: the button keeps the keyboard focus
       const us = isUS(country);
       const town = us && region === "Pennsylvania" ? POCONOS_TOWN(typed) : null;
       const token = [...crypto.getRandomValues(new Uint8Array(16))].map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -897,7 +922,7 @@
       let saved = null, error = null; for (const x of sentTries.filter((y) => y.said === said)) if (await arrived(x.t)) { saved = x.t; rememberRequest(saved, placeShown, key); break; }
       if (!saved) {
         saveDraft(); keepSent(token, via.code);   // the draft is now exactly what is being sent
-        error = await sendRequest({ email: c.kind === "email" ? c.value : "", side: `Owner request, ${o.bedrooms} BR`, town_slug: town ? town.slug : null, source: "request", meta }, token, placeShown, key);
+        error = await sendRequest({ email: c.kind === "email" ? c.value : "", side: `Owner request, ${o.bedrooms} BR`, town_slug: town ? town.slug : null, source: "request", meta }, token, placeShown, key, press);
         if (error && ["net", "slow", "raw"].includes(errKind(error.message))) sentTries.push({ t: token, said });
         saved = token;
       }
@@ -906,9 +931,10 @@
       if (error && here) lostLink(err, ["net", "slow", "raw"].includes(errKind(error.message)) ? token : null);
       if (error) return here ? showErr(err, saveFailText("Your request", error, "Sending the same request twice does not ask co-hosts twice.")) : toast(leftFormText(false), "err");
       track("quote_submit", { mode: o.help_mode }); funnel("request_submit");
+      sent = true;
+      if (!here) { dropSent(saved); return sentSince(saved, key, press.at) ? undefined : toast(leftFormText(true)); }
       STORE.tab.drop(DRAFT); STORE.tab.drop(SENT_KEPT); if (via.code) forgetVia(via.code);
       sentWith = { t: saved, email: c.kind === "email" ? c.value : "" };
-      if (!here) return toast(leftFormText(true));
       history.replaceState({}, "", statusHref(saved)); go(statusHref(saved) + "&saved=1");
     };
     form.classList.add("numbered");
@@ -929,7 +955,8 @@
     sb.rpc("lead_status", { p_token: t }).then(async ({ data: s, error }) => {
       if (error) return failed();
       const clk = s && s.state === "closed" ? (await leadClock(t)).data : null;   // who closed it (0070)
-      if (!s) return (line.textContent = "Not found. The link may be wrong.");
+      if (!s) { const { data: rp, error: rpe } = await sb.rpc("lead_repeat_check", { p_token: t });   // a repeat has no page of its own, and its link is not wrong (139 d)
+        return rpe ? failed() : (line.textContent = rp && rp.repeat ? "This is a request you sent again. Open it to check what was saved." : "Not found. The link may be wrong."); }
       if (heading && s.place) heading.textContent = withCountry(s.place, s.country);
       const acc = (s.accepted_cohosts || []).length ? s.accepted_cohosts[0] : null;
       const help = s.job ? `${String(s.job).charAt(0).toUpperCase()}${String(s.job).slice(1)}` : "";
@@ -961,12 +988,12 @@
     { const b = openByLink(); if (b) wrap.append(b); }
     if ((list.length || tries.size) && (STORE.onPage(REQ_KEY) || STORE.onPage(TRY_KEY))) wrap.append(el("div", { class: "note", role: "note", "data-not-kept": "" }, "This browser does not keep this list. Copy each private link before you reload or close this page, or you cannot open the request again."));
     tries.forEach((c) => wrap.append(c.node)); if (!list.length && tries.size) return wrap;
-    if (!list.length) { wrap.append(el("div", { class: "empty empty2" }, el("h3", { "aria-level": "2" }, "No requests on this device"), el("p", {}, deviceKeeps() ? "A request you send is kept here, and so is any request page you open from its link." : "This browser does not let Pairhost keep anything on this device, so your requests are not listed here. Open a request from its private link."), el("a", { class: "btn primary", href: "/request" }, "Find a co-host"))); return wrap; }
+    if (!list.length) { wrap.append(el("div", { class: "empty empty2" }, el("h3", { "aria-level": "2" }, "No requests on this device"), el("p", {}, deviceKeeps() ? STORE.app ? `A request you send in the browser inside ${STORE.app} is listed here. If you sent it in Safari, Chrome or another browser, open it from its private link.` : "A request you send is kept here, and so is any request page you open from its link. If you sent it inside another app, such as Facebook, open it once from its private link." : "This browser does not let Pairhost keep anything on this device, so your requests are not listed here. Open a request from its private link."), el("a", { class: "btn primary", href: "/request" }, "Find a co-host"))); return wrap; }
     list.forEach((r) => { const h3 = el("h3", { style: "margin:0 0 4px", "aria-level": "2" }, r.place || "Your request"); const card = el("div", { class: "tile req-saved" }, h3, r.sent || r.at ? el("p", { class: "fine", style: "text-align:left;margin:0 0 10px" }, "Sent " + new Date(r.sent || r.at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })) : el("p", { class: "fine", style: "text-align:left;margin:0 0 10px" }, "Opened on this device"),
       reqStateLine(r.t, h3),
       el("div", { class: "row-btns" }, el("a", { class: "btn primary", href: statusHref(r.t) }, "Open request"), copyLinkBtn(r.t), el("button", { class: "btn", type: "button", onclick: async (e) => { const b = e.currentTarget; if (b.getAttribute("aria-disabled")) return;
         if (!confirm("Remove this request from this device? Without its link you cannot open the request again, so copy the link first if you still need it.")) return; b.setAttribute("aria-disabled", "true");
-        { const stays = await noticesForget(r.t); if (stays) { b.removeAttribute("aria-disabled"); return toast(stays, "err"); } }
+        { const stays = await noticesForget(r.t, b); if (stays) { b.removeAttribute("aria-disabled"); return toast(stays, "err"); } }
         forgetRequest(r.t); card.remove(); if (!myRequests().length) render(false, true); } }, "Remove from this device")));
       wrap.append(card); });
     wrap.append(el("p", { class: "fine", style: "text-align:left;margin-top:16px" }, nt("Removing a request here only forgets the link on this device.", "Removing a request here forgets the link on this device and ends any notices for it in this browser.") + " The request itself does not change, and the link still works if you saved it elsewhere."), el("p", {}, el("a", { class: "btn", href: "/request" }, "Send another request")));
@@ -981,6 +1008,9 @@
   const repeatText = (r) => r && r.updated ? (changedList(r.changed).length > 3 ? { text: "You already sent this request, so we updated it with what you changed. This is where it stands.", items: changedList(r.changed) } : `You already sent this request, so we updated it with what you changed: ${changedWords(r.changed)}. This is where it stands.`)
     : r && r.reason === "accepted" ? "You already sent this request and you chose a co-host, so it was not changed. Tell them what changed when you talk."
     : r && r.reason === "closed" ? "You already sent this request and it is closed, so it was not changed. You can send a new request at any time." : REPEAT_SAME;
+  const REPEAT_MAYBE = "You already sent this request. Your change may already be saved. Check your request below, and send it again if something is missing.";
+  const repeatNoteOf = ({ data, error, again }) => (error ? again || UNSURE.includes(errKind(error.message)) : again && (!data || data.reason === "same")) ? REPEAT_MAYBE
+    : error ? REPEAT_SAME + " We could not save what you changed just now. Send the request again to try once more." : repeatText(data);
   const sayLive = (msg) => announce(msg);
   const closedByOwnerText = (k) => k && k.closed_by_owner ? ["You closed this request", "It is no longer offered to anyone, and no co-host was given your name or contact details. You can send a new request at any time."] : ["This request is closed", "It is no longer offered to co-hosts. You can send a new request at any time."];
   const unsentWork = (wrap) => [...wrap.querySelectorAll("textarea")].some((x) => String(x.value).trim()) || !!wrap.querySelector('form [aria-pressed="true"]');
@@ -997,10 +1027,11 @@
   const ownerAct = async (token, wrap, fn, btns, err, note, fast) => { const free = () => { btns.forEach((b) => { b.disabled = false; }); btns[0].classList.remove("is-loading"); refocus(btns[0]); };
     btns.forEach((b) => { b.disabled = true; }); btns[0].classList.add("is-loading"); err.hidden = true;
     const off = offlineMsg(); if (off) { free(); err.textContent = off; err.hidden = false; return; }
-    const { data, error } = await sb.rpc(fn, { p_token: token });
+    const { data, error, again } = await onceMore(() => sb.rpc(fn, { p_token: token }), undefined, mark(btns[0]));
     if (error) { free(); err.textContent = /Link not found/.test(String(error.message || "")) ? "We could not find that request. Check the link you saved." : actErr(error); err.hidden = false; return; }
     if (document.body.contains(wrap)) { try { history.replaceState({}, "", statusHref(token)); } catch (_) {} }
-    await afterChange(token, wrap, { note: data && data.updated ? note : undefined, deadline: fast && data && data.updated ? Date.now() + 60000 : undefined, done: btns[0].closest(".close-request, .open-remote") }); };
+    const did = !!data && (data.updated || again && !data.reason);   // the second answer says "nothing to change" when the first one did it: the page says so all the same (board decision 128 c)
+    await afterChange(token, wrap, { note: did ? note : undefined, deadline: fast && did ? Date.now() + 60000 : undefined, done: btns[0].closest(".close-request, .open-remote") }); };
   const DELETE_LINE = "To have this request deleted, write to support@pairhost.co.";
   function closeRequestBlock(token, s, wrap) {
     const fine = (t) => el("p", { class: "fine", style: "text-align:left;margin:12px 0 0" }, t);
@@ -1022,6 +1053,7 @@
   function noTokenView() { statusShown = ""; noindex(); setMeta("Your request · Pairhost", "Where your co-host request stands.", "/request");
     return el("div", { class: "wrap board", style: "max-width:720px" }, emptyCard("This link is not complete", "This link came without its private code. Open the full link you saved, or look under Your requests on the device you sent it from.", ["Your requests", "/requests"], null, "h1")); }
   async function viewRequest(token, answered, repeatNote, deadline) {
+    const opened = mark();   // a repeat is applied by this page load: a second try only while the owner is still on it
     if (!token) return viewRequestForm();
     let refreshNow = () => {};   // this page's own: a refresh builds a page it may throw away, and that one must not take this over
     token = cleanToken(token) || token; statusShown = token;
@@ -1041,9 +1073,11 @@
       if (rp && rp.repeat) {
         const held = [...myRequests(), ...requestTries()], mine = held.find((x) => x.t === token), horizon = Date.now() - 25 * 36e5;
         const cands = [rp.earlier_token, ...(mine && mine.k ? held.filter((x) => x.k === mine.k && x.t !== token && x.at && x.at > horizon).map((x) => x.t) : [])].filter((t) => t && TOKEN_RE.test(t) && t !== token);
-        for (const t of cands) { const { data: es, error: ese } = await sb.rpc("lead_status", { p_token: t }); if (ese) return loadFailed(ese); if (es) { try { history.replaceState({}, "", statusHref(t)); } catch (_) {}
-          const { data: ap, error: ae } = await sb.rpc("lead_repeat_apply", { p_earlier_token: t, p_repeat_token: token }); forgetRequest(token);   // only now: while a lookup fails, "Try again" still needs this token and its key
-          return viewRequest(t, answered, ae ? REPEAT_SAME + " We could not save what you changed just now. Send the request again to try once more." : repeatText(ap), ap && ap.updated ? Date.now() + 60000 : undefined); } }
+        for (const t of cands) { const { data: es, error: ese } = await sb.rpc("lead_status", { p_token: t }); if (ese) return loadFailed(ese); if (es) { if (opened.place === PLACE) try { history.replaceState({}, "", statusHref(t)); } catch (_) {}
+          const res = await onceMore(() => sb.rpc("lead_repeat_apply", { p_earlier_token: t, p_repeat_token: token }), undefined, opened), note = repeatNoteOf(res), changed = note === REPEAT_MAYBE || !!(res.data && res.data.updated);
+          if (changed) STORE.device.set(REQ_KEY, JSON.stringify(myRequests().map((x) => (x.t === t ? { ...x, sent: x.sent || x.at, at: (mine && mine.at) || opened.at } : x))));   // newer wins (139 c): the earlier request now holds this press
+          if (!res.error || opened.place === PLACE) forgetRequest(token);   // only now: while a lookup fails, "Try again" still needs this token and its key. Left before the second try: kept, and its card offers the changes (139 e)
+          return viewRequest(t, answered, note, changed ? Date.now() + 60000 : undefined); } }
         forgetRequest(token); wrap.append(emptyCard("You already sent this request", "We did not send it again, so co-hosts are not asked twice. Anything you changed this time was not saved. If you have its private link, open it to see where the request stands. If you do not have the link, write to support@pairhost.co.", ["Back to home", "/"], null, "h1")); return wrap;
       }
     }
@@ -1118,7 +1152,7 @@
         const err = el("p", { class: "inline-msg err form-msg", role: "alert", hidden: true });
         const yes = el("button", { class: "btn primary", type: "button", onclick: async () => { yes.disabled = true; no.disabled = true; yes.classList.add("is-loading"); err.hidden = true;
           { const off = offlineMsg(); if (off) { yes.disabled = false; no.disabled = false; yes.classList.remove("is-loading"); refocus(yes); err.textContent = off; err.hidden = false; return; } }
-          const { error } = await sb.rpc("lead_pick", { p_token: token, p_offer_id: c.offer_id });
+          const { error } = await onceMore(() => sb.rpc("lead_pick", { p_token: token, p_offer_id: c.offer_id }), undefined, mark(yes));
           if (error) { yes.disabled = false; no.disabled = false; yes.classList.remove("is-loading"); refocus(yes); let m = String(error.message || "");
             if (/Link not found/.test(m)) { const { data: still } = await sb.rpc("lead_status", { p_token: token }); if (still) m = "no longer available"; }
             if (/no longer available/.test(m) || noAnswer(error)) setTimeout(() => { if (yes.disabled || !document.body.contains(panel)) return; const at = panel.contains(document.activeElement); panel.remove(); open.hidden = false; if (at) open.focus(); refreshNow(); }, 3000);
@@ -1162,11 +1196,12 @@
     const answeredNote = answered ? fillLater(el("div", { class: "inline-msg ok answered-note", role: "status", tabindex: "-1" }, el("b", {}, "Answer sent. "), `You answered "${answered.q}" with "${answered.a}". ${acc.length ? "The co-host sees your answer on their copy of the request." : "The co-host sees your answer on their copy of the request, still without your name or contact details."}`)) : null;
     const repeatBox = !repeatNote ? null : fillLater(el("div", { class: "note saved-note", role: "status" }, el("p", { style: "margin:0" }, typeof repeatNote === "string" ? repeatNote : (repeatNote.text || REPEAT_SAME)), repeatNote.items ? el("ul", { class: "changed-list", style: "margin:8px 0 0;padding-left:20px;text-align:left" }, repeatNote.items.map((x) => el("li", {}, x[0].toUpperCase() + x.slice(1)))) : null));
     const dueAt = intro ? s.choose_until : s.choose_by, remindOk = !dueAt || Date.parse(dueAt) - nowMs() >= 864e5;   // the reminder rings 24 hours from now: not offered when choosing closes before that
-    wrap.append(el("div", {}, repeatBox, el("header", { class: "status-hd" }, el("h1", {}, h), el("p", { class: "lead" }, p), /You can send a new/.test(p) ? el("p", { "data-new-request": "" }, el("a", { class: "btn", href: "/request" }, "Send a new request")) : null), tl, savedNote, clockBox, L && L.top ? L.box : null, narrowNote, ready.length ? null : openRemote, s.fit_count === 0 && !s.offered && s.state !== "closed" && !intro ? shareWithCohostBlock(s) : null, justSaved && !closedNow ? keepRequestBlock(token, true, remindOk) : null, answeredNote,
+    wrap.append(el("div", {}, repeatBox, el("header", { class: "status-hd" }, el("h1", {}, h), el("p", { class: "lead" }, p), /You can send a new/.test(p) ? el("p", { "data-new-request": "" }, el("a", { class: "btn", href: "/request" }, "Send a new request")) : null), STORE.app && justSaved && !closedNow ? keepRequestBlock(token, true, remindOk) : null, tl, savedNote, clockBox, L && L.top ? L.box : null, narrowNote, ready.length ? null : openRemote, s.fit_count === 0 && !s.offered && s.state !== "closed" && !intro ? shareWithCohostBlock(s) : null, justSaved && !closedNow && !STORE.app ? keepRequestBlock(token, true, remindOk) : null, answeredNote,
       acc.length || removed ? el("h2", {}, acc.length + removed > 1 ? "Your co-hosts" : "Your co-host") : null, ...acc.map(who), ...Array.from({ length: removed }, goneCard), choose, ownerNotice(s, token, held), L && !L.top && !L.inside ? L.box : null, ready.length ? openRemote : null,
       ...(due || []).map((d) => reviewAfterMatch(token, d, wrap)),
       oq.length ? el("div", { style: "margin-top:14px" }, el("h2", {}, oq.length > 1 ? "Co-hosts asked you questions" : "A co-host asked you a question"), el("p", { class: "fine", style: "text-align:left;margin:0 0 8px" }, "Pick an answer. Co-hosts see who you are only if you choose them."),
-        ...oq.map((q) => { const box = answerBox(q.question, async (txt) => { const { error } = await sb.rpc("lead_status_answer", { p_token: token, p_offer_id: q.id, p_text: txt }); if (error) throw error; afterChange(token, wrap, { answered: { q: q.question, a: txt }, done: box, focus: (w) => w.querySelector(".answered-note") }); }, q.choices); return box; })) : null,
+        ...oq.map((q) => { const box = answerBox(q.question, async (txt, press) => { const { error } = await onceMore(() => sb.rpc("lead_status_answer", { p_token: token, p_offer_id: q.id, p_text: txt }),
+          async () => { const { data: x } = await sb.rpc("lead_status", { p_token: token }); return !x ? null : (x.open_questions || []).some((y) => y.id === q.id) ? false : +x.answered > +s.answered ? true : null; }, press); if (error) throw error; afterChange(token, wrap, { answered: { q: q.question, a: txt }, done: box, focus: (w) => w.querySelector(".answered-note") }); }, q.choices); return box; })) : null,
       justSaved || closedNow ? null : keepRequestBlock(token, false, remindOk && (!intro || (!!s.choose_open && !allChosen))),
       el("div", { class: "card req-summary" }, el("h2", {}, "Your request"),
         line("Where", s.country && s.country !== "United States" ? `${where}, ${s.country}` : where), line("Help", cap(s.job)), line("On site or remote", mode), line("Home", cap(s.home_type)), line("Bedrooms", s.bedrooms == null ? "" : s.bedrooms === 0 ? "Studio" : String(s.bedrooms)), line("Bathrooms", s.bathrooms == null ? "" : String(+s.bathrooms)), line("Sleeps", s.sleeps == null ? "" : String(s.sleeps)),
@@ -1261,12 +1296,12 @@
   function answerBox(question, submit, choices) {
     if (Array.isArray(choices) && choices.length) {
       const box = el("div", { class: "card", style: "padding:12px;margin:8px 0" }), qid = "aq" + (++GROUP_N);
-      const btns = choices.map((c) => el("button", { type: "button", class: "btn", onclick: async () => { btns.forEach((x) => (x.disabled = true)); cardMsg(box, ""); try { await submit(c); } catch (err) { btns.forEach((x) => (x.disabled = false)); cardMsg(box, actErr(err), "err"); } } }, c));
+      const btns = choices.map((c) => el("button", { type: "button", class: "btn", onclick: async (e) => { const b = e.currentTarget; btns.forEach((x) => (x.disabled = true)); b.classList.add("is-loading"); cardMsg(box, ""); try { await submit(c, mark(b)); } catch (err) { b.classList.remove("is-loading"); btns.forEach((x) => (x.disabled = false)); cardMsg(box, actErr(err), "err"); } } }, c));
       box.append(el("p", { style: "margin:0 0 8px", id: qid }, el("b", {}, "Question: "), question), el("div", { style: "display:flex;gap:6px;flex-wrap:wrap", role: "group", "aria-labelledby": qid }, btns));
       return box;
     }
     const qid = "aq" + (++GROUP_N), ta = el("textarea", { rows: 2, maxlength: 200, placeholder: "A short answer", "aria-label": "Your answer", "aria-describedby": qid, style: "width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px" }); const btn = el("button", { class: "btn primary", type: "submit" }, "Send answer");
-    const f = el("form", { class: "card", style: "padding:12px;margin:8px 0", onsubmit: async (e) => { e.preventDefault(); if (ta.value.trim().length < 2) return cardMsg(f, "Write an answer first.", "err"); btn.disabled = true; cardMsg(f, ""); try { await submit(ta.value.trim()); } catch (err) { btn.disabled = false; cardMsg(f, actErr(err), "err"); } } },
+    const f = el("form", { class: "card", style: "padding:12px;margin:8px 0", onsubmit: async (e) => { e.preventDefault(); if (ta.value.trim().length < 2) return cardMsg(f, "Write an answer first.", "err"); btn.disabled = true; btn.classList.add("is-loading"); cardMsg(f, ""); try { await submit(ta.value.trim(), mark(btn)); } catch (err) { btn.disabled = false; btn.classList.remove("is-loading"); cardMsg(f, actErr(err), "err"); } } },
       el("p", { style: "margin:0 0 8px", id: qid }, el("b", {}, "Question: "), question), ta, el("div", { style: "margin-top:8px" }, btn));
     return f;
   }
@@ -1282,8 +1317,10 @@
       e.preventDefault(); showErr(err, ""); if (hired === null) return showErrLater(err, "Choose yes or no first.");
       if (hired && !stars) return showErrLater(err, "Choose 1 to 5 stars.");
       if (hired && ta.value.trim().length < 10) return showErrLater(err, "Write a sentence first.");
-      btn.disabled = true;
-      const { error } = await sb.rpc("lead_submit_review", { p_token: token, p_offer_id: d.offer_id, p_hired: hired, p_rating: hired ? stars : null, p_body: hired ? ta.value : null });
+      btn.disabled = true; btn.classList.add("is-loading");
+      const { error } = await onceMore(() => sb.rpc("lead_submit_review", { p_token: token, p_offer_id: d.offer_id, p_hired: hired, p_rating: hired ? stars : null, p_body: hired ? ta.value : null }),
+        async () => { const { data: left } = await sb.rpc("lead_review_due", { p_token: token }); return Array.isArray(left) ? !left.some((x) => x.offer_id === d.offer_id) : null; }, mark(btn));
+      btn.classList.remove("is-loading");
       if (error) { btn.disabled = false; return showErrLater(err, leadErr(error)); }
       track("review", { hired }); const thanks = el("p", { style: "margin:0", tabindex: "-1" }, hired ? `Thanks. Your review of ${d.business_name} is saved with Pairhost. Your star rating counts in the average that owners see on this co-host's card. Your sentence is not published, and your review can change which requests they are offered.` : "Thanks. We noted that you did not hire them."); f.replaceChildren(thanks); thanks.focus();
     } },
@@ -1470,6 +1507,33 @@
     if (errKind(t)) return cleanMsg(t); return t.replace(/\bleads\b/g, "requests").replace(/\blead\b/g, "request").replace(/\bLeads\b/g, "Requests").replace(/\bLead\b/g, "Request"); };
   const offlineMsg = () => (typeof navigator !== "undefined" && navigator.onLine === false) || !sb ? MSG.net : null;
   const noAnswer = (e) => ["net", "slow"].includes(errKind(e && e.message != null ? e.message : e));
+  const STALL_WAIT = 2000, UNSURE = ["net", "slow", "raw"];
+  const stalled = (r) => !!r.error && UNSURE.includes(errKind(r.error.message)) && (+r.status === 408 || !(+r.status >= 400 && +r.status < 500));   // 408: the server gave up waiting, which is no answer
+  let PLACE = 0;   // goes up on every real change of page (a link, Back, Forward, another private link in the same tab, sign-out), not when the page that is open is drawn again
+  const RESEND_WITHIN = 45000;
+  const mark = (btn, sheet) => ({ at: Date.now(), place: PLACE, btn, sheet });
+  const stillThere = (p) => { const t = Date.now() - p.at; return p.place === PLACE && t >= 0 && t <= RESEND_WITHIN && (!p.sheet || document.body.contains(p.sheet)); };
+  const STILL_TEXT = "Still sending. Please keep this page open.";
+  function stillSending(press) {
+    const b = press.btn; if (!b) return () => {};
+    let line = null;
+    const timer = setTimeout(() => { if (!b.isConnected || b.stillLine) return; line = b.stillLine = fillLater(el("p", { class: "fine still-line", role: "status", "aria-live": "polite", style: "text-align:left;margin:8px 0 0;flex-basis:100%" }, STILL_TEXT)); (b.closest(".row-btns, .ft, [role=group]") || b).after(line); }, Math.max(0, 8000 - (Date.now() - press.at)));
+    return () => { clearTimeout(timer); if (line) { line.remove(); b.stillLine = null; } };
+  }
+  async function onceMore(send, known, press = mark()) {
+    const go = async () => { let r; try { r = await send(); } catch (e) { r = { error: e || { message: "" }, status: 0 }; } return r.error && r.status === 0 && !errKind(r.error.message) ? { ...r, error: { ...r.error, message: "Failed to fetch" } } : r; };
+    const ask = async () => { let t; try { return await Promise.race([known(), new Promise((r) => { t = setTimeout(() => r(null), 4000); })]); } catch (_) { return null; } finally { clearTimeout(t); } }, through = { data: null, error: null };
+    const still = stillSending(press);
+    try {
+      const first = await go(); if (!stalled(first) || offlineMsg()) return first;
+      if (known) { const is = await ask(); if (is) return through; if (is === null && !+first.status) return first; }   // no answer to either: the line is down, and the person is told now
+      if (!stillThere(press)) return first;
+      await new Promise((r) => setTimeout(r, STALL_WAIT)); if (offlineMsg() || !stillThere(press)) return first;
+      if (known) { const is = await ask(); if (is) return through; if (is === null || !stillThere(press)) return first; }
+      const second = await go(), late = { ...second, again: true }; if (!second.error || !known) return late;
+      const is = await ask(); return is ? through : is === null && !stalled(second) ? first : late;   // refused in words while the first one may still have arrived: nobody can say "not saved"
+    } finally { still(); }
+  }
   const actErr = (e) => noAnswer(e) ? "Pairhost did not get an answer. This may have gone through. Check before you try again." : leadErr(e);
   const authText = (e) => { const m = String((e && e.message) || e || ""); return /invalid login credentials/i.test(m) ? "That email and password do not match. Check both, or use Forgot password below." : /email not confirmed/i.test(m) ? "This account is not confirmed yet. Write to support@pairhost.co." : netText(m) ? "Pairhost could not be reached. Check your connection and try again." : plainErr(m); };
   function signinView(next) {
@@ -1657,11 +1721,11 @@
   const dropAskDraft = () => ["ph_request_draft", "ph_request_with", "ph_request_sent"].forEach((k) => STORE.tab.drop(k));
   let signingOut = false;
   async function signOut() {
-    if (signingOut) return; signingOut = true;
+    if (signingOut) return; signingOut = true; PLACE++;
     const btns = [...document.querySelectorAll("button")].filter((b) => /^Sign out( instead)?$/.test(b.textContent)).map((b) => { const was = b.textContent; b.disabled = true; b.textContent = "Signing out..."; return () => { b.disabled = false; b.textContent = was; }; });
     await noticesSignOut(); const how = await endSession(); signingOut = false;   // the account's notices end while the session can still say whose they are
     if (how === "stuck") { btns.forEach((back) => back()); toast(SIGNED_OUT.stuck, "err"); if (S.profile && S.profile.must_change_password) forcePasswordModal(); return; }
-    clearAccount(); dropAskDraft(); WZ.owner = {}; WZ.cohost = {}; try { localStorage.removeItem("sh_owner_wiz"); localStorage.removeItem("sh_cohost_wiz"); } catch (_) {} renderHeader(); go("/"); toast(SIGNED_OUT[how]); await focusHeadingSoon();
+    clearAccount(); dropAskDraft(); WZ.owner = {}; WZ.cohost = {}; try { localStorage.removeItem("sh_owner_wiz"); localStorage.removeItem("sh_cohost_wiz"); sessionStorage.removeItem("sh_cohost_wiz"); } catch (_) {} renderHeader(); go("/"); toast(SIGNED_OUT[how]); await focusHeadingSoon();
   }
   async function focusHeadingSoon() { for (let i = 0; i < 20; i++) { await new Promise((r) => setTimeout(r, 60)); const h = $("#app").querySelector("h1"); if (h && !document.querySelector(".modal-bg")) { h.setAttribute("tabindex", "-1"); try { h.focus({ preventScroll: true }); } catch (_) {} if (document.activeElement === h) return; } } }
   let afterSignin = null;
@@ -1682,7 +1746,11 @@
     return main;
   }
   const DRAFT_DAYS = 30;
-  const saveWz = (k) => { try { WZ[k].at = Date.now(); WZ[k].own = 1; if (S.user) WZ[k].uid = S.user.id; if ((WZ[k].areas || []).length) WZ[k].picked = 1; const { password, ...rest } = WZ[k]; localStorage.setItem(`sh_${k}_wiz`, JSON.stringify(rest)); } catch (_) {} };
+  const WZ_TAB = ["full_name", "display_name", "email", "phone", "mk_phone"];
+  const wzStore = (k, d) => { const key = `sh_${k}_wiz`; if (!STORE.app || k !== "cohost") return localStorage.setItem(key, JSON.stringify(d));
+    const far = { ...d }, near = {}; WZ_TAB.forEach((f) => { if (f in far) { near[f] = far[f]; delete far[f]; } }); localStorage.setItem(key, JSON.stringify(far)); sessionStorage.setItem(key, JSON.stringify(near)); };
+  const wzRead = (k) => { const key = `sh_${k}_wiz`, d = JSON.parse(localStorage.getItem(key) || "{}") || {}; if (STORE.app && k === "cohost" && Object.keys(d).length) try { Object.assign(d, JSON.parse(sessionStorage.getItem(key) || "{}")); } catch (_) {} return d; };
+  const saveWz = (k) => { try { WZ[k].at = Date.now(); WZ[k].own = 1; if (S.user) WZ[k].uid = S.user.id; if ((WZ[k].areas || []).length) WZ[k].picked = 1; const { password, ...rest } = WZ[k]; wzStore(k, rest); } catch (_) {} };
   const ownLanguage = (d) => { if (!d.own && d.languages === "English") delete d.languages; return d; };
   const ownCountries = (d) => { if (d.picked || !Array.isArray(d.areas)) return d;
     if (d.prefilled) { delete d.areas; return d; }
@@ -1693,7 +1761,7 @@
   const keepStop = (form) => { clearTimeout(form._keep); if (keepOpen && keepOpen.form === form) keepOpen = null; };
   const keepSoon = (form, keep, ms) => { keepStop(form); keepOpen = { form, keep }; form._keep = setTimeout(() => { keepStop(form); keep(); }, ms); };
   window.addEventListener("pagehide", () => { const k = keepOpen; if (k) { keepStop(k.form); k.keep(); } STORE.flush(); });
-  const loadWz = (k) => { try { const d = JSON.parse(localStorage.getItem(`sh_${k}_wiz`) || "{}") || {}; if (d.at && Date.now() - d.at > DRAFT_DAYS * 864e5) return {}; if (!d.at && Object.keys(d).length) d.at = Date.now(); return ownCountries(ownLanguage(d)); } catch (_) { return {}; } };
+  const loadWz = (k) => { try { const d = wzRead(k); if (d.at && Date.now() - d.at > DRAFT_DAYS * 864e5) return {}; if (!d.at && Object.keys(d).length) d.at = Date.now(); return ownCountries(ownLanguage(d)); } catch (_) { return {}; } };
   const WZ = { owner: loadWz("owner"), cohost: loadWz("cohost") };
   const EDIT_KEPT = (WZ.cohost.typed || []).length > 0;   // this page load found changes of Edit profile that were not saved: the form says so on whichever step it opens
   const WZ_SEEN = {}; // per page load: the "continue or start over" choice has been shown for this wizard
@@ -1706,7 +1774,7 @@
     return el("div", { class: "wrap wizard" }, el("h1", {}, title), el("div", { class: "tile" }, el("h3", { "aria-level": "2" }, "Welcome back"), el("p", {}, `You have a ${noun} in progress on this device${name ? ": " + name : ""}.`),
       el("div", { class: "row-btns" }, el("button", { class: "btn primary lg", type: "button", onclick: () => { WZ_SEEN[k] = true; render(); } }, "Continue where you left off"), el("button", { class: "btn lg", type: "button", onclick: () => { wzClear(k); WZ_SEEN[k] = true; render(); } }, "Start over"))));
   }
-  try { delete WZ.owner.password; delete WZ.cohost.password; localStorage.setItem("sh_owner_wiz", JSON.stringify(WZ.owner)); localStorage.setItem("sh_cohost_wiz", JSON.stringify(WZ.cohost)); } catch (_) {} // scrub passwords saved by older builds
+  try { delete WZ.owner.password; delete WZ.cohost.password; wzStore("owner", WZ.owner); wzStore("cohost", WZ.cohost); } catch (_) {} // scrub passwords saved by older builds
   const editKey = (n) => (/^area_/.test(n) ? "areas" : n === "languages" ? "languages_text" : n);
   const editTyped = (d, n) => { if (n) d.typed = [...new Set([...(d.typed || []), editKey(n)])]; };
   const EDIT_WHERE = ["work_on", "areas", "remote_services", "languages_text", "timezone"];   // saved by Continue on step 2
@@ -1837,13 +1905,13 @@
   function stepper(steps, i) { return el("div", { class: "stepper" }, steps.map((s, j) => el("div", { class: "stp" + (j < i ? " done" : j === i ? " cur" : "") }, el("span", { class: "n" }, j < i ? "✓" : j + 1), el("span", { class: "l" }, s)))); }
   const HEARD = ["Facebook group", "Instagram or TikTok", "Google search", "A friend or referral", "Cathleen or Discovered In Travels", "Real estate agent or attorney", "Other"];
   function readTouch() { try { return JSON.parse(localStorage.getItem("sh_touch") || "null") || {}; } catch (_) { return {}; } }
-  function captureTouch() {
+  function captureTouch(moved) {  // moved: what a forwarding address noted, so the source of the visit is not lost on the way
     try {
       if (localStorage.getItem("sh_touch")) return;
-      const q = new URLSearchParams(location.search); let ref = document.referrer || "";
+      const q = new URLSearchParams(location.search); let ref = String((moved && moved[0]) || document.referrer || "");
       try { if (ref && new URL(ref).hostname.replace(/^www\./, "") === location.hostname.replace(/^www\./, "")) ref = ""; } catch (_) { ref = ""; }
       const v = (k) => (q.get(k) || "").slice(0, 200) || null; const slug = (q.get("ref") || "").toLowerCase();
-      localStorage.setItem("sh_touch", JSON.stringify({ utm_source: v("utm_source"), utm_medium: v("utm_medium"), utm_campaign: v("utm_campaign"), referrer: ref.slice(0, 500) || null, landing_path: plainPath(location.pathname), ref_slug: /^[a-z0-9-]{3,80}$/.test(slug) ? slug : null }));
+      localStorage.setItem("sh_touch", JSON.stringify({ utm_source: v("utm_source"), utm_medium: v("utm_medium"), utm_campaign: v("utm_campaign"), referrer: ref.slice(0, 500) || null, landing_path: plainPath((moved && moved[1]) || location.pathname), ref_slug: /^[a-z0-9-]{3,80}$/.test(slug) ? slug : null }));
     } catch (_) {}
   }
   const usPhone = (v) => { const g = String(v || "").replace(/\D/g, ""); const n = g.length === 11 && g[0] === "1" ? g.slice(1) : g; return /^[2-9]\d{2}[2-9]\d{6}$/.test(n) ? "+1" + n : null; };
@@ -1870,11 +1938,11 @@
   const said = (t) => Object.assign(new Error(t), { said: true });   // a sentence written here, shown as it is
   const JOIN_SENT = {};
   const JOIN_FIELDS = ["business_name", "display_name", "onsite", "remote", "remote_ok", "work_mode", "areas", "country", "region", "services", "remote_services", "languages", "timezone", "years_experience", "homes_now", "fee_model", "fee_low", "fee_high", "fee_currency", "fee_quote"];
-  async function savedJoin(row) {
+  async function savedJoin(row, press) {
     const { data: p, error } = await sb.from("cohost_profiles").select("id,slug").eq("user_id", row.user_id).maybeSingle(); if (error || !p) return null;
     const sent = JOIN_SENT[p.slug]; if (!sent) return "other";
     const now = Object.fromEntries(JOIN_FIELDS.filter((k) => k in row).map((k) => [k, row[k]]));
-    if (JSON.stringify(now) !== sent) { const { error: ue } = await sb.from("cohost_profiles").update(now).eq("id", p.id); if (ue) throw ue; JOIN_SENT[p.slug] = JSON.stringify(now); }
+    if (JSON.stringify(now) !== sent) { const { error: ue } = await onceMore(() => sb.from("cohost_profiles").update(now).eq("id", p.id), undefined, press); if (ue) throw ue; JOIN_SENT[p.slug] = JSON.stringify(now); }
     return "mine";
   }
   async function undoJoin(error) {
@@ -1898,7 +1966,7 @@
   const onApplePhone = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const fromHomeScreen = () => navigator.standalone === true || !!(window.matchMedia && matchMedia("(display-mode: standalone)").matches);
   const canPush = () => window.isSecureContext && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
-  const noticeLimit = () => canPush() ? "" : onApplePhone() ? " On an iPhone or iPad, notices need Pairhost on your Home Screen." : " This browser cannot show notices.";
+  const noticeLimit = () => canPush() ? "" : STORE.app ? ` Notices do not work in the browser inside ${STORE.app}.` : onApplePhone() ? " On an iPhone or iPad, notices need Pairhost on your Home Screen." : " This browser cannot show notices.";
   const browserSub = async () => { const reg = await navigator.serviceWorker.getRegistration("/"); return reg ? reg.pushManager.getSubscription() : null; };
   async function noticesSignOut() {
     if (!noticesOn() || !S.user || !canPush() || Notification.permission !== "granted") return;
@@ -1916,11 +1984,11 @@
     r.onsuccess = () => { try { const t = r.result.transaction("refs", "readwrite"), c = t.objectStore("refs").openCursor(); c.onsuccess = () => { const at = c.result; if (!at) return; if (String(at.value).includes(token)) at.delete(); at.continue(); }; t.oncomplete = t.onerror = t.onabort = () => { r.result.close(); done(); }; } catch (_) { done(); } }; } catch (_) { done(); } });
   const noticeKept = (token) => new Promise((done) => { setTimeout(() => done(null), 3000); try { const r = indexedDB.open("ph-notices", 1); r.onupgradeneeded = () => r.result.createObjectStore("refs"); r.onerror = () => done(null);
     r.onsuccess = () => { try { let has = false; const t = r.result.transaction("refs", "readwrite"), c = t.objectStore("refs").openCursor(); c.onsuccess = () => { const at = c.result; if (!at) return; if (String(at.value).includes(token)) has = true; at.continue(); }; t.oncomplete = () => { r.result.close(); done(has); }; t.onerror = t.onabort = () => { r.result.close(); done(null); }; } catch (_) { done(null); } }; } catch (_) { done(null); } });
-  async function noticesForget(token) {
+  async function noticesForget(token, btn) {
     if (!noticesOn()) return "";
     const kept = await noticeKept(token), gone = async () => { NOTICE.delete("o:" + token); await noticeDrop(token); return ""; };
     const tell = async () => { const sub = canPush() && Notification.permission === "granted" ? await browserSub() : null; if (!sub) return;
-      const { data, error } = await sb.rpc("webpush_owner_off", { p_token: token, p_endpoint: sub.endpoint }); if (error && !/Link not found/.test(error.message || "")) throw error;
+      const { data, error } = await onceMore(() => sb.rpc("webpush_owner_off", { p_token: token, p_endpoint: sub.endpoint }), undefined, mark(btn)); if (error && !/Link not found/.test(error.message || "")) throw error;
       if (data && +data.left === 0) await sub.unsubscribe().catch(() => {}); };
     if (kept === false) { tell().catch(() => {}); return gone(); }
     try { await tell(); } catch (_) { return `The request is still here, because ${kept ? "its notices could not be turned off" : "Pairhost could not check whether it has notices in this browser"}. Check your connection, then try again.`; }
@@ -1939,14 +2007,14 @@
   function noticeCard({ who, token, onlyIfOn, joined, ended }) {
     if (!noticesOn() || (who === "cohost" && !S.user)) return null;
     const T = NOTICE_TEXT[who], key = who === "owner" ? "o:" + token : "c:" + S.user.id, id = "nc-" + who;
-    const rpc = (what, args) => sb.rpc(`webpush_${who}_${what}`, who === "owner" ? { p_token: token, ...args } : args).then(({ data, error }) => { if (error) throw error; return data || {}; });
+    const rpc = async (what, args) => { const send = () => sb.rpc(`webpush_${who}_${what}`, who === "owner" ? { p_token: token, ...args } : args), { data, error } = await (what === "state" ? send() : onceMore(send, undefined, mark(acts))); if (error) throw error; return data || {}; };
     const page = who === "owner" ? statusHref(token) : "/leads";
     if (NOTICE.has(key) && ![...document.querySelectorAll(".notice-card")].some((c) => c.noticeKey === key)) NOTICE.get(key).msg = "";   // a new visit, not the request page redrawing itself: the last message is old
     const say = (e) => { const m = String((e && e.message) || e || ""); return /not signed in/i.test(m) ? MSG.out : /Link not found/.test(m) ? "We could not find that request. Check the link you saved." : plainErr(e); };
     const set = (o) => { NOTICE.set(key, { ...(NOTICE.get(key) || {}), ...o }); document.querySelectorAll(".notice-card").forEach((c) => { if (c.noticeKey === key) c.draw(); }); if (!document.body.contains(card)) card.draw(); };
     async function check() {
       if ((NOTICE.get(key) || {}).busy) return;
-      if (!canPush()) return set({ st: onApplePhone() && !fromHomeScreen() ? "phone" : "unsupported" });
+      if (!canPush()) return set({ st: STORE.app ? "app" : onApplePhone() && !fromHomeScreen() ? "phone" : "unsupported" });
       if (Notification.permission === "denied") return set({ st: "denied" });
       if (Notification.permission !== "granted") return set({ st: "off" });
       const was = NOTICE.get(key); if (was && was.at && Date.now() - was.at < 300000 && ["on", "off"].includes(was.st)) return;
@@ -1994,13 +2062,13 @@
       const over = !!onlyIfOn && n.st !== "on";   // nothing to turn on here any more: shown only to say that it was just turned off
       card.hidden = over && !(n.st === "off" && n.msg);
       hd.textContent = over ? "Notices are off in this browser" : n.st === "on" ? "Notices are on in this browser" : n.st === "denied" ? "Your browser blocks notices from Pairhost" : T.ask;
-      txt.textContent = n.st === "on" ? (ended ? T.ended : T.on) : n.st === "phone" ? T.phone : n.st === "unsupported" ? "This browser cannot show notices. A current version of Chrome, Edge, Firefox or Safari can."
+      txt.textContent = n.st === "on" ? (ended ? T.ended : T.on) : n.st === "phone" ? T.phone : n.st === "app" ? `Notices do not work in the browser inside ${STORE.app}. ` + (who === "owner" ? "Copy your private link and open it in Safari or Chrome. That page says how to turn them on." : "Open pairhost.co in Safari or Chrome and sign in. Your dashboard there says how to turn them on.") : n.st === "unsupported" ? "This browser cannot show notices. A current version of Chrome, Edge, Firefox or Safari can."
         : n.st === "denied" ? "To get one, allow notifications for this site in your browser's settings, then come back to this page." : n.st === "unknown" ? "Pairhost could not check whether notices are on in this browser." : n.st === "checking" ? "Checking whether notices are on in this browser." : T.why + (joined ? " Your profile is reviewed first, and there is no notice about the result: it shows on your dashboard." : "");
       msg.className = "inline-msg form-msg " + (n.bad ? "err" : "ok"); msg.hidden = !n.msg || (over && !n.bad); txt.hidden = over; if (msg.textContent !== (n.msg || "")) msg.textContent = n.msg || "";
       const want = n.st + over + (n.busy ? "+" : ""); if (want === drawn) return; drawn = want;
       const had = acts.contains(document.activeElement);
       const btn = (label, fn) => el("button", { class: "btn" + (n.busy ? " is-loading" : ""), type: "button", "aria-disabled": n.busy ? "true" : null, onclick: () => { if (!(NOTICE.get(key) || {}).busy) fn(); } }, label);
-      acts.replaceChildren(...(over ? [] : n.st === "off" ? [btn("Turn on notices", turnOn)] : n.st === "on" ? [btn("Turn off notices", turnOff)] : n.st === "phone" && who === "owner" ? [copyLinkBtn(token, "Copy your private link")] : n.st === "unknown" || n.st === "denied" ? [btn("Check again", check)] : []));
+      acts.replaceChildren(...(over ? [] : n.st === "off" ? [btn("Turn on notices", turnOn)] : n.st === "on" ? [btn("Turn off notices", turnOff)] : ["phone", "app"].includes(n.st) && who === "owner" ? [copyLinkBtn(token, "Copy your private link")] : n.st === "unknown" || n.st === "denied" ? [btn("Check again", check)] : []));
       acts.hidden = !acts.children.length;
       if (had) { const b = acts.querySelector("button"); if (b) b.focus(); else { hd.tabIndex = -1; hd.focus(); } }
     };
@@ -2129,7 +2197,7 @@
     const form = wizardForm();
     const back = (to) => el("button", { class: "btn", type: "button", onclick: () => stepBack("cohost", to, form) }, "Back");
     form.noValidate = true;
-    const next = (fn, final) => async (e) => { e.preventDefault(); const b = form.querySelector("button[type=submit]"); b.disabled = true; formMsg(form, "");
+    const next = (fn, final) => async (e) => { e.preventDefault(); const b = form.querySelector("button[type=submit]"), press = mark(b); b.disabled = true; formMsg(form, "");
       { const r = requiredMissing(form), picks = askOnce(form, form._picks ? form._picks() : [], true);  // picks: [phrase, field name] pairs for option groups that need an answer
         if (r.all.length || picks.length) {
           fieldErrs(form); const targets = [], names = new Set(), shown = [];   // shown: what was marked, a question among them with its text
@@ -2142,7 +2210,7 @@
           form.addEventListener("input", clear); form.addEventListener("change", clear);
           b.disabled = false; return; } }
       keepStop(form);
-      try { Object.assign(d, readForm(form)); if (fn) await fn(); if (final) return; d.step = i + 1; saveWz("cohost"); editGo(i + 1); render(); } catch (err) { formMsg(form, plainErr(err)); b.disabled = false; } };
+      try { Object.assign(d, readForm(form)); if (fn) await fn(press); if (final || press.place !== PLACE) return; d.step = i + 1; saveWz("cohost"); editGo(i + 1); render(); } catch (err) { formMsg(form, plainErr(err)); b.disabled = false; } };
     const m = editing ? S.myCohost : null;
     const needAccount = () => { try { Object.assign(d, readForm(form)); } catch (_) {} d.step = 0; saveWz("cohost"); toast(NEED_ACCOUNT, "err"); render(); };
     if (m) { editFill(d, { business_name: m.business_name, display_name: m.display_name || shortName(S.profile?.full_name || ""), business_type: m.business_type, years_experience: m.years_experience || null, properties_managed: m.properties_managed || null, headline: m.headline, towns: m.towns, remote_ok: m.remote_ok ? ["yes"] : [], hosting_style: m.hosting_style, property_tiers: m.property_tiers, services: m.services, specialties: m.specialties || [], capacity_open: m.capacity_open, bed_min: m.bed_min, bed_max: m.bed_max, capacity_when: m.capacity_when, fee_model: m.fee_model, fee_low: m.fee_low, fee_high: m.fee_high, onboarding_fee: m.onboarding_fee, min_term_months: m.min_term_months, response_time_hours: m.response_time_hours, bio: m.bio, how_i_work: m.how_i_work, properties_i_take_on: m.properties_i_take_on, intro_video_url: m.intro_video_url, insured: m.insured ? ["yes"] : [], registered_business: m.registered_business ? ["yes"] : [], insurance_doc_path: m.insurance_doc_path, portfolio: m.portfolio, photo_url: m.photo_url, prefilled: true }); saveWz("cohost");
@@ -2196,7 +2264,7 @@
       const validate = liveCheck(form, joinErr, check);
       const someWork = (o) => [].concat(o.work_on || []).length > 0;
       col.append(formProgress(form, [{ fields: ["full_name", "business_name", "email", "phone", "password"] }, { fields: ["work_on"], need: someWork }, { fields: ["services", "remote_services"], prefix: "area_", need: someWork }, { fields: ["years_experience", "homes_now", "fee_kind", "fee_pct_low", "fee_pct_high", "fee_flat_low", "fee_flat_high", "fee_currency"] }], check));
-      form.onsubmit = async (e) => { e.preventDefault(); const b = form.querySelector("button[type=submit]"); if (b.disabled || !validate()) return; const ready = b.textContent; joining = true; b.disabled = true; b.textContent = "Joining...";
+      form.onsubmit = async (e) => { e.preventDefault(); const b = form.querySelector("button[type=submit]"); if (b.disabled || !validate()) return; const ready = b.textContent; joining = true; b.disabled = true; b.textContent = "Joining..."; const press = mark(b); showErr(joinErr, "");
         const wait = el("p", { class: "fine", style: "text-align:left;margin:8px 0 0" }, "Saving your profile. This can take up to a minute on a slow line."); (b.closest(".row-btns") || b).after(wait); sayLive(wait.textContent);
         try { if (!sb) throw new Error("We could not reach Pairhost. Check your connection and try again."); const o = readForm(form); Object.assign(d, o);
           const on = [].concat(o.work_on || []); d.work_on = on; const onsite = on.includes("onsite"), remote = on.includes("remote");
@@ -2205,17 +2273,18 @@
           const fresh = !S.user;
           if (fresh) { const { data: jc } = await sb.rpc("cohost_join_check"); if (jc && jc.ok === false) throw new Error(jc.message); }
           await ensureAccount(d, "cohost"); if (!S.user) throw new Error("Could not sign you in. Try again.");
-          const have = async (again) => { WZ.cohost = {}; saveWz("cohost"); if (again) { await loadMe(); await loadData(); } go("/me"); toast("You already have a co-host profile. Here it is."); };
+          const have = async (again) => { WZ.cohost = {}; saveWz("cohost"); if (again) { await loadMe(); await loadData(); } if (press.place !== PLACE) return rerender(); go("/me"); toast("You already have a co-host profile. Here it is."); };
           if (S.myCohost) return await have();
           const towns = []; const dn = d.display_name || shortName(d.full_name || S.profile?.full_name || "") || "Co-host";
           const row = { user_id: S.user.id, slug: d.business_name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Math.random().toString(36).slice(2, 6), business_name: d.business_name, display_name: dn, business_type: "solo", headline: null, towns, counties: [...new Set(towns.map((t) => (HM.townBySlug(t) || {}).county).filter(Boolean))], remote_ok: remote, work_mode: mode, onsite, remote, areas, country: areas[0] ? nameOfCountry(areas[0].country) : null, region: areas[0] ? areas[0].admin : null, remote_services: remote ? [].concat(d.remote_services || []) : [], languages: remote ? langList(d.languages) : [], timezone: remote ? d.timezone || null : null, invite_code: (d.code || "").trim().toUpperCase() || null, years_experience: 0, properties_managed: 0, hosting_style: [], property_tiers: [], services: onsite ? [].concat(d.services || []) : [], specialties: [], capacity_open: 1, capacity_when: "now", accepting_clients: true, fee_model: "percentage", fee_low: null, fee_high: null, portfolio: [], hue: Math.floor(Math.random() * 360), ...(joinFacts.read().patch || {}) };
           JOIN_SENT[row.slug] = JSON.stringify(Object.fromEntries(JOIN_FIELDS.filter((k) => k in row).map((k) => [k, row[k]])));
-          const { error } = await sb.from("cohost_profiles").insert(row).select().single();
+          const { error } = await onceMore(() => sb.from("cohost_profiles").insert(row).select().single(),
+            async () => { const { data: p, error: pe } = await sb.from("cohost_profiles").select("slug").eq("user_id", row.user_id).maybeSingle(); return pe ? null : !p ? false : p.slug === row.slug || null; }, press);
           if (error) { if (fresh && d._created) { delete d._created; throw said(await undoJoin(error)); }
-            const there = await savedJoin(row); if (there === "other") return await have(true); if (!there) throw error; }
+            const there = await savedJoin(row, press); if (there === "other") return await have(true); if (!there) throw error; }
           track("cohost_profile_submitted", { areas: areas.length, short: true, mode }); track("join_submit");
-          { const { error: pe } = await sb.from("profiles").update({ role: S.profile?.role === "owner" ? "both" : "cohost", ...(ph ? { phone: ph } : {}) }).eq("id", S.user.id); if (pe && ph) phoneLost(S.user.id); }
-          WZ.cohost = { done: true }; saveWz("cohost"); await loadMe(); await loadData(); render();
+          { const { error: pe } = await onceMore(() => sb.from("profiles").update({ role: S.profile?.role === "owner" ? "both" : "cohost", ...(ph ? { phone: ph } : {}) }).eq("id", S.user.id), undefined, press); if (pe && ph) phoneLost(S.user.id); }
+          WZ.cohost = { done: true }; saveWz("cohost"); await loadMe(); await loadData(); (press.place === PLACE ? render : rerender)();
         } catch (err) { b.disabled = false; b.textContent = ready; refocus(b); showErr(joinErr, err && err.said ? err.message : netText(err && err.message) ? saveFailText("Your profile", err) : /too many (requests|sign-ups)/i.test(String(err && err.message)) ? plainErr(err) : authText(err)); } finally { joining = false; wait.remove(); } }; }
     if (!short && i === 1) { form.append(el("div", { class: "two" }, field("Business name", el("input", { name: "business_name", required: true, value: d.business_name || "" }), "Working solo? Use your own name."), field("Name the owner sees", el("input", { name: "display_name", required: true, value: d.display_name || shortName(d.full_name || S.profile?.full_name || ""), placeholder: "First name and last initial" }), "The owner sees it after they choose you.")),
       el("div", { class: "row-btns" }, el("span", {}), el("button", { class: "btn primary lg", type: "submit" }, "Continue"))); form.onsubmit = next(); }
@@ -2235,7 +2304,7 @@
         if (on.includes("remote") && !(o.remote_services || []).length) out.push(["Tick at least one thing you can do remotely.", "remote_services"]);
         if (on.includes("remote") && !langList(o.languages).length) out.push([LANG_NEED, "languages"]);
         return out; };
-      form.onsubmit = next(async () => { const o = readForm(form); const on = [].concat(o.work_on || []); const onsite = on.includes("onsite"), remote = on.includes("remote");
+      form.onsubmit = next(async (press) => { const o = readForm(form); const on = [].concat(o.work_on || []); const onsite = on.includes("onsite"), remote = on.includes("remote");
         if (!on.length) throw new Error("Choose where you work: on site, remote, or both.");
         const areas = onsite ? ed.read() : [];
         if (onsite && (!areas.length || [...form.querySelectorAll(".area-row")].some((r) => !r._pf.cSel.value || !r._pf.regionValue()))) throw new Error("Give each area its country and state or region.");
@@ -2243,7 +2312,7 @@
         if (remote && !langList(o.languages).length) throw new Error(LANG_NEED);
         d.work_on = on; d.areas = areas; d.languages_text = o.languages;
         if (m) { const patch = { onsite, remote, areas, work_mode: onsite && remote ? "both" : remote ? "remote" : "onsite", ...(remote ? { remote_services: [].concat(o.remote_services || []), languages: langList(o.languages), timezone: o.timezone || null } : {}) };
-          const { error } = await sb.from("cohost_profiles").update(patch).eq("id", m.id); if (error) throw error; Object.assign(m, patch); editSaved(d, EDIT_WHERE); } });
+          const { error } = await onceMore(() => sb.from("cohost_profiles").update(patch).eq("id", m.id), undefined, press); if (error) throw error; Object.assign(m, patch); editSaved(d, EDIT_WHERE); } });
     }
     const remoteOnly = (d.work_on || []).length ? !d.work_on.includes("onsite") : !!(m && m.work_mode === "remote");
     if (!short && i === 3) { const ff3 = factsFields(m, d); form.append(
@@ -2255,7 +2324,7 @@
       el("div", { class: "note" }, m && m.status === "live" ? "Changes are saved at once and your profile stays approved. A new business name or shown name sends it back to review first. You are then taken off requests you are waiting on, and those are not offered to you again. New requests that fit are offered once it is approved. Owners who already chose you stay listed." : "Your changes are saved at once. Requests are offered to you only after your profile is approved. Owners do not see your name or contact details unless they choose you."),
       el("div", { class: "row-btns" }, back(2), el("button", { class: "btn primary lg", type: "submit" }, "Save changes")));
       form._picks = () => { const o = readForm(form); return ff3.read().errs.concat([[!remoteOnly && !(o.services || []).length, "a service you do on site", "services"]].filter((x) => x[0]).map((x) => ["Pick " + x[1] + ".", x[2]])).concat(+o.bed_min > +o.bed_max && o.bed_min !== "" && o.bed_max !== "" ? [["Fewest bedrooms must be at most the most.", "bed_max"]] : []); };
-      form.onsubmit = next(async () => { const o = readForm(form);
+      form.onsubmit = next(async (press) => { const o = readForm(form);
         if (!remoteOnly && !(o.services || []).length) throw new Error("Pick a service you do on site.");
         if (o.bed_min !== "" && o.bed_max !== "" && +o.bed_min > +o.bed_max) throw new Error("The fewest bedrooms cannot be more than the most bedrooms.");
         if (!sb) throw new Error("Accounts are offline in this preview."); if (!S.user || !m) throw new Error("Sign in to edit your profile.");
@@ -2263,9 +2332,9 @@
         const facts = ff3.read(); if (facts.errs.length) throw new Error(facts.errs[0][0]);
         const patch = { business_name: d.business_name, display_name: d.display_name, ...(remoteOnly ? {} : { services: [].concat(o.services || []) }), capacity_open: cap, capacity_when: d.capacity_when || "now",
           bed_min: d.bed_min === "" || d.bed_min == null ? null : +d.bed_min, bed_max: d.bed_max === "" || d.bed_max == null ? null : +d.bed_max, accepting_clients: !(cap === 0), ...facts.patch };
-        const was = m.status, { data: saved, error } = await sb.from("cohost_profiles").update(patch).eq("id", m.id).select().single(); if (error) throw error;
+        const was = m.status, { data: saved, error } = await onceMore(() => sb.from("cohost_profiles").update(patch).eq("id", m.id).select().single(), undefined, press); if (error) throw error;
         track("cohost_profile_updated", { short: true });
-        WZ.cohost = {}; saveWz("cohost"); await loadMe(); await loadData(); go("/me"); toast(savedText(was, saved)); }, true); }
+        WZ.cohost = {}; saveWz("cohost"); await loadMe(); await loadData(); if (press.place === PLACE) go("/me"); toast(savedText(was, saved)); }, true); }
     (col || wrap).append(form); if (short) col.append(el("p", { class: "fine", style: "text-align:left;margin-top:14px" }, "Own a home and want a co-host? ", el("a", { href: "/request", style: "text-decoration:underline" }, "Find a co-host"), el("br"), "Already joined? ", linkBtn("Sign in", () => { openModal(signinView("/me")); })));
     return wrap;
   }
@@ -2318,15 +2387,15 @@
     const capLines = () => { const full = ticked().length >= 3; lineBox.querySelectorAll("input").forEach((i) => { i.disabled = full && !i.checked; }); capNote.textContent = full ? "3 of 3 chosen. Untick one to choose another." : ""; };
     lineBox.addEventListener("change", capLines); capLines();
     const lineSet = el("fieldset", { class: "say-set", "aria-describedby": "say-cap" }, el("legend", {}, "What should the owner know about you? Choose up to three."), lineBox, capNote);
-    const f = el("form", { class: "form", noValidate: true, onsubmit: async (e) => { e.preventDefault(); const b = f.querySelector("button[type=submit]"); msg.hidden = true;
+    const f = el("form", { class: "form", noValidate: true, onsubmit: async (e) => { e.preventDefault(); const b = f.querySelector("button[type=submit]"), press = mark(b, f); msg.hidden = true;
       const tell = (t) => { if (document.body.contains(f)) { msg.textContent = t; msg.hidden = false; return; } const c = document.body.contains(card) ? card : document.querySelector(`.lead-card[data-offer="${CSS.escape(o.offer_id)}"]`); if (c) cardMsg(c, t, "err"); };
       const shut = () => { if (document.body.contains(f)) closeModal(); };
       { const off = offlineMsg(); if (off) { msg.textContent = off; msg.hidden = false; return; } }
       fieldErrs(f); let patch = null; if (ff) { const r = ff.read(); if (r.errs.length) { const marked = r.errs.map(([m, n]) => markField(f, n, m)); msg.textContent = r.errs.length === 1 ? r.errs[0][0] : `${r.errs.length} answers need a change. Each one is marked above.`; msg.hidden = false; const bad = marked[0] && (marked[0].matches("input,select") ? marked[0] : marked[0].querySelector("input")); if (bad) bad.focus(); return; } patch = r.patch; }
       b.disabled = true; b.classList.add("is-loading");
-      if (patch) { const { error: pe } = await sb.from("cohost_profiles").update(patch).eq("id", prof.id); if (pe) { b.disabled = false; b.classList.remove("is-loading"); refocus(b); return tell((noAnswer(pe) ? "" : "Your answers could not be saved. ") + actErr(pe)); }
+      if (patch) { const { error: pe } = await onceMore(() => sb.from("cohost_profiles").update(patch).eq("id", prof.id), undefined, press); if (pe) { b.disabled = false; b.classList.remove("is-loading"); refocus(b); return tell((noAnswer(pe) ? "" : "Your answers could not be saved. ") + actErr(pe)); }
         if (S.myCohost && S.myCohost.id === prof.id) Object.assign(S.myCohost, patch, { facts_at: new Date().toISOString() }); }
-      const { error } = await sb.rpc("lead_forward", { p_offer_id: o.offer_id, p_pitch: ta.value.trim() || null, p_lines: ticked() }); b.classList.remove("is-loading");
+      const args = { p_offer_id: o.offer_id, p_pitch: ta.value.trim() || null, p_lines: ticked() }, { error } = await onceMore(() => sb.rpc("lead_forward", args), undefined, press); b.classList.remove("is-loading");
       if (error) { b.disabled = false; const t = actErr(error); tell(t); refocus(b); if (/Three co-hosts|no longer open|has closed/.test(t)) { setTimeout(() => { shut(); reload(o.offer_id); }, 2500); } return; }
       PITCH_DRAFTS.delete(o.offer_id); track("lead_forward"); shut(); reload(o.offer_id); } },
       ff ? el("div", {}, el("h3", { style: "margin:0 0 4px" }, "Three quick answers first"), el("p", { class: "fine", style: "text-align:left;margin:0 0 10px" }, "Owners compare co-hosts on these. They are saved to your profile, so you are asked once."), ff.node) : null,
@@ -2341,6 +2410,7 @@
     f.addEventListener("input", keep); f.addEventListener("change", () => { keep(); recheck(); });
     openModal(el("div", { "data-nofocus": "1" }, el("h2", {}, "Put yourself forward"), f));
   }
+  const cardNow = async (o, is) => { const { data: c, error } = await sb.from("lead_cards").select("offer_status, question, credit_status").eq("offer_id", o.offer_id).maybeSingle(); return error || !c ? null : is(c); };
   function leadCard(o, reload) {
     const town = o.place || (o.town_slug ? HM.townName(o.town_slug) : "Location not given") + "";
     const where = o.country && o.country !== "United States" && !town.endsWith(o.country) ? `${town}, ${o.country}` : town;
@@ -2370,19 +2440,19 @@
         if (!document.body.contains(card)) return;
         if (me || !menu || !menu.length) return cardMsg(card, "The questions could not load. Try again in a minute.", "err");
         const opts = el("div", { class: "checks", role: "radiogroup", "aria-label": "Questions", style: "display:grid;gap:8px" }, menu.map((q) => el("label", {}, el("input", { type: "radio", name: "qid", value: q.id, required: true }), q.question)));
-        const f = el("form", { class: "form", onsubmit: async (e) => { e.preventDefault(); const qid = (f.querySelector("input[name=qid]:checked") || {}).value; if (!qid) return toast("Choose a question first", "err"); const b = f.querySelector("button[type=submit]"); b.disabled = true; try { const { error } = await sb.rpc("lead_ask", { p_offer_id: o.offer_id, p_text: qid }); if (error) throw error; closeModal(); toast("Question sent. The owner sees it on their request page."); reload(o.offer_id); } catch (err) { toast(leadErr(err), "err"); b.disabled = false; } } },
+        const f = el("form", { class: "form", onsubmit: async (e) => { e.preventDefault(); const qid = (f.querySelector("input[name=qid]:checked") || {}).value; if (!qid) return toast("Choose a question first", "err"); const b = f.querySelector("button[type=submit]"); b.disabled = true; b.classList.add("is-loading"); try { const { error } = await onceMore(() => sb.rpc("lead_ask", { p_offer_id: o.offer_id, p_text: qid }), () => cardNow(o, (c) => !!c.question), mark(b, f)); if (error) throw error; closeModal(); toast("Question sent. The owner sees it on their request page."); reload(o.offer_id); } catch (err) { toast(leadErr(err), "err"); b.disabled = false; b.classList.remove("is-loading"); } } },
           opts, el("p", { class: "fine", style: "text-align:left" }, "The owner answers by picking one of a few short answers. Names and contact details are shared if the owner chooses you."), el("button", { class: "btn primary lg", type: "submit" }, "Send question"));
         openModal(el("div", {}, el("h2", {}, "Ask the owner one question"), f)); } }, "Ask one question") : null;
       card.append(el("div", { class: "ft" }, el("span", {}, ""), el("div", { style: "display:flex;gap:6px;flex-wrap:wrap" }, ask,
-        el("button", { class: "btn", type: "button", onclick: async (e) => { if (!confirm("Pass on this request? It will not be offered to you again.")) return; { const off = offlineMsg(); if (off) return cardMsg(card, off, "err"); } e.target.disabled = true; const { error } = await sb.rpc("pass_lead", { p_offer_id: o.offer_id }); if (error) { e.target.disabled = false; toast(leadErr(error), "err"); return reload(o.offer_id); } track("lead_passed"); reload(o.offer_id); } }, "Pass"),
+        el("button", { class: "btn", type: "button", onclick: async (e) => { if (!confirm("Pass on this request? It will not be offered to you again.")) return; { const off = offlineMsg(); if (off) return cardMsg(card, off, "err"); } const b = e.currentTarget; cardMsg(card, ""); b.disabled = true; b.classList.add("is-loading"); const { error } = await onceMore(() => sb.rpc("pass_lead", { p_offer_id: o.offer_id }), () => cardNow(o, (c) => c.offer_status === "offered" ? false : c.offer_status === "passed" || null), mark(b)); b.classList.remove("is-loading"); if (error) { b.disabled = false; toast(leadErr(error), "err"); return reload(o.offer_id); } track("lead_passed"); reload(o.offer_id); } }, "Pass"),
         el("button", { class: "btn primary", type: "button", onclick: (e) => { const off = offlineMsg(); if (off) return cardMsg(card, off, "err"); putForwardModal(o, card, reload, e.currentTarget); } }, "Put me forward"))));
     }
     if (o.offer_status === "forward") {
-      card.append(el("div", { class: "ft" }, el("span", {}, ""), el("button", { class: "btn", type: "button", onclick: async (e) => { if (!confirm("Withdraw from this request? The owner will no longer see you, and nothing will be shared. You cannot put yourself forward on it again.")) return; { const off = offlineMsg(); if (off) return cardMsg(card, off, "err"); } e.target.disabled = true; const { error } = await sb.rpc("lead_withdraw", { p_offer_id: o.offer_id }); if (error) { e.target.disabled = false; if (error.code === "P0001") { toast(actErr(error), "err"); return reload(o.offer_id); } return cardMsg(card, actErr(error), "err"); } track("lead_withdrawn"); reload(o.offer_id); } }, "Withdraw")));
+      card.append(el("div", { class: "ft" }, el("span", {}, ""), el("button", { class: "btn", type: "button", onclick: async (e) => { if (!confirm("Withdraw from this request? The owner will no longer see you, and nothing will be shared. You cannot put yourself forward on it again.")) return; { const off = offlineMsg(); if (off) return cardMsg(card, off, "err"); } const b = e.currentTarget; cardMsg(card, ""); b.disabled = true; b.classList.add("is-loading"); const { error } = await onceMore(() => sb.rpc("lead_withdraw", { p_offer_id: o.offer_id }), undefined, mark(b)); b.classList.remove("is-loading"); if (error) { b.disabled = false; if (error.code === "P0001") { toast(actErr(error), "err"); return reload(o.offer_id); } return cardMsg(card, actErr(error), "err"); } track("lead_withdrawn"); reload(o.offer_id); } }, "Withdraw")));
     }
     if (o.offer_status === "picked") {
-      card.append(el("div", { class: "ft" }, el("span", {}, ""), el("button", { class: "btn primary", type: "button", onclick: async (e) => { e.target.disabled = true; e.target.classList.add("is-loading"); const { error } = await sb.rpc("accept_lead", { p_offer_id: o.offer_id }); e.target.classList.remove("is-loading");
-        if (error) { e.target.disabled = false; return cardMsg(card, actErr(error), "err"); }
+      card.append(el("div", { class: "ft" }, el("span", {}, ""), el("button", { class: "btn primary", type: "button", onclick: async (e) => { const b = e.currentTarget; cardMsg(card, ""); b.disabled = true; b.classList.add("is-loading"); const { error } = await onceMore(() => sb.rpc("accept_lead", { p_offer_id: o.offer_id }), undefined, mark(b)); b.classList.remove("is-loading");
+        if (error) { b.disabled = false; return cardMsg(card, actErr(error), "err"); }
         track("lead_confirmed"); reload(o.offer_id); } }, "Confirm")));
     }
     if (o.offer_status === "accepted") {
@@ -2396,7 +2466,7 @@
       else card.append(el("div", { class: "ft" }, el("span", {}, ""), el("button", { class: "btn", type: "button", onclick: () => {
         const why = el("select", { required: true }, el("option", { value: "" }, "Choose a reason"), el("option", { value: "wrong_contact" }, "The contact is wrong"), el("option", { value: "no_answer" }, "No answer after two messages in 7 days"), el("option", { value: "outside_town" }, "The home is not where the request says"), el("option", { value: "other" }, "Something else"));
         const note = el("textarea", { rows: 3, maxlength: 400, placeholder: "What happened (optional)" });
-        const f = el("form", { class: "form", onsubmit: async (e) => { e.preventDefault(); const b = f.querySelector("button[type=submit]"); b.disabled = true; try { const { error } = await sb.rpc("lead_bad", { p_offer_id: o.offer_id, p_reason: why.value, p_note: note.value }); if (error) throw error; track("lead_credit_requested", { reason: why.value }); closeModal(); toast("Reported. Pairhost reviews it."); reload(o.offer_id); } catch (err) { toast(leadErr(err), "err"); b.disabled = false; } } },
+        const f = el("form", { class: "form", onsubmit: async (e) => { e.preventDefault(); const b = f.querySelector("button[type=submit]"); b.disabled = true; b.classList.add("is-loading"); try { const args = { p_offer_id: o.offer_id, p_reason: why.value, p_note: note.value }, { error } = await onceMore(() => sb.rpc("lead_bad", args), () => cardNow(o, (c) => !!c.credit_status), mark(b, f)); if (error) throw error; track("lead_credit_requested", { reason: why.value }); closeModal(); toast("Reported. Pairhost reviews it."); reload(o.offer_id); } catch (err) { toast(leadErr(err), "err"); b.disabled = false; b.classList.remove("is-loading"); } } },
           field("Reason", why), field("Details", note), el("button", { class: "btn primary lg", type: "submit" }, "Send report"));
         openModal(el("div", {}, el("h2", {}, "Report a problem with this request"), f)); } }, "Report a problem")));
     }
@@ -2924,10 +2994,36 @@
     main.append(el("div", { class: "dash-sec" }, el("div", { class: "results-hd" }, el("h2", {}, `Accounts (${userRows.length})`), userSearch), tableSlot, el("p", { class: "fine", style: "text-align:left;margin-top:8px" }, "Suspending takes the co-host off all requests and introductions. Lifting it puts the profile back in review.")));
     return main;
   }
+  const OVER = { id: 0, tidy: "", at: "", next: null, timer: 0, wait: 0 };
+  const overOpen = () => !!document.querySelector(".hdr.open, details.acct[open], .modal-bg:not(.force-pw)");
+  const overHere = () => (history.state && history.state.over) || 0;
+  function overHold() {
+    clearTimeout(OVER.timer); if (OVER.tidy) return;   // the entry is just being taken away: overPop holds a new one
+    if (overHere()) { OVER.id = overHere(); return; }
+    const id = Date.now(), s = { ...(history.state || {}), y: window.scrollY };
+    try { history.replaceState({ ...s, under: id }, ""); history.pushState({ ...s, over: id }, ""); OVER.id = id; } catch (_) { OVER.id = 0; }   // a browser may refuse after very many entries: Back then works as it did before
+  }
+  function overRelease() { if (OVER.id && !OVER.tidy) { clearTimeout(OVER.timer); OVER.timer = setTimeout(() => overTidy("quiet"), 0); } }   // a moment later: a link pressed in the menu or sheet has used the entry by then
+  function overTidy(how) {
+    clearTimeout(OVER.timer); if (OVER.tidy || overOpen()) return; if (!OVER.id || overHere() !== OVER.id) { OVER.id = 0; return; }
+    Object.assign(OVER, { tidy: how, at: location.href }); clearTimeout(OVER.wait); OVER.wait = setTimeout(overDone, 1000); history.back();
+  }
+  function overDone() { clearTimeout(OVER.wait); const next = OVER.next; Object.assign(OVER, { id: 0, tidy: "", next: null }); if (next) next(); else if (overOpen()) overHold(); return !!next; }
+  function overClose() { const h = $(".hdr"), b = $(".nav-toggle"), was = h && h.classList.contains("open") && h.contains(document.activeElement); closeModal(); setNav(false); if (was && b) b.focus(); document.querySelectorAll("details.acct[open]").forEach((d) => { d.open = false; }); }
+  function overPop(e) {
+    if (OVER.tidy) { let quiet = OVER.tidy === "quiet" && location.href === OVER.at;
+      if (!quiet && OVER.tidy === "quiet" && history.state && history.state.under === OVER.id) try { history.replaceState(history.state, "", OVER.at); quiet = true; } catch (_) {}   // the address changed while it was open (a contents link of Privacy or Terms): the page's own entry takes it over
+      if (overDone() || quiet) e.stopImmediatePropagation(); return; }
+    const was = OVER.id, over = overHere(); OVER.id = 0; overClose();
+    if (over) { OVER.id = over; e.stopImmediatePropagation(); overTidy("draw"); }   // the entry of something closed long ago (Forward, or Back from a guide): step over it
+    else if (was && history.state && history.state.under === was) e.stopImmediatePropagation();
+  }
+  window.addEventListener("popstate", overPop, true);
+  window.addEventListener("pageshow", () => { if (overHere() && !overOpen()) { OVER.id = overHere(); overTidy("quiet"); } });   // reloaded with the menu open, or back from a page of its own
   let modalOpener = null;
   let lastActivator = null, lastActivatorAt = 0;
   document.addEventListener("click", (e) => { const t = e.target && e.target.closest ? e.target.closest("button, a[href], summary, [tabindex]") : null; if (t) { lastActivator = t; lastActivatorAt = Date.now(); } }, true);
-  function openModal(content) { closeModal(); { const a = document.activeElement; modalOpener = a && a !== document.body && a !== document.documentElement ? a : (lastActivator && Date.now() - lastActivatorAt < 1500 && document.body.contains(lastActivator) ? lastActivator : null); } const box = el("div", { class: "modal", role: "dialog", "aria-modal": "true", tabindex: "-1" }, el("button", { class: "x", onclick: closeModal, "aria-label": "Close" }, "×"), content); const bg = el("div", { class: "modal-bg", onclick: (e) => { if (e.target === bg) closeModal(); } }, box); const h = content && content.querySelector && content.querySelector("h1,h2,h3"); if (h) { h.id = h.id || "modal-title"; box.setAttribute("aria-labelledby", h.id); }
+  function openModal(content, isPage) { closeModal(); if (!isPage) overHold(); { const a = document.activeElement; modalOpener = a && a !== document.body && a !== document.documentElement ? a : (lastActivator && Date.now() - lastActivatorAt < 1500 && document.body.contains(lastActivator) ? lastActivator : null); } const box = el("div", { class: "modal", role: "dialog", "aria-modal": "true", tabindex: "-1" }, el("button", { class: "x", onclick: closeModal, "aria-label": "Close" }, "×"), content); const bg = el("div", { class: "modal-bg", onclick: (e) => { if (e.target === bg) closeModal(); } }, box); const h = content && content.querySelector && content.querySelector("h1,h2,h3"); if (h) { h.id = h.id || "modal-title"; box.setAttribute("aria-labelledby", h.id); }
     bg.addEventListener("keydown", (e) => { if (e.key !== "Tab") return; const f = [...box.querySelectorAll("a[href],button:not([disabled]),input:not([type=hidden]):not([disabled]),select,textarea,[tabindex]:not([tabindex='-1'])")].filter((x) => x.offsetParent !== null); if (!f.length) return; const first = f[0], last = f[f.length - 1]; if (e.shiftKey && (document.activeElement === first || document.activeElement === box)) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); } });
     stripPurchaseUI(box); document.body.append(bg); document.body.style.overflow = "hidden"; const touch = (window.matchMedia && matchMedia("(pointer: coarse)").matches) || navigator.maxTouchPoints > 0; // no autofocus on touch devices: it raises the keyboard over the sheet at once (v212)
     const first = content && content.dataset && content.dataset.nofocus || touch ? null : bg.querySelector("input:not([type=hidden]):not([type=checkbox]):not([type=radio]),textarea"); if (first) first.focus({ preventScroll: true }); else box.focus({ preventScroll: true });
@@ -2939,7 +3035,7 @@
     const fit = () => { if (!vv) return; bg.style.top = vv.offsetTop + "px"; bg.style.height = vv.height + "px"; bg.style.bottom = "auto"; box.style.maxHeight = Math.max(260, vv.height - 24) + "px"; };
     if (vv) { vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); vv.addEventListener("resize", () => setTimeout(keep, 60)); bg._unfit = () => { vv.removeEventListener("resize", fit); vv.removeEventListener("scroll", fit); }; fit(); }
     bg.addEventListener("focusin", () => setTimeout(keep, 350)); }
-  function closeModal() { const had = document.querySelector(".modal-bg:not(.force-pw)"); document.querySelectorAll(".modal-bg:not(.force-pw)").forEach((m) => { if (m._unfit) m._unfit(); m.remove(); }); document.body.style.overflow = document.querySelector(".force-pw") ? "hidden" : ""; afterSignin = null; if (had && modalOpener && modalOpener.focus && document.body.contains(modalOpener)) { let to = modalOpener; if (!to.getClientRects().length) { const m = $(".nav-toggle"); to = m && m.getClientRects().length ? m : null; } /* an opener inside the closed phone menu is hidden: Menu takes the focus (v218) */ try { if (to) to.focus({ preventScroll: true }); } catch (_) {} } modalOpener = null; }
+  function closeModal() { const had = document.querySelector(".modal-bg:not(.force-pw)"); document.querySelectorAll(".modal-bg:not(.force-pw)").forEach((m) => { if (m._unfit) m._unfit(); m.remove(); }); overRelease(); document.body.style.overflow = document.querySelector(".force-pw") ? "hidden" : ""; afterSignin = null; if (had && modalOpener && modalOpener.focus && document.body.contains(modalOpener)) { let to = modalOpener; if (!to.getClientRects().length) { const m = $(".nav-toggle"); to = m && m.getClientRects().length ? m : null; } /* an opener inside the closed phone menu is hidden: Menu takes the focus (v218) */ try { if (to) to.focus({ preventScroll: true }); } catch (_) {} } modalOpener = null; }
   const leadsSeenKey = () => "sh_leads_seen_" + (S.user ? S.user.id : "");
   function newLeadCount() { return 0; } // the old property feed is gone; offered requests show on /leads and the dashboard
   function markLeadsSeen() { try { localStorage.setItem(leadsSeenKey(), String(Date.now())); } catch (_) {} renderHeader(); }
@@ -2973,6 +3069,7 @@
           S.profile?.is_admin ? el("a", { href: "/admin" }, "Admin") : null,
           el("button", { type: "button", onclick: () => { acct.open = false; signOut(); } }, "Sign out")));
       acct.addEventListener("click", (e) => { if (e.target.closest("a")) acct.open = false; });
+      acct.addEventListener("toggle", () => { if (acct.isConnected && acct.open) overHold(); else overRelease(); });
       slot.append(acct);
       if (was) { acct.open = true; if (focusTxt != null) { const f = [...acct.querySelectorAll("summary, a, button")].find((x) => x.textContent === focusTxt); if (f) f.focus(); } }
     }
@@ -3005,7 +3102,7 @@
     const [route, arg] = curPath().replace(/^\//, "").split("/");
     const app = $("#app");
     if (!keep && route === "guides" && shownOnce) return location.reload(); // Back to a guide from an app page: the guide's text is only in its own file
-    if (!keep) pageView(route); // before the early return, so guides count too
+    if (!keep) { PLACE++; pageView(route); } // a real change of page (board decision 130 b); before the early return, so guides count too
     if ((route === "guides" || route === "ask") && app.querySelector("h1")) return; // pre-rendered guide: keep the static page
     if (route === "signin" && S.user) { closeModal(); history.replaceState(history.state, "", "/me"); return render(); } // already signed in: do not reopen the sign-in dialog
     if (!keep) { app.innerHTML = ""; if (["leads", "admin", "preferences"].includes(route) || (route === "request" && arg)) Element.prototype.append.call(app, loadingView()); }
@@ -3030,7 +3127,7 @@
     else if (route === "help") app.append(viewHelp());
     else if (route === "reset") app.append(viewReset());
     else if (route === "cohosts") app.append(viewJoinCohost(true));
-    else if (route === "signin") { app.append(viewHome()); setMeta("Sign in · Pairhost", "Sign in to Pairhost to see your requests and dashboard.", "/signin"); openModal(signinView("/me")); }
+    else if (route === "signin") { app.append(viewHome()); setMeta("Sign in · Pairhost", "Sign in to Pairhost to see your requests and dashboard.", "/signin"); openModal(signinView("/me"), true); }
     else if (route === "cohost") app.append(viewOldProfile());
     else if (route === "guides") { noindex(); app.append(notFound("guide")); }
     else if (route) { noindex(); app.append(notFound("page")); }
@@ -3043,22 +3140,25 @@
   let shownOnce = false;
   const openHashRoute = () => { try { history.replaceState({}, "", location.hash.slice(1)); } catch (_) { history.replaceState({}, "", "/"); } };
   if (location.hash.startsWith("#/")) openHashRoute();
-  captureTouch();
+  captureTouch(MOVED);
   try { const ref = new URLSearchParams(location.search).get("ref"); if (ref && /^[a-z0-9-]{3,80}$/.test(ref)) { localStorage.setItem("sh_ref", JSON.stringify({ slug: ref, at: Date.now(), path: plainPath(location.pathname) })); track("referral_landing"); } } catch (_) {}
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   let pendingY = (history.state && history.state.y) || null; let scrollT = 0;
   { const h = $(".hdr"); const onS = () => h && h.classList.toggle("scrolled", window.scrollY > 8); window.addEventListener("scroll", onS, { passive: true }); onS(); }
   window.addEventListener("scroll", () => { clearTimeout(scrollT); scrollT = setTimeout(() => { try { history.replaceState({ ...(history.state || {}), y: window.scrollY }, ""); } catch (_) {} }, 150); }, { passive: true });
   window.addEventListener("popstate", () => { closeModal(); STORE.recall(); const y = (history.state && history.state.y) || 0; render(false, false, y); });
+  window.addEventListener("pageshow", (e) => { if (e.persisted) PLACE++; if (e.persisted && curPath() === "/request") render(false, true); });   // Back from another document is a change of page too
   window.addEventListener("hashchange", () => { if (location.hash.startsWith("#/")) { openHashRoute(); closeModal(); render(); }
     else if (curPath() === "/request/status" && statusShown !== null && (cleanToken(statusArgs().t) || statusArgs().t) !== statusShown) { closeModal(); render(); } });
   const hdr = $(".hdr"), navBtn = $(".nav-toggle");
-  const setNav = (open) => { if (!hdr || !navBtn) return; hdr.classList.toggle("open", open); navBtn.setAttribute("aria-expanded", open ? "true" : "false"); navBtn.textContent = open ? "Close" : "Menu"; };
+  const setNav = (open) => { if (!hdr || !navBtn) return; hdr.classList.toggle("open", open); navBtn.setAttribute("aria-expanded", open ? "true" : "false"); navBtn.textContent = open ? "Close" : "Menu"; (open ? overHold : overRelease)(); };
   if (navBtn) navBtn.addEventListener("click", () => setNav(!hdr.classList.contains("open")));
   if (hdr) hdr.addEventListener("focusout", (e) => { if (hdr.classList.contains("open") && e.relatedTarget && !hdr.contains(e.relatedTarget)) setNav(false); });
   document.addEventListener("click", (e) => {
-    if (hdr && hdr.classList.contains("open") && e.target.closest && !e.target.closest(".nav-toggle") && (e.target.closest(".nav a") || !e.target.closest(".hdr"))) setNav(false);
-    const a = e.target.closest && e.target.closest("a[href]"); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || a.target === "_blank") return;
+    if (hdr && hdr.classList.contains("open") && e.target.closest && !e.target.closest(".nav-toggle") && (e.target.closest(".nav a, .logo") || !e.target.closest(".hdr"))) setNav(false);
+    const a = e.target.closest && e.target.closest("a[href]"); if (a && STORE.app && a.target === "_blank") a.removeAttribute("target");   // a browser inside another app may open no second window: the page opens in this one, and Back returns
+    if (!a || e.metaKey || e.ctrlKey || e.shiftKey || a.target === "_blank") return;
+    if (/^(https?:|\/(guides(\/|$)|ask(\?|$)))/.test(a.getAttribute("href"))) clearTimeout(OVER.timer);   // the browser leaves for that page: a step back now would stop it
     if (a.getAttribute("href") === "#app") { e.preventDefault(); const m = $("#app"); m.focus(); m.scrollIntoView({ block: "start" }); return; }   // the skip link: followed as an address it would replace the private code after #
     const href = a.getAttribute("href"); if (!href || href === "#" || /^(https?:|mailto:|tel:)/.test(href)) return;
     if (/^\/(guides(\/|$)|ask(\?|$))/.test(href)) return; // static guide pages: normal page load
@@ -3066,7 +3166,7 @@
     e.preventDefault(); go(p);
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeModal(); const was = hdr && hdr.classList.contains("open") && hdr.contains(document.activeElement); setNav(false); if (was && navBtn) navBtn.focus(); } });
-  if (sb) sb.auth.onAuthStateChange((ev, session) => { if (ev === "INITIAL_SESSION") return; if (onReset()) return; const had = !!S.user, keep = joining; S.user = session?.user || null; setTimeout(async () => { await loadMe(); if (had !== !!S.user && !keep) rerender(); if (had !== !!S.user) noticesSignIn(); }, 0); });
+  if (sb) sb.auth.onAuthStateChange((ev, session) => { if (ev === "INITIAL_SESSION") return; if (onReset()) return; const had = !!S.user, keep = joining; S.user = session?.user || null; if (had && !S.user) PLACE++; setTimeout(async () => { await loadMe(); if (had !== !!S.user && !keep) rerender(); if (had !== !!S.user) noticesSignIn(); }, 0); });
   window.HM.openModal = openModal; window.HM.signin = () => openModal(signinView(curPath())); window.HM.state = S; window.HM.go = go;
   if (nativePush()) setTimeout(() => window.webkit.messageHandlers.native.postMessage({ type: "pushOpenPending" }), 800);
   if (isIOSShell()) { document.body.classList.add("native-ios"); stripPurchaseUI(document); }

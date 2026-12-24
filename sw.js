@@ -3,7 +3,7 @@
 // A new build reaches people on their next load (v209): pages are fetched with cache "no-cache" (revalidated, so GitHub Pages'
 // 10-minute max-age never serves an old page), the deploy scripts add ?v=<build> to app.js, data.js, config.js and styles.css
 // in every page, and this worker takes over at once (skipWaiting, clients.claim).
-const CACHE = "sh-shell-v223";
+const CACHE = "sh-shell-v224";
 const SHELL = ["/", "/index.html", "/styles.css", "/config.js", "/data.js", "/app.js", "/manifest.webmanifest", "/icons/icon-192.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
@@ -11,6 +11,14 @@ self.addEventListener("install", (e) => {
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
+// A guide's text is only in its own file, and guides are not saved on the device. The saved home page under a guide's address would mislead, so a plain message stands in for it.
+// Status 200 on purpose: the Android app closes itself on an error status.
+const isGuide = (path) => /^\/guides(\.html|\/|$)/.test(path);
+const NO_CONNECTION = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex"><meta name="theme-color" content="#FFFFFF"><title>No connection · Pairhost</title><link rel="icon" type="image/png" href="/icons/icon-192.png"><link rel="stylesheet" href="/styles.css"></head>
+<body><header class="hdr"><div class="wrap"><a class="logo" href="/" aria-label="Pairhost home"><span class="wm" aria-hidden="true"><span class="wm-caps">Pair</span><span class="wm-script">host</span></span></a></div></header>
+<main id="app"><div class="wrap board" style="max-width:560px"><h1>No connection</h1><p class="lead">This page is not saved on your device, so it cannot open right now. Check your Wi-Fi or mobile data, then try again.</p><div class="row-btns"><button class="btn primary lg" type="button" id="again">Try again</button><a class="btn lg" href="/">Go to the home page</a></div></div></main>
+<script>var b=document.getElementById("again"),go=function(){b.textContent="Trying again...";b.disabled=true;location.reload()};b.onclick=go;addEventListener("online",go)</script></body></html>`;
+const noConnection = () => new Response(NO_CONNECTION, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
@@ -18,7 +26,7 @@ self.addEventListener("fetch", (e) => {
   if (url.origin !== location.origin) return; // Supabase, CDN: always network
   // SPA navigation: network first, fall back to the cached shell.
   if (req.mode === "navigate") {
-    e.respondWith(fetch(req, { cache: "no-cache" }).catch(() => caches.match(req).then((r) => r || caches.match("/index.html"))));
+    e.respondWith(fetch(req, { cache: "no-cache" }).catch(() => caches.match(req).then((r) => r || (isGuide(url.pathname) ? noConnection() : caches.match("/index.html")))));
     return;
   }
   // Same-origin assets: network first, cache as fallback.
