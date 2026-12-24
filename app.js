@@ -2135,22 +2135,23 @@
   function foundingBlock(form, d) {
     const box = el("div", { class: "note founding-box", style: "margin-top:14px" });
     let q = ""; try { q = new URLSearchParams(location.search).get("code") || ""; if (q) sessionStorage.setItem("ph_code", q); else q = sessionStorage.getItem("ph_code") || ""; } catch (_) {}
-    const input = el("input", { name: "code", value: d.code || q, placeholder: "Optional", autocomplete: "off", autocapitalize: "characters", maxlength: 24, "aria-label": "Founding code" });
+    const input = el("input", { name: "code", value: d.code || q, placeholder: "Optional", autocomplete: "off", autocapitalize: "characters", maxlength: 24, "aria-label": "Founding or teacher code" });
     const msg = el("div", { class: "founding-msg", "aria-live": "polite" });
     let board = null, t = null, seq = 0, last = null;
     const say = (...nodes) => { const words = nodes.map((n) => n.textContent).join("|"); if (words === last) return; last = words; msg.replaceChildren(...nodes); };
     const ask = async (fn, args) => { try { return (await sb.rpc(fn, args)) || {}; } catch (e) { return { error: e }; } };
     const paint = async () => {
       const my = ++seq; let market = foundingMarket(form); const code = input.value.trim(); d.code = code;   // an answer that comes after a newer check has begun is thrown away
+      let chk = null; if (code && sb) { const r = await ask("founding_check", { p_code: code, p_market: market && !market.pending ? market : null }); if (my !== seq) return; chk = r.error ? null : r.data; }
+      if (chk && chk.ok && chk.kind === "student") return say(el("b", {}, `Code accepted: your first ${chk.months} months are free from the day we start charging. Until then, everything is free.`));
       if (market && market.pending) return say(el("span", {}, "Choose the state or region of your first area to see the founding places left there."));
       if (!board && sb) { const r = await ask("founding_board"); if (my !== seq) return; board = r.error ? null : r.data || null; }
       let row = market && board && (board.markets || []).find((x) => x.market === market);
       if (market && !row && sb) { const r = await ask("founding_left", { p_market: market }); if (my !== seq) return; if (!r.error && typeof r.data === "number") row = { market, left: r.data }; }
-      let chk = null; if (code && sb) { const r = await ask("founding_check", { p_code: code, p_market: market }); if (my !== seq) return; chk = r.error ? null : r.data; }
       const place = row ? `Founding places left for ${mktLabel(row.market)}: ${row.left} of ${board ? board.cap : 10}.` : market && chk && chk.left != null ? `Founding places left in ${mktLabel(market)}: ${chk.left} of ${board ? board.cap : 10}.` : "";
       const still = " You can still join. During prelaunch every request is free.", out = [];
       if (!market) { if (code) out.push(el("span", {}, "Say where you work above, then the code is checked for that market.")); }
-      else if (!code) { if (place) out.push(el("b", {}, place), el("span", {}, " Have a founding code? Add it for 12 months free.")); }
+      else if (!code) { if (place) out.push(el("b", {}, place), el("span", {}, " Have a founding code? Add it for 12 months free. A teacher's code goes in the same box.")); }
       else if (chk && chk.ok) out.push(el("b", {}, "Founding code accepted: 12 months free."), el("span", {}, ` ${place || ""} The place is held when you press Join as a co-host and confirmed when your profile is approved.`));
       else if (chk && chk.reason === "full") out.push(el("b", {}, `The ${board ? board.cap : 10} founding places for ${mktLabel(market)} are taken.`), el("span", {}, still));
       else if (chk && chk.reason === "off") out.push(el("b", {}, "That code is switched off."), el("span", {}, still + (place ? " " + place : "")));
@@ -2160,7 +2161,7 @@
     };
     const later = () => { clearTimeout(t); t = setTimeout(() => { paint().catch(() => {}); }, 250); };
     form.addEventListener("input", later); form.addEventListener("change", later);
-    box.append(field("Founding code", input), msg); later(); return box;
+    box.append(field("Founding or teacher code", input), msg); later(); return box;
   }
   function viewJoinCohost(landing) {
     setMeta(S.myCohost ? "Edit your co-host profile · Pairhost" : "Join as a co-host · Pairhost", JOIN_COPY.desc, "/cohosts");
@@ -2559,7 +2560,7 @@
       ["Languages", (c.languages || []).join(", ") || (remote ? "none given" : "not asked, on site only")],
       ["Home sizes", homeSizes(c.bed_min, c.bed_max)], ["Years", years],
       ["Homes now", c.homes_now == null ? "not given" : +c.homes_now === 0 ? "none yet" : String(c.homes_now)],
-      ["Fee, as owners see it", ownerFee(c)], ["Founding code", c.invite_code || "none"], ["Joined", joined],
+      ["Fee, as owners see it", ownerFee(c)], c.free_months ? ["Teacher code", `${c.invite_code}, ${c.free_months} months free`] : ["Founding code", c.invite_code || "none"], ["Joined", joined],
     ];
   }
   const phoneTail = (p) => { const d = String(p || "").replace(/\D/g, ""); return d.length >= 7 ? d.slice(-10) : ""; };
@@ -2938,13 +2939,13 @@
     return box;
   }
   function adminFoundingSection() {
-    const sec = el("div", { class: "dash-sec", id: "admin-founding" }, el("div", { class: "results-hd" }, el("h2", {}, "Founding codes")), el("p", { class: "fine" }, "Loading\u2026"));
-    const load = async () => { const { data, error } = await sb.rpc("admin_founding"); sec.replaceChildren(el("div", { class: "results-hd" }, el("h2", {}, "Founding codes")));
+    const sec = el("div", { class: "dash-sec", id: "admin-founding" }, el("div", { class: "results-hd" }, el("h2", {}, "Founding and teacher codes")), el("p", { class: "fine" }, "Loading\u2026"));
+    const load = async () => { const { data, error } = await sb.rpc("admin_founding"); sec.replaceChildren(el("div", { class: "results-hd" }, el("h2", {}, "Founding and teacher codes")));
       if (error || !data) { sec.append(el("p", { class: "fine" }, "Could not load.")); return; }
       const b = data.board || {};
       sec.append(el("p", { class: "m" }, `Places taken: ${b.taken_total || 0} of ${b.overall || 100}. `, (b.markets || []).map((x) => `${mktLabel(x.market)} ${x.left} left`).join(" \u00b7 ")),
-        el("div", { class: "posts" }, (data.codes || []).map((c) => el("div", { class: "post" }, el("div", { class: "top" }, el("h3", {}, c.code), el("span", { class: "m" }, c.label)),
-          el("div", { class: "m" }, `${c.joined} joined with it, ${c.founding} took a founding place`),
+        el("div", { class: "posts" }, (data.codes || []).map((c) => el("div", { class: "post" }, el("div", { class: "top" }, el("h3", {}, c.code), el("span", { class: "m" }, c.kind === "student" ? `Teacher: ${c.label}` : c.label)),
+          el("div", { class: "m" }, c.kind === "student" ? `${c.joined} joined with it, ${c.approved} approved. ${c.months} months free for each.` : `${c.joined} joined with it, ${c.founding} took a founding place`),
           el("div", { class: "row-btns" }, el("label", { class: "switch" }, el("input", { type: "checkbox", checked: c.active, onchange: async (e) => { const { error: er } = await sb.rpc("admin_set_founding_code", { p_code: c.code, p_active: e.target.checked }); if (er) toast(plainErr(er), "err"); else toast(c.code + (e.target.checked ? " on" : " off")); load(); } }), "Accepting sign-ups"))))));
     };
     load(); return sec;
