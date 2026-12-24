@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head><meta name="robots" content="noindex,nofollow">
+  <meta charset="utf-8">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <script>
+    // v217: Sentry loads late (after the page is interactive), so failures while the page starts would go unseen. This small script buffers them
+    // (at most 20) until shInitSentry has run and calls shFlushEarlyErrors, which hands them to Sentry with the tag phase=startup. After that
+    // Sentry's own handlers take over and these listeners record nothing, so nothing is reported twice. It never throws.
+    (function () {
+      var q = [], ready = false, w = window;
+      function add(v, type) { try { if (!ready && q.length < 20) q.push({ v: v, type: type }); } catch (e) {} }
+      function clean(u) { try { var x = new URL(u, location.href); return x.origin + x.pathname; } catch (e) { return String(u || ""); } }
+      w.addEventListener("error", function (e) {
+        try {
+          var t = e && e.target;
+          if (t && t !== w && (t.tagName === "SCRIPT" || t.tagName === "LINK")) {
+            var msg = "Failed to load " + t.tagName.toLowerCase() + " " + clean(t.src || t.href);
+            if (!ready) add(msg, "resource");
+            else if (w.Sentry && w.Sentry.captureMessage) w.Sentry.captureMessage(msg, "error");
+            return;
+          }
+          if (!ready) add(e && e.error ? e.error : (e && e.message) || "Unknown error", "onerror");
+        } catch (x) {}
+      }, true);
+      w.addEventListener("unhandledrejection", function (e) { try { if (!ready) add(e ? e.reason : "Unknown rejection", "onunhandledrejection"); } catch (x) {} });
+      w.shFlushEarlyErrors = function () {
+        ready = true;
+        var S = w.Sentry, items = q.splice(0, q.length);
+        if (!S || !S.withScope) return;
+        items.forEach(function (it) {
+          try {
+            S.withScope(function (sc) {
+              sc.setTag("phase", "startup");
+              if (it.v instanceof Error) S.captureException(it.v, { mechanism: { type: it.type === "resource" ? "onerror" : it.type, handled: false } });
+              else S.captureMessage(it.type === "onunhandledrejection" ? "Unhandled promise rejection: " + String(it.v) : String(it.v), "error");
+            });
+          } catch (x) {}
+        });
+      };
+    })();
+  </script>
+  <script>if(window.top!==window.self){try{window.top.location=window.self.location}catch(e){document.documentElement.style.display="none"}}</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>How much do Airbnb co-hosts make? · Pairhost</title>
+  <meta name="description" content="We found no official figure. Here are worked sums for one, three and five homes in pounds and dollars, with hours per week and what is left per hour.">
+  <meta property="og:title" content="How much do Airbnb co-hosts make? · Pairhost">
+  <meta property="og:description" content="We found no official figure. Here are worked sums for one, three and five homes in pounds and dollars, with hours per week and what is left per hour.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://pairhost.co/blog/how-much-do-airbnb-co-hosts-make">
+  <meta property="og:site_name" content="Pairhost">
+  <meta property="og:image" content="https://pairhost.co/brand/og/blog.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Pairhost blog: Co-hosting, worked out. Beside it, the three steps of a co-host request.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="How much do Airbnb co-hosts make? · Pairhost">
+  <meta name="twitter:description" content="We found no official figure. Here are worked sums for one, three and five homes in pounds and dollars, with hours per week and what is left per hour.">
+  <meta name="twitter:image" content="https://pairhost.co/brand/og/blog.png">
+  <meta name="twitter:image:alt" content="The Pairhost blog: Co-hosting, worked out. Beside it, the three steps of a co-host request.">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="color-scheme" content="light">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Pairhost">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png">
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
+  <link rel="preload" href="/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/allison-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css?v=225-65a64105">
+  <link rel="canonical" href="https://pairhost.co/blog/how-much-do-airbnb-co-hosts-make">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "How much do Airbnb co-hosts make?", "description": "We found no official figure. Here are worked sums for one, three and five homes in pounds and dollars, with hours per week and what is left per hour.", "image": "https://pairhost.co/brand/og/blog.png", "mainEntityOfPage": "https://pairhost.co/blog/how-much-do-airbnb-co-hosts-make", "datePublished": "2026-12-24T00:00:00+00:00", "dateModified": "2026-12-24T00:00:00+00:00", "author": {"@type": "Organization", "name": "Pairhost", "url": "https://pairhost.co/"}, "publisher": {"@type": "Organization", "name": "Pairhost", "logo": {"@type": "ImageObject", "url": "https://pairhost.co/brand/pairhost-wordmark.png"}}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Pairhost", "item": "https://pairhost.co/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://pairhost.co/blog"}, {"@type": "ListItem", "position": 3, "name": "How much do Airbnb co-hosts make?", "item": "https://pairhost.co/blog/how-much-do-airbnb-co-hosts-make"}]}</script>
+  <link rel="alternate" type="application/atom+xml" title="Pairhost blog" href="/blog/feed.xml">
+</head>
+<body>
+  <a class="skip" href="#app">Skip to content</a>
+  <header class="hdr">
+    <div class="wrap">
+      <a class="logo" href="/" aria-label="Pairhost Co-hosts for short-term rentals."><span class="wm" aria-hidden="true"><span class="wm-caps">Pair</span><span class="wm-script">host</span></span></a>
+      <!-- before the nav in the DOM so Tab from Menu reaches the first menu link (v218); flex order keeps it on the right -->
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-nav">Menu</button>
+      <nav class="nav" id="main-nav" aria-label="Main">
+        <a href="/request" class="keep">Find a co-host</a>
+        <a href="/cohosts" class="keep">Join as a co-host</a>
+        <a href="/pricing">Pricing</a>
+        <a href="/help">Help</a>
+        <a href="/signin" class="nav-signin">Sign in</a>
+      </nav>
+      <div id="auth-slot"></div>
+    </div>
+  </header>
+
+  <p id="sr-live" class="sr-only" role="status"></p><p id="sr-alert" class="sr-only" role="alert"></p>
+  <main id="app" tabindex="-1"><div class="wrap board" style="max-width:820px"><article class="guide doc blog-post"><span class="eyebrow">Blog</span><h1>How much do Airbnb co-hosts make?</h1><p class="fine post-by">By Pairhost. Written and checked 24 December 2026.</p><p class="lead">We found no official figure for what co-hosts make. For its Co-Host Network, Airbnb says co-hosts <a href="https://www.airbnb.com/host/co-hosts">typically charge 15 to 25%</a> for ongoing support. So your pay depends on the bookings, your fee, your hours and how many homes you hold.</p><p>In our sums below, a 20% fee on one home leaves about £285 a month before tax. That is not a salary figure for anyone. It is a sum you can redo with your own numbers.</p><h2>What percentage do co-hosts make?</h2><p>The 15 to 25% range is Airbnb&#x27;s, for co-hosts on its Network, which is open in only some countries. Do not read it as the going rate everywhere. Airbnb also says prices vary widely by region, service and experience. A fee can also be a <a href="https://www.airbnb.com/help/article/3389">fixed amount per booking</a>. What the percentage is counted on changes the result, and <a href="/guides/airbnb-management-fees">our guide to management fees</a> shows how.</p><h2>Our assumptions</h2><p>These are made up to show the method. They are not market data.</p><div class="guide-table" tabindex="0" role="group" aria-label="Table"><table><thead><tr><th>Per home, in a normal month</th><th>Pounds</th><th>US dollars</th></tr></thead><tbody><tr><td>Nights booked</td><td>18</td><td>18</td></tr><tr><td>Price per night</td><td>£110</td><td>$160</td></tr><tr><td>Stays</td><td>6</td><td>6</td></tr><tr><td>Money from nights</td><td>£1,980</td><td>$2,880</td></tr><tr><td>Less Airbnb&#x27;s host fee of 15.5%</td><td>£306.90</td><td>$446.40</td></tr><tr><td>Amount your fee is counted on</td><td>£1,673.10</td><td>$2,433.60</td></tr><tr><td>Your travel to the home</td><td>£20</td><td>$30</td></tr></tbody></table></div><p>We use the <a href="https://www.airbnb.com/help/article/1857">15.5% single host fee</a> that Airbnb says most hosts pay. It is 16% in Brazil and Mexico, and some listings are on another arrangement. The cleaning fee goes to a cleaner and is left out. You also pay £30 or $35 a month for phone and software, however many homes you have.</p><p>Hours for each home, if you work on site:</p><div class="guide-table" tabindex="0" role="group" aria-label="Table"><table><thead><tr><th>Task</th><th>Hours a month</th></tr></thead><tbody><tr><td>Guest messages, 45 minutes a stay</td><td>4.5</td></tr><tr><td>Booking the cleaner and checking photos, 20 minutes a stay</td><td>2</td></tr><tr><td>Prices and calendar</td><td>2</td></tr><tr><td>Problems and a report to the owner</td><td>2.5</td></tr><tr><td>Visits, one hour a stay including travel</td><td>6</td></tr><tr><td><b>Total</b></td><td><b>17</b></td></tr></tbody></table></div><p>Add 4 hours a month for your own business: finding owners, invoices and records.</p><h2>One, three and five homes in pounds</h2><p>At a 20% fee, on site:</p><div class="guide-table" tabindex="0" role="group" aria-label="Table"><table><thead><tr><th>Homes</th><th>Your fee a month</th><th>Your costs</th><th>Left</th><th>Hours a month</th><th>Hours a week</th><th>Left per hour</th></tr></thead><tbody><tr><td>1</td><td>£334.62</td><td>£50</td><td>£284.62</td><td>21</td><td>about 5</td><td>£13.55</td></tr><tr><td>3</td><td>£1,003.86</td><td>£90</td><td>£913.86</td><td>55</td><td>about 13</td><td>£16.62</td></tr><tr><td>5</td><td>£1,673.10</td><td>£130</td><td>£1,543.10</td><td>89</td><td>about 21</td><td>£17.34</td></tr></tbody></table></div><p>More homes raise the hourly figure a little, because the phone, software and business hours are spread out. The gain shrinks quickly.</p><h2>The same in US dollars</h2><div class="guide-table" tabindex="0" role="group" aria-label="Table"><table><thead><tr><th>Homes</th><th>Your fee a month</th><th>Your costs</th><th>Left</th><th>Hours a month</th><th>Hours a week</th><th>Left per hour</th></tr></thead><tbody><tr><td>1</td><td>$486.72</td><td>$65</td><td>$421.72</td><td>21</td><td>about 5</td><td>$20.08</td></tr><tr><td>3</td><td>$1,460.16</td><td>$125</td><td>$1,335.16</td><td>55</td><td>about 13</td><td>$24.28</td></tr><tr><td>5</td><td>$2,433.60</td><td>$185</td><td>$2,248.60</td><td>89</td><td>about 21</td><td>$25.27</td></tr></tbody></table></div><h2>What the fee percentage does</h2><p>Left per month, with everything else unchanged:</p><div class="guide-table" tabindex="0" role="group" aria-label="Table"><table><thead><tr><th>Homes</th><th>15%</th><th>20%</th><th>25%</th></tr></thead><tbody><tr><td>1</td><td>£200.97</td><td>£284.62</td><td>£368.28</td></tr><tr><td>3</td><td>£662.90</td><td>£913.86</td><td>£1,164.83</td></tr><tr><td>5</td><td>£1,124.83</td><td>£1,543.10</td><td>£1,961.38</td></tr><tr><td>1</td><td>$300.04</td><td>$421.72</td><td>$543.40</td></tr><tr><td>3</td><td>$970.12</td><td>$1,335.16</td><td>$1,700.20</td></tr><tr><td>5</td><td>$1,640.20</td><td>$2,248.60</td><td>$2,857.00</td></tr></tbody></table></div><h2>A quiet month</h2><p>Halve the bookings to 9 nights and 3 stays, and halve the travel. Your pricing and report time does not halve.</p><div class="guide-table" tabindex="0" role="group" aria-label="Table"><table><thead><tr><th>Homes</th><th>Left, pounds</th><th>Per hour</th><th>Left, dollars</th><th>Per hour</th></tr></thead><tbody><tr><td>1</td><td>£127.31</td><td>£8.63</td><td>$193.36</td><td>$13.11</td></tr><tr><td>3</td><td>£441.93</td><td>£12.19</td><td>$650.08</td><td>$17.93</td></tr><tr><td>5</td><td>£756.55</td><td>£13.10</td><td>$1,106.80</td><td>$19.17</td></tr></tbody></table></div><h2>The price per night matters most</h2><p>Three homes at 20%, on site, with only the nightly price changed:</p><div class="guide-table" tabindex="0" role="group" aria-label="Table"><table><thead><tr><th>Price per night</th><th>Left a month</th><th>Left per hour</th></tr></thead><tbody><tr><td>£70</td><td>£548.82</td><td>£9.98</td></tr><tr><td>£110</td><td>£913.86</td><td>£16.62</td></tr><tr><td>£180</td><td>£1,552.68</td><td>£28.23</td></tr><tr><td>$100</td><td>$787.60</td><td>$14.32</td></tr><tr><td>$160</td><td>$1,335.16</td><td>$24.28</td></tr><tr><td>$250</td><td>$2,156.50</td><td>$39.21</td></tr></tbody></table></div><p>The work of answering a guest is much the same for a cheap room and a large house. A percentage does not know that. For a low priced home, ask about a flat amount per stay or per month instead.</p><h2>When the hours run over</h2><p>Visits are where estimates break. If each visit takes two hours instead of one, because of traffic or a second trip, each home takes 23 hours a month, not 17. With three homes that is 73 hours in place of 55. The hourly figure falls from £16.62 to £12.52, or from $24.28 to $18.29. The money is the same.</p><p>So take homes that are close to each other. Three flats on one street are a different job from three cottages an hour apart.</p><h2>If you work remotely</h2><p>Take away the visits and the travel. If an owner paid the same 20% for desk work only, one home would leave £304.62 ($451.72) for 15 hours, and five homes £1,643.10 ($2,398.60) for 59 hours. Do not assume they will. Someone else still has to reach the door, and we found no published figure for what remote-only offers fetch.</p><h2>Is it a salary?</h2><p>No. A co-host paid by the owner as an independent worker has no promised hours, and a home can leave at short notice. To judge the hourly figures, compare them with a legal floor for employees. The UK&#x27;s <a href="https://www.gov.uk/national-minimum-wage-rates">National Living Wage</a> is £12.71 for people aged 21 and over from April 2026. The US <a href="https://www.dol.gov/general/topic/wages/minimumwage">federal minimum</a> is $7.25, and many states set their own, with the higher one applying.</p><p>Our figures are before income tax, insurance and any licence. An employee on the same hourly rate may also get paid leave. See <a href="/guides/co-host-taxes">co-host taxes</a>.</p><h2>What we do not know</h2><ul><li>How many homes a typical co-host holds</li><li>What co-hosts charge in most countries</li><li>How long it takes to win a first or a third home</li><li>How often owners end the arrangement</li></ul><h2>Work out your own</h2><ol><li>Ask the owner for last year&#x27;s booked nights, month by month.</li><li>Decide what your percentage is counted on, in writing.</li><li>Time yourself on one stay, including the late messages.</li><li>Add travel and tools.</li><li>Test a quiet month, not only a good one.</li></ol><p>The <a href="/guides/co-host-fee-calculator">fee calculator</a> does the owner&#x27;s side of the sum. Check <a href="/guides/how-to-pay-a-co-host">how you will be paid</a> before you start. For the wider question of risk and a full year, read <a href="/blog/is-airbnb-co-hosting-worth-it">is co-hosting worth it</a>.</p><h2>Sources (read 24 December 2026)</h2><ul><li>Airbnb, <a href="https://www.airbnb.com/host/co-hosts">co-hosts page</a></li><li>Airbnb Help, <a href="https://www.airbnb.com/help/article/1857">service fees</a> and <a href="https://www.airbnb.com/help/article/3389">how co-host payouts work</a></li><li>GOV.UK, <a href="https://www.gov.uk/national-minimum-wage-rates">National Minimum Wage and National Living Wage rates</a></li><li>US Department of Labor, <a href="https://www.dol.gov/general/topic/wages/minimumwage">minimum wage</a></li></ul><p><i>Pairhost is not affiliated with Airbnb. General information, not financial or tax advice. No income is promised.</i></p></article><div class="guide-cta"><h2>Looking for a first home?</h2><p>Join as a co-host, on site or remotely, from any country. Your profile is reviewed first. Joining is free. Pairhost is only just starting, so do not count on a request yet.</p><p><a class="btn primary" href="/cohosts">Join as a co-host</a></p></div><nav class="guide-more" aria-labelledby="more-h"><h2 id="more-h">Related reading</h2><ul><li><a href="/blog/is-airbnb-co-hosting-worth-it">Is Airbnb co-hosting worth it?</a></li><li><a href="/guides/co-host-fee-calculator">Co-host fee calculator</a></li><li><a href="/guides/airbnb-management-fees">How much does Airbnb management cost?</a></li></ul></nav></div></main>
+  <div id="boot-note" class="boot-note" role="status" hidden></div>
+
+  <footer>
+    <div class="wrap ft">
+      <div class="ft-brand"><a class="logo" href="/" aria-label="Pairhost home"><span class="wm" aria-hidden="true"><span class="wm-caps">Pair</span><span class="wm-script">host</span></span></a><p>Pairhost introduces short-term rental owners to co-hosts, in any country. It is run by Discovered In Travels in Pennsylvania, USA.</p><p class="ft-fine">&copy; 2026 Pairhost</p></div>
+      <div class="ft-col"><h2>For owners</h2><a href="/request">Find a co-host</a><a href="/check">Check a listing</a><a href="/guides">Guides</a><a href="/blog">Blog</a></div>
+      <div class="ft-col"><h2>For co-hosts</h2><a href="/cohosts">Join as a co-host</a><a href="/pricing">Pricing</a><a href="/guides">Guides</a><a href="/blog">Blog</a></div>
+      <div class="ft-col"><h2>Pairhost</h2><a href="/help">Help</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:support@pairhost.co">support@pairhost.co</a></div>
+    </div>
+  </footer>
+
+  <script src="/config.js?v=225-65a64105"></script>
+  <script>
+    // Sentry loads after the page is interactive: it only reports errors, so it must not block first paint.
+    function shInitSentry() {
+    // Error reporting only: no session replay, no performance tracing, no PII beyond the user id. Works on https and inside the iOS shell (pairhost://app).
+    if (window.Sentry && window.SH_CONFIG && window.SH_CONFIG.sentryDsn) {
+      // No identity in crash data (App Privacy label): no setUser, and account ids and private codes (t=, /request/<code>, the reset and sign-in codes h=, token_hash=, access_token=, refresh_token=) and all that follows /reset are scrubbed from addresses in breadcrumbs and events.
+      var scrubIds = function (s) { return typeof s === "string" ? s.replace(/\/reset\/?[%#?]\S*/gi, "/reset#<id>").replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "<id>").replace(/(eq\.|user_id=|sender_id=|claimed_by=|\bt=|\bh=|token_hash=|access_token=|refresh_token=)[^&\s]+/gi, "$1<id>").replace(/\/request\/[0-9a-f]{32}/gi, "/request/<id>") : s; };
+      // Words may repeat what somebody typed: a pressed button is described with its label, and a label can hold a private note. Labels go, then email addresses and phone numbers.
+      var scrubText = function (s) { return typeof s === "string" ? scrubIds(s).replace(/[^\s@]+@[^\s@]+/g, "[email]").replace(/\+?\d(?:[\s().-]*\d){5,}/g, "[number]") : s; };
+      var noLabels = function (s) { return typeof s === "string" ? s.replace(/\[(aria-label|title|alt|name)="[\s\S]*?"\]/g, "") : s; };
+      // v217: environment from the address. Localhost does not report at all (the buffer stays harmless there).
+      var host = location.hostname, env = location.protocol === "pairhost:" ? "ios-fallback" : /^(localhost|127\.0\.0\.1|\[::1\])$/.test(host) ? "" : (host === "pairhost.co" || host === "www.pairhost.co") ? "production" : host === "staging.pairhost.co" ? "staging" : "other";
+      if (!env) return;
+      Sentry.init({ dsn: SH_CONFIG.sentryDsn, environment: env, release: "pairhost@" + (SH_CONFIG.release || "2"), sampleRate: 1.0, tracesSampleRate: 0, autoSessionTracking: false, sendDefaultPii: false,
+        ignoreErrors: ["ResizeObserver loop", "Load failed", "NetworkError", "Failed to fetch"],
+        beforeBreadcrumb: function (b) { if (b && b.data) { if (b.data.url) b.data.url = scrubIds(b.data.url); if (b.data.to) b.data.to = scrubIds(b.data.to); if (b.data.from) b.data.from = scrubIds(b.data.from); delete b.data.arguments; } if (b && b.message) b.message = scrubText(noLabels(b.message)); return b; },
+        beforeSend: function (ev) { delete ev.user; if (ev.request && ev.request.url) ev.request.url = scrubIds(ev.request.url); if (ev.message) ev.message = scrubText(ev.message); if (ev.request && ev.request.headers) { for (var h in ev.request.headers) ev.request.headers[h] = scrubIds(ev.request.headers[h]); } if (ev.exception && ev.exception.values) ev.exception.values.forEach(function (x) { x.value = scrubText(x.value); ((x.stacktrace || {}).frames || []).forEach(function (f) { f.filename = scrubIds(f.filename); f.abs_path = scrubIds(f.abs_path); }); }); return ev; } });
+      Sentry.setTag("automated", navigator.webdriver ? "yes" : "no");
+      if (window.shFlushEarlyErrors) window.shFlushEarlyErrors();
+    }
+    }
+    window.addEventListener("load", function () {
+      var t = document.createElement("script");
+      t.src = "/vendor/sentry-8.45.0.min.js"; t.crossOrigin = "anonymous"; t.async = true;
+      t.onload = shInitSentry;
+      document.head.appendChild(t);
+    });
+  </script>
+  <script>
+    // v218: if the app is slow to start, say so; if one of its scripts fails, say that instead of leaving text with no form. The app removes this note the moment it starts.
+    (function () {
+      var n = document.getElementById("boot-note"), w = window;
+      var failed = false;
+      function show(html, final) { if (!n || w.__phStarted || (failed && !final)) return; if (final) failed = true; n.innerHTML = html; n.hidden = false; }
+      w.__phBootFail = function () { show('<p><b>This page did not load fully.</b></p><p>Reload to try again.</p><button type="button" class="btn primary" onclick="location.reload()">Reload</button>', true); };
+      if (/^\/(request|cohosts)(\/|$)/.test(location.pathname)) setTimeout(function () { show("<p>Loading the form...</p>"); }, 1500);
+      setTimeout(w.__phBootFail, 20000);
+    })();
+  </script>
+  <script src="/vendor/supabase.min.js"></script>
+  <script src="/data.js?v=225-65a64105" onerror="__phBootFail()"></script>
+  <script src="/app.js?v=225-65a64105" onerror="__phBootFail()"></script>
+  <script>
+    if ("serviceWorker" in navigator && location.protocol === "https:") {
+      window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+    }
+  </script>
+</body>
+</html>

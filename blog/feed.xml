@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Pairhost blog</title>
+  <id>https://pairhost.co/blog</id>
+  <link href="https://pairhost.co/blog"/>
+  <link rel="self" href="https://pairhost.co/blog/feed.xml"/>
+  <updated>2026-12-24T00:00:00+00:00</updated>
+  <author><name>Pairhost</name></author>
+  <entry>
+    <title>How to become an Airbnb co-host without owning property</title>
+    <id>https://pairhost.co/blog/how-to-become-an-airbnb-co-host</id>
+    <link href="https://pairhost.co/blog/how-to-become-an-airbnb-co-host"/>
+    <published>2026-12-24T00:00:00+00:00</published>
+    <updated>2026-12-24T00:00:00+00:00</updated>
+    <summary>You need no property of your own: an owner invites you. The steps, what it may cost, and how one home can build a track record from nothing.</summary>
+  </entry>
+  <entry>
+    <title>How much do Airbnb co-hosts make?</title>
+    <id>https://pairhost.co/blog/how-much-do-airbnb-co-hosts-make</id>
+    <link href="https://pairhost.co/blog/how-much-do-airbnb-co-hosts-make"/>
+    <published>2026-12-24T00:00:00+00:00</published>
+    <updated>2026-12-24T00:00:00+00:00</updated>
+    <summary>We found no official figure. Here are worked sums for one, three and five homes in pounds and dollars, with hours per week and what is left per hour.</summary>
+  </entry>
+  <entry>
+    <title>Remote Airbnb co-host jobs: what is real and what is not</title>
+    <id>https://pairhost.co/blog/remote-airbnb-co-host-jobs</id>
+    <link href="https://pairhost.co/blog/remote-airbnb-co-host-jobs"/>
+    <published>2026-12-24T00:00:00+00:00</published>
+    <updated>2026-12-24T00:00:00+00:00</updated>
+    <summary>Airbnb does not hire co-hosts as staff. How remote co-host work is really given, what you can do from home, where to look and how to spot a scam.</summary>
+  </entry>
+  <entry>
+    <title>Is Airbnb co-hosting worth it?</title>
+    <id>https://pairhost.co/blog/is-airbnb-co-hosting-worth-it</id>
+    <link href="https://pairhost.co/blog/is-airbnb-co-hosting-worth-it"/>
+    <published>2026-12-24T00:00:00+00:00</published>
+    <updated>2026-12-24T00:00:00+00:00</updated>
+    <summary>A full year worked out in euros and rand, with quiet months, costs and unpaid hours. One home can pay very little. See when the sum starts to work.</summary>
+  </entry>
+  <entry>
+    <title>How many Airbnb hosts live in another state? We counted</title>
+    <id>https://pairhost.co/blog/how-far-away-airbnb-hosts-live</id>
+    <link href="https://pairhost.co/blog/how-far-away-airbnb-hosts-live"/>
+    <published>2026-12-24T00:00:00+00:00</published>
+    <updated>2026-12-24T00:00:00+00:00</updated>
+    <summary>Our count in 22 areas: 43% of placeable Hawaii hosts name another state or country as home. In Tokyo, under 1% name another country.</summary>
+  </entry>
+</feed>
