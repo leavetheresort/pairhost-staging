@@ -3,7 +3,7 @@
 // A new build reaches people on their next load (v209): pages are fetched with cache "no-cache" (revalidated, so GitHub Pages'
 // 10-minute max-age never serves an old page), the deploy scripts add ?v=<build> to app.js, data.js, config.js and styles.css
 // in every page, and this worker takes over at once (skipWaiting, clients.claim).
-const CACHE = "sh-shell-v222";
+const CACHE = "sh-shell-v223";
 const SHELL = ["/", "/index.html", "/styles.css", "/config.js", "/data.js", "/app.js", "/manifest.webmanifest", "/icons/icon-192.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
@@ -28,4 +28,39 @@ self.addEventListener("fetch", (e) => {
       return res;
     }).catch(() => caches.match(req).then((r) => r || caches.match(req, { ignoreSearch: true })))
   );
+});
+
+// ---------- Notices (Web Push, migration 0075). A push carries only a kind and a random reference, never a sentence, a name, a place or a link. The sentence is chosen here. ----------
+// The reference leads to the page kept on this device (IndexedDB "ph-notices", written by the page when notices are turned on). An unknown push still shows something true: a browser takes the permission away from a site that stays silent.
+const NOTICES = {
+  offer: { title: "A request was offered to you", body: "Each offer closes 24 hours after it is made. Open Pairhost to answer.", url: "/leads" },
+  chosen: { title: "An owner chose you", body: "Open Pairhost to see what comes next.", url: "/leads" },
+  ready: { title: "A co-host is ready for you to choose from", body: "Open your request page to see what they offer.", url: "/requests" },
+};
+const OTHER_NOTICE = { title: "There is news on Pairhost", body: "Open Pairhost to see it.", url: "/" };
+const noticePage = (ref) => new Promise((done) => {
+  try {
+    const r = indexedDB.open("ph-notices", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("refs");
+    r.onerror = () => done(null);
+    r.onsuccess = () => { try { const g = r.result.transaction("refs").objectStore("refs").get(ref); g.onsuccess = () => { r.result.close(); done(g.result || null); }; g.onerror = () => done(null); } catch (_) { done(null); } };
+  } catch (_) { done(null); }
+});
+self.addEventListener("push", (e) => {
+  e.waitUntil((async () => {
+    let m = {}; try { m = (e.data && e.data.json()) || {}; } catch (_) {}
+    const known = Object.prototype.hasOwnProperty.call(NOTICES, m.k), n = known ? NOTICES[m.k] : OTHER_NOTICE;
+    const page = m.k === "ready" && typeof m.r === "string" ? await noticePage(m.r) : null;
+    const url = page && /^\/request\/status[?#]t=[0-9a-f]{32}$/.test(page) ? page : n.url;
+    await self.registration.showNotification(n.title, { body: n.body, icon: "/icons/icon-192.png", tag: known ? `${m.k}:${m.k === "ready" ? m.r : ""}` : "news", renotify: true, data: { url } });
+  })());
+});
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || "/", location.origin);
+  e.waitUntil((async () => {
+    const open = (await self.clients.matchAll({ type: "window", includeUncontrolled: true })).find((c) => { const u = new URL(c.url); return u.pathname + u.search === url.pathname + url.search && (!url.hash || u.hash === url.hash); });
+    if (open) { open.postMessage({ type: "ph-notice" }); try { return await open.focus(); } catch (_) {} }
+    return self.clients.openWindow(url.href);
+  })());
 });

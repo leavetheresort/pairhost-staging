@@ -52,11 +52,12 @@
   <meta property="og:image" content="https://pairhost.co/brand/og/guides.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Pairhost: co-hosts for short-term rentals">
+  <meta property="og:image:alt" content="Pairhost: Guides for rental owners and co-hosts. Beside it, the three steps of a co-host request.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Co-host fee calculator: what an owner keeps · Pairhost">
   <meta name="twitter:description" content="Work out what you keep after a co-host&#x27;s fee. Enter your own nightly rate, nights, fee and cleaning, in any currency. No sign-up, and nothing is sent or stored.">
   <meta name="twitter:image" content="https://pairhost.co/brand/og/guides.png">
+  <meta name="twitter:image:alt" content="Pairhost: Guides for rental owners and co-hosts. Beside it, the three steps of a co-host request.">
   <meta name="theme-color" content="#FFFFFF">
   <meta name="color-scheme" content="light">
   <link rel="manifest" href="/manifest.webmanifest">
@@ -69,7 +70,7 @@
   <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
   <link rel="preload" href="/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/allison-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/styles.css?v=222-e01d49c8">
+  <link rel="stylesheet" href="/styles.css?v=223-e0ee2cf1">
   <link rel="canonical" href="https://pairhost.co/guides/co-host-fee-calculator">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Co-host fee calculator", "url": "https://pairhost.co/guides/co-host-fee-calculator", "description": "Work out what you keep after a co-host's fee. Enter your own nightly rate, nights, fee and cleaning, in any currency. No sign-up, and nothing is sent or stored.", "applicationCategory": "BusinessApplication", "operatingSystem": "Any", "isAccessibleForFree": true, "publisher": {"@type": "Organization", "name": "Pairhost"}}</script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Pairhost", "item": "https://pairhost.co/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://pairhost.co/guides"}, {"@type": "ListItem", "position": 3, "name": "Co-host fee calculator", "item": "https://pairhost.co/guides/co-host-fee-calculator"}]}</script>
@@ -92,6 +93,7 @@
     </div>
   </header>
 
+  <p id="sr-live" class="sr-only" role="status"></p><p id="sr-alert" class="sr-only" role="alert"></p>
   <main id="app" tabindex="-1"><div class="wrap board" style="max-width:820px"><article class="guide doc calc"><span class="eyebrow">Tool for owners</span><h1>Co-host fee calculator</h1>
 <p class="lead">See what you keep after a co-host's fee. Every number is yours: we show no market prices, and nothing you type is sent or stored.</p>
 <noscript><p>The calculator needs JavaScript. The sums are explained below, so you can also do them on paper.</p></noscript>
@@ -213,21 +215,24 @@
     </div>
   </footer>
 
-  <script src="/config.js?v=222-e01d49c8"></script>
+  <script src="/config.js?v=223-e0ee2cf1"></script>
   <script>
     // Sentry loads after the page is interactive: it only reports errors, so it must not block first paint.
     function shInitSentry() {
     // Error reporting only: no session replay, no performance tracing, no PII beyond the user id. Works on https and inside the iOS shell (pairhost://app).
     if (window.Sentry && window.SH_CONFIG && window.SH_CONFIG.sentryDsn) {
-      // No identity in crash data (App Privacy label): no setUser, and account ids and claim tokens (?t=) are scrubbed from URLs in breadcrumbs and events.
-      var scrubIds = function (s) { return typeof s === "string" ? s.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "<id>").replace(/(eq\.|user_id=|sender_id=|claimed_by=|\bt=)[^&\s]+/gi, "$1<id>") : s; };
+      // No identity in crash data (App Privacy label): no setUser, and account ids and private codes (t=, /request/<code>, the reset and sign-in codes h=, token_hash=, access_token=, refresh_token=) and all that follows /reset are scrubbed from addresses in breadcrumbs and events.
+      var scrubIds = function (s) { return typeof s === "string" ? s.replace(/\/reset\/?[%#?]\S*/gi, "/reset#<id>").replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "<id>").replace(/(eq\.|user_id=|sender_id=|claimed_by=|\bt=|\bh=|token_hash=|access_token=|refresh_token=)[^&\s]+/gi, "$1<id>").replace(/\/request\/[0-9a-f]{32}/gi, "/request/<id>") : s; };
+      // Words may repeat what somebody typed: a pressed button is described with its label, and a label can hold a private note. Labels go, then email addresses and phone numbers.
+      var scrubText = function (s) { return typeof s === "string" ? scrubIds(s).replace(/[^\s@]+@[^\s@]+/g, "[email]").replace(/\+?\d(?:[\s().-]*\d){5,}/g, "[number]") : s; };
+      var noLabels = function (s) { return typeof s === "string" ? s.replace(/\[(aria-label|title|alt|name)="[\s\S]*?"\]/g, "") : s; };
       // v217: environment from the address. Localhost does not report at all (the buffer stays harmless there).
       var host = location.hostname, env = location.protocol === "pairhost:" ? "ios-fallback" : /^(localhost|127\.0\.0\.1|\[::1\])$/.test(host) ? "" : (host === "pairhost.co" || host === "www.pairhost.co") ? "production" : host === "staging.pairhost.co" ? "staging" : "other";
       if (!env) return;
       Sentry.init({ dsn: SH_CONFIG.sentryDsn, environment: env, release: "pairhost@" + (SH_CONFIG.release || "2"), sampleRate: 1.0, tracesSampleRate: 0, autoSessionTracking: false, sendDefaultPii: false,
         ignoreErrors: ["ResizeObserver loop", "Load failed", "NetworkError", "Failed to fetch"],
-        beforeBreadcrumb: function (b) { if (b && b.data) { if (b.data.url) b.data.url = scrubIds(b.data.url); if (b.data.to) b.data.to = scrubIds(b.data.to); if (b.data.from) b.data.from = scrubIds(b.data.from); } if (b && b.message) b.message = scrubIds(b.message); return b; },
-        beforeSend: function (ev) { delete ev.user; if (ev.request && ev.request.url) ev.request.url = scrubIds(ev.request.url); if (ev.message) ev.message = scrubIds(ev.message); if (ev.request && ev.request.headers) { for (var h in ev.request.headers) ev.request.headers[h] = scrubIds(ev.request.headers[h]); } if (ev.exception && ev.exception.values) ev.exception.values.forEach(function (x) { x.value = scrubIds(x.value); }); return ev; } });
+        beforeBreadcrumb: function (b) { if (b && b.data) { if (b.data.url) b.data.url = scrubIds(b.data.url); if (b.data.to) b.data.to = scrubIds(b.data.to); if (b.data.from) b.data.from = scrubIds(b.data.from); delete b.data.arguments; } if (b && b.message) b.message = scrubText(noLabels(b.message)); return b; },
+        beforeSend: function (ev) { delete ev.user; if (ev.request && ev.request.url) ev.request.url = scrubIds(ev.request.url); if (ev.message) ev.message = scrubText(ev.message); if (ev.request && ev.request.headers) { for (var h in ev.request.headers) ev.request.headers[h] = scrubIds(ev.request.headers[h]); } if (ev.exception && ev.exception.values) ev.exception.values.forEach(function (x) { x.value = scrubText(x.value); ((x.stacktrace || {}).frames || []).forEach(function (f) { f.filename = scrubIds(f.filename); f.abs_path = scrubIds(f.abs_path); }); }); return ev; } });
       Sentry.setTag("automated", navigator.webdriver ? "yes" : "no");
       if (window.shFlushEarlyErrors) window.shFlushEarlyErrors();
     }
@@ -251,8 +256,8 @@
     })();
   </script>
   <script src="/vendor/supabase.min.js"></script>
-  <script src="/data.js?v=222-e01d49c8" onerror="__phBootFail()"></script>
-  <script src="/app.js?v=222-e01d49c8" onerror="__phBootFail()"></script>
+  <script src="/data.js?v=223-e0ee2cf1" onerror="__phBootFail()"></script>
+  <script src="/app.js?v=223-e0ee2cf1" onerror="__phBootFail()"></script>
   <script>
     if ("serviceWorker" in navigator && location.protocol === "https:") {
       window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
