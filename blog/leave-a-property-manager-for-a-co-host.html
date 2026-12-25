@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head><meta name="robots" content="noindex,nofollow">
+  <meta charset="utf-8">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <script>
+    // v217: Sentry loads late (after the page is interactive), so failures while the page starts would go unseen. This small script buffers them
+    // (at most 20) until shInitSentry has run and calls shFlushEarlyErrors, which hands them to Sentry with the tag phase=startup. After that
+    // Sentry's own handlers take over and these listeners record nothing, so nothing is reported twice. It never throws.
+    (function () {
+      var q = [], ready = false, w = window;
+      function add(v, type) { try { if (!ready && q.length < 20) q.push({ v: v, type: type }); } catch (e) {} }
+      function clean(u) { try { var x = new URL(u, location.href); return x.origin + x.pathname; } catch (e) { return String(u || ""); } }
+      w.addEventListener("error", function (e) {
+        try {
+          var t = e && e.target;
+          if (t && t !== w && (t.tagName === "SCRIPT" || t.tagName === "LINK")) {
+            var msg = "Failed to load " + t.tagName.toLowerCase() + " " + clean(t.src || t.href);
+            if (!ready) add(msg, "resource");
+            else if (w.Sentry && w.Sentry.captureMessage) w.Sentry.captureMessage(msg, "error");
+            return;
+          }
+          if (!ready) add(e && e.error ? e.error : (e && e.message) || "Unknown error", "onerror");
+        } catch (x) {}
+      }, true);
+      w.addEventListener("unhandledrejection", function (e) { try { if (!ready) add(e ? e.reason : "Unknown rejection", "onunhandledrejection"); } catch (x) {} });
+      w.shFlushEarlyErrors = function () {
+        ready = true;
+        var S = w.Sentry, items = q.splice(0, q.length);
+        if (!S || !S.withScope) return;
+        items.forEach(function (it) {
+          try {
+            S.withScope(function (sc) {
+              sc.setTag("phase", "startup");
+              if (it.v instanceof Error) S.captureException(it.v, { mechanism: { type: it.type === "resource" ? "onerror" : it.type, handled: false } });
+              else S.captureMessage(it.type === "onunhandledrejection" ? "Unhandled promise rejection: " + String(it.v) : String(it.v), "error");
+            });
+          } catch (x) {}
+        });
+      };
+    })();
+  </script>
+  <script>if(window.top!==window.self){try{window.top.location=window.self.location}catch(e){document.documentElement.style.display="none"}}</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>How to leave a property manager and move to a co-host · Pairhost</title>
+  <meta name="description" content="What to check in the contract, what happens to your Airbnb listing and bookings, a dated order of steps, what to get back and what can go wrong.">
+  <meta property="og:title" content="How to leave a property manager and move to a co-host · Pairhost">
+  <meta property="og:description" content="What to check in the contract, what happens to your Airbnb listing and bookings, a dated order of steps, what to get back and what can go wrong.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://pairhost.co/blog/leave-a-property-manager-for-a-co-host">
+  <meta property="og:site_name" content="Pairhost">
+  <meta property="og:image" content="https://pairhost.co/brand/og/blog.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Pairhost blog: Co-hosting, worked out. Beside it, the three steps of a co-host request.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="How to leave a property manager and move to a co-host · Pairhost">
+  <meta name="twitter:description" content="What to check in the contract, what happens to your Airbnb listing and bookings, a dated order of steps, what to get back and what can go wrong.">
+  <meta name="twitter:image" content="https://pairhost.co/brand/og/blog.png">
+  <meta name="twitter:image:alt" content="The Pairhost blog: Co-hosting, worked out. Beside it, the three steps of a co-host request.">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="color-scheme" content="light">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Pairhost">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png">
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
+  <link rel="preload" href="/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/allison-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css?v=226-cc4a396a">
+  <link rel="canonical" href="https://pairhost.co/blog/leave-a-property-manager-for-a-co-host">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "How to leave a property manager and move to a co-host", "description": "What to check in the contract, what happens to your Airbnb listing and bookings, a dated order of steps, what to get back and what can go wrong.", "image": "https://pairhost.co/brand/og/blog.png", "mainEntityOfPage": "https://pairhost.co/blog/leave-a-property-manager-for-a-co-host", "datePublished": "2026-12-25T00:00:00+00:00", "dateModified": "2026-12-25T00:00:00+00:00", "author": {"@type": "Organization", "name": "Pairhost", "url": "https://pairhost.co/"}, "publisher": {"@type": "Organization", "name": "Pairhost", "logo": {"@type": "ImageObject", "url": "https://pairhost.co/brand/pairhost-wordmark.png"}}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Pairhost", "item": "https://pairhost.co/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://pairhost.co/blog"}, {"@type": "ListItem", "position": 3, "name": "How to leave a property manager and move to a co-host", "item": "https://pairhost.co/blog/leave-a-property-manager-for-a-co-host"}]}</script>
+  <link rel="alternate" type="application/atom+xml" title="Pairhost blog" href="/blog/feed.xml">
+</head>
+<body>
+  <a class="skip" href="#app">Skip to content</a>
+  <header class="hdr">
+    <div class="wrap">
+      <a class="logo" href="/" aria-label="Pairhost Co-hosts for short-term rentals."><span class="wm" aria-hidden="true"><span class="wm-caps">Pair</span><span class="wm-script">host</span></span></a>
+      <!-- before the nav in the DOM so Tab from Menu reaches the first menu link (v218); flex order keeps it on the right -->
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-nav">Menu</button>
+      <nav class="nav" id="main-nav" aria-label="Main">
+        <a href="/request" class="keep">Find a co-host</a>
+        <a href="/cohosts" class="keep">Join as a co-host</a>
+        <a href="/pricing">Pricing</a>
+        <a href="/help">Help</a>
+        <a href="/signin" class="nav-signin">Sign in</a>
+      </nav>
+      <div id="auth-slot"></div>
+    </div>
+  </header>
+
+  <p id="sr-live" class="sr-only" role="status"></p><p id="sr-alert" class="sr-only" role="alert"></p>
+  <main id="app" tabindex="-1"><div class="wrap board" style="max-width:820px"><article class="guide doc blog-post"><span class="eyebrow">Blog</span><h1>How to leave a property manager and move to a co-host</h1><p class="fine post-by">By Pairhost. Written and checked 25 December 2026.</p><p class="lead">Before you give notice, read your contract for the notice period and any end fee, and find out whose Airbnb account your home is listed in. Those two answers decide when you can leave, what you pay, and whether your listing, reviews and bookings stay with you.</p><p>Contract and property laws differ by country, and sometimes by region. This page is a practical list, not legal advice. If money or a dispute is involved, ask a lawyer where the home is.</p><h2>Check the contract first</h2><p>Read the whole agreement, plus any terms it links to. Write down the answer to each of these, with the clause number.</p><div class="guide-table" tabindex="0" role="group" aria-label="Table"><table><thead><tr><th>What to find</th><th>Questions to answer</th></tr></thead><tbody><tr><td>Notice</td><td>How many days? In what form, and to what address? Does the period start when you send it or when it arrives?</td></tr><tr><td>Term and renewal</td><td>Is there a minimum term? Does it renew by itself, and by what date must you object?</td></tr><tr><td>Termination fee</td><td>Is there one? How is it worked out? Does it differ if the manager broke the contract?</td></tr><tr><td>Bookings already taken</td><td>Who looks after stays booked before the end date but taking place after it? Who is paid for them?</td></tr><tr><td>Listing and reviews</td><td>Whose account is each listing in? Does the contract say who may keep it?</td></tr><tr><td>Photos and text</td><td>Who owns them? May you use them after the contract ends?</td></tr><tr><td>Money held</td><td>Guest deposits, repair float, supplies you paid for, payouts not yet passed on</td></tr><tr><td>After the end</td><td>Any fee on repeat guests, direct bookings or a later sale? Any ban on hiring their cleaner?</td></tr></tbody></table></div><p>If a clause is unclear, ask the manager in writing what they take it to mean. Get legal advice before you act on a reading that could cost you money.</p><p>As one example of how rules vary: in Queensland, Australia, the state government says either side can cancel a property agent&#x27;s <a href="https://www.business.qld.gov.au/industries/building-property-development/property/legal-requirements/appoint-property-agent">continuing appointment with at least 30 days written notice</a>, or less if both agree. That is a rule about appointed property agents there. Whether it covers your manager is a question for a local adviser, and it tells you nothing about other places.</p><h2>Whose account is the listing in?</h2><p>Sign in to your own Airbnb account. See whether the home is there and whether you are shown as the listing owner.</p><div class="guide-table" tabindex="0" role="group" aria-label="Table"><table><thead><tr><th>The listing is in</th><th>What changes on Airbnb</th></tr></thead><tbody><tr><td>Your account, with the manager as co-host</td><td>You keep the listing. On the end date you remove them and add the new co-host.</td></tr><tr><td>The manager&#x27;s account</td><td>Airbnb says there is <a href="https://www.airbnb.com/help/article/1431">no way to move information or bookings between accounts, and reservations cannot be transferred</a> to a new host. Plan on a new listing of your own.</td></tr></tbody></table></div><p>In the first case, Airbnb says a removed co-host loses access, gets no co-host payout on a home for bookings that start after removal, and leaves you <a href="https://www.airbnb.com/help/article/1632">responsible for current and future bookings</a>. Your contract with the manager may still say they are owed money. Settle that separately.</p><p>In the second case, assume the old reviews stay behind unless Airbnb tells you otherwise in writing. Do not open a new listing as a way to escape bad ratings: Airbnb <a href="https://www.airbnb.com/help/article/3566">forbids duplicate listings used to get round negative reviews</a> or enforcement. <a href="/guides/who-should-own-the-airbnb-listing">Who should hold the listing</a> goes through this case in more detail.</p><p>If the manager connects your home to booking sites through their own software, ask in writing what happens to each listing and calendar when it is switched off.</p><h2>A dated order of steps</h2><p>The dates below are made up. They assume a contract with 60 days&#x27; notice, counted from the day it is given. Use your own contract&#x27;s numbers.</p><div class="guide-table" tabindex="0" role="group" aria-label="Table"><table><thead><tr><th>Date (2027)</th><th>Step</th></tr></thead><tbody><tr><td>4 January</td><td>Read the contract. Save copies of it, past statements, the booking list and any photos you have a right to keep.</td></tr><tr><td>8 January</td><td>Check whose account each listing is in. Ask Airbnb and other booking sites in writing about anything you are unsure of.</td></tr><tr><td>11 January</td><td>Check what you need to host in your own name: registration, permit, tax and insurance.</td></tr><tr><td>15 January</td><td>Give notice in the form the contract asks for. State the end date: 16 March.</td></tr><tr><td>22 January</td><td>Ask for a written list of every booking after 16 March, and agree who looks after each one.</td></tr><tr><td>By 15 February</td><td>Choose the next co-host. Agree the tasks, the fee and the notice period in writing.</td></tr><tr><td>1 March</td><td>If you need a new listing, prepare it. Agree the day the manager&#x27;s calendar closes and yours opens, so no night is sold twice.</td></tr><tr><td>16 March</td><td>Take back access, change codes and passwords, and hand over to the co-host.</td></tr><tr><td>30 March</td><td>Check the final statement against your booking list.</td></tr></tbody></table></div><p>A short notice message is enough: &quot;I am ending our agreement under clause [number]. The last day is 16 March 2027. Please confirm receipt in writing, and send me the list of bookings after that date.&quot;</p><p>The <a href="/guides/handover-planner">handover planner</a> can date your own steps. It was made for changing co-host, so add the contract checks above. For keys, overlap and the last day itself, follow <a href="/guides/switch-co-host-keep-reviews">how to switch co-host</a>.</p><h2>What to get back</h2><ul><li><b>Keys and access.</b> All key sets, fobs, gate cards, parking permits, door and alarm codes.</li><li><b>Tool logins.</b> Smart lock, cameras, thermostat, Wi-Fi and pricing software.</li><li><b>Photos and text.</b> Ask for the files and written permission to use them. Paying for photos may not make them yours. In the United Kingdom, for example, the government says the creator of commissioned work is <a href="https://www.gov.uk/guidance/ownership-of-copyright-works">usually the first copyright owner unless agreed otherwise in writing</a>.</li><li><b>Guest information.</b> The booking list and any open messages, complaints or promises. Ask what they may lawfully share, since privacy rules apply to guest details.</li><li><b>Tax records.</b> Every owner statement, invoice, payout record and any tax collected or paid for you. How long to keep them depends on the country. UK landlords, for instance, must keep records <a href="https://www.gov.uk/guidance/income-tax-when-you-rent-out-a-property-working-out-your-rental-income">at least 5 years after the 31 January tax return deadline</a> for each tax year.</li><li><b>Home records.</b> Registration or permit numbers, safety certificates, warranties, repair history and trusted suppliers.</li></ul><p>Ask for the records in the first week, while everyone is still answering.</p><h2>What can go wrong</h2><ul><li><b>The contract has renewed.</b> You missed the date to object. Ask in writing whether they will agree an earlier end.</li><li><b>Booked guests fall in the gap.</b> If the bookings sit in the manager&#x27;s account, you cannot move them there. Agree in writing who serves those guests and who keeps the money.</li><li><b>Someone cancels to force a move.</b> On a listing you hold, a host cancellation can bring <a href="https://www.airbnb.com/help/article/990">fees and other consequences</a>. Guests should not pay for your change.</li><li><b>One home, two open calendars.</b> Close one before the other takes dates.</li><li><b>The new listing starts slowly.</b> It may begin without reviews. Put some quiet weeks into your budget.</li><li><b>The last payout is late or short.</b> Compare it line by line, and dispute it in writing.</li></ul><h2>Choose the next help with care</h2><p>A co-host is not the same service as a manager. List every job your manager did, including the ones you never saw, such as night calls or permit renewals. Then decide who does each one. <a href="/guides/compare-co-hosts">How to compare two or three co-hosts</a> helps you choose, and <a href="/guides/co-host-agreement">what to put in a written agreement</a> helps you check the next contract before you sign it. A manager who suited you less may suit another owner well, so keep the exit polite.</p><h2>Sources (read 25 December 2026)</h2><ul><li>Airbnb Help: <a href="https://www.airbnb.com/help/article/1431">transferring accounts and bookings</a>, <a href="https://www.airbnb.com/help/article/1632">removing a co-host</a>, <a href="https://www.airbnb.com/help/article/3566">circumvention policy</a>, <a href="https://www.airbnb.com/help/article/990">host cancellations</a></li><li>Business Queensland, <a href="https://www.business.qld.gov.au/industries/building-property-development/property/legal-requirements/appoint-property-agent">appointment to act as a property agent</a></li><li>GOV.UK: <a href="https://www.gov.uk/guidance/ownership-of-copyright-works">ownership of copyright works</a>, <a href="https://www.gov.uk/guidance/income-tax-when-you-rent-out-a-property-working-out-your-rental-income">rental income and records</a></li></ul><p><i>Pairhost is not affiliated with Airbnb. General information, not legal or tax advice.</i></p></article><div class="guide-cta"><h2>Looking for the co-host who comes next?</h2><p>Send one short request from any country. Asking is free. Pairhost is only just starting, so line up your own cover and do not count on an offer by your end date.</p><p><a class="btn primary" href="/request">Ask for a co-host</a></p></div><nav class="guide-more" aria-labelledby="more-h"><h2 id="more-h">Related reading</h2><ul><li><a href="/guides/who-should-own-the-airbnb-listing">Can you transfer an Airbnb listing to a co-host?</a></li><li><a href="/guides/switch-co-host-keep-reviews">How to switch Airbnb co-hosts and protect your reviews</a></li><li><a href="/guides/handover-planner">Co-host handover planner</a></li></ul></nav></div></main>
+  <div id="boot-note" class="boot-note" role="status" hidden></div>
+
+  <footer>
+    <div class="wrap ft">
+      <div class="ft-brand"><a class="logo" href="/" aria-label="Pairhost home"><span class="wm" aria-hidden="true"><span class="wm-caps">Pair</span><span class="wm-script">host</span></span></a><p>Pairhost introduces short-term rental owners to co-hosts, in any country. It is run by Discovered In Travels in Pennsylvania, USA.</p><p class="ft-fine">&copy; 2026 Pairhost</p></div>
+      <div class="ft-col"><h2>For owners</h2><a href="/request">Find a co-host</a><a href="/check">Check a listing</a><a href="/guides">Guides</a><a href="/blog">Blog</a></div>
+      <div class="ft-col"><h2>For co-hosts</h2><a href="/cohosts">Join as a co-host</a><a href="/remote-co-hosts">Remote co-hosting</a><a href="/pricing">Pricing</a><a href="/guides">Guides</a><a href="/blog">Blog</a></div>
+      <div class="ft-col"><h2>Pairhost</h2><a href="/help">Help</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:support@pairhost.co">support@pairhost.co</a></div>
+    </div>
+  </footer>
+
+  <script src="/config.js?v=226-cc4a396a"></script>
+  <script>
+    // Sentry loads after the page is interactive: it only reports errors, so it must not block first paint.
+    function shInitSentry() {
+    // Error reporting only: no session replay, no performance tracing, no PII beyond the user id. Works on https and inside the iOS shell (pairhost://app).
+    if (window.Sentry && window.SH_CONFIG && window.SH_CONFIG.sentryDsn) {
+      // No identity in crash data (App Privacy label): no setUser, and account ids and private codes (t=, /request/<code>, the reset and sign-in codes h=, token_hash=, access_token=, refresh_token=) and all that follows /reset are scrubbed from addresses in breadcrumbs and events.
+      var scrubIds = function (s) { return typeof s === "string" ? s.replace(/\/reset\/?[%#?]\S*/gi, "/reset#<id>").replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "<id>").replace(/(eq\.|user_id=|sender_id=|claimed_by=|\bt=|\bh=|token_hash=|access_token=|refresh_token=)[^&\s]+/gi, "$1<id>").replace(/\/request\/[0-9a-f]{32}/gi, "/request/<id>") : s; };
+      // Words may repeat what somebody typed: a pressed button is described with its label, and a label can hold a private note. Labels go, then email addresses and phone numbers.
+      var scrubText = function (s) { return typeof s === "string" ? scrubIds(s).replace(/[^\s@]+@[^\s@]+/g, "[email]").replace(/\+?\d(?:[\s().-]*\d){5,}/g, "[number]") : s; };
+      var noLabels = function (s) { return typeof s === "string" ? s.replace(/\[(aria-label|title|alt|name)="[\s\S]*?"\]/g, "") : s; };
+      // v217: environment from the address. Localhost does not report at all (the buffer stays harmless there).
+      var host = location.hostname, env = location.protocol === "pairhost:" ? "ios-fallback" : /^(localhost|127\.0\.0\.1|\[::1\])$/.test(host) ? "" : (host === "pairhost.co" || host === "www.pairhost.co") ? "production" : host === "staging.pairhost.co" ? "staging" : "other";
+      if (!env) return;
+      Sentry.init({ dsn: SH_CONFIG.sentryDsn, environment: env, release: "pairhost@" + (SH_CONFIG.release || "2"), sampleRate: 1.0, tracesSampleRate: 0, autoSessionTracking: false, sendDefaultPii: false,
+        ignoreErrors: ["ResizeObserver loop", "Load failed", "NetworkError", "Failed to fetch"],
+        beforeBreadcrumb: function (b) { if (b && b.data) { if (b.data.url) b.data.url = scrubIds(b.data.url); if (b.data.to) b.data.to = scrubIds(b.data.to); if (b.data.from) b.data.from = scrubIds(b.data.from); delete b.data.arguments; } if (b && b.message) b.message = scrubText(noLabels(b.message)); return b; },
+        beforeSend: function (ev) { delete ev.user; if (ev.request && ev.request.url) ev.request.url = scrubIds(ev.request.url); if (ev.message) ev.message = scrubText(ev.message); if (ev.request && ev.request.headers) { for (var h in ev.request.headers) ev.request.headers[h] = scrubIds(ev.request.headers[h]); } if (ev.exception && ev.exception.values) ev.exception.values.forEach(function (x) { x.value = scrubText(x.value); ((x.stacktrace || {}).frames || []).forEach(function (f) { f.filename = scrubIds(f.filename); f.abs_path = scrubIds(f.abs_path); }); }); return ev; } });
+      Sentry.setTag("automated", navigator.webdriver ? "yes" : "no");
+      if (window.shFlushEarlyErrors) window.shFlushEarlyErrors();
+    }
+    }
+    window.addEventListener("load", function () {
+      var t = document.createElement("script");
+      t.src = "/vendor/sentry-8.45.0.min.js"; t.crossOrigin = "anonymous"; t.async = true;
+      t.onload = shInitSentry;
+      document.head.appendChild(t);
+    });
+  </script>
+  <script>
+    // v218: if the app is slow to start, say so; if one of its scripts fails, say that instead of leaving text with no form. The app removes this note the moment it starts.
+    (function () {
+      var n = document.getElementById("boot-note"), w = window;
+      var failed = false;
+      function show(html, final) { if (!n || w.__phStarted || (failed && !final)) return; if (final) failed = true; n.innerHTML = html; n.hidden = false; }
+      w.__phBootFail = function () { show('<p><b>This page did not load fully.</b></p><p>Reload to try again.</p><button type="button" class="btn primary" onclick="location.reload()">Reload</button>', true); };
+      if (/^\/(request|cohosts|remote-co-hosts)(\/|$)/.test(location.pathname)) setTimeout(function () { show("<p>Loading the form...</p>"); }, 1500);
+      setTimeout(w.__phBootFail, 20000);
+    })();
+  </script>
+  <script src="/vendor/supabase.min.js"></script>
+  <script src="/data.js?v=226-cc4a396a" onerror="__phBootFail()"></script>
+  <script src="/app.js?v=226-cc4a396a" onerror="__phBootFail()"></script>
+  <script>
+    if ("serviceWorker" in navigator && location.protocol === "https:") {
+      window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+    }
+  </script>
+</body>
+</html>

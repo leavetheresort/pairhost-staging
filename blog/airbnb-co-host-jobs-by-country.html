@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head><meta name="robots" content="noindex,nofollow">
+  <meta charset="utf-8">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <script>
+    // v217: Sentry loads late (after the page is interactive), so failures while the page starts would go unseen. This small script buffers them
+    // (at most 20) until shInitSentry has run and calls shFlushEarlyErrors, which hands them to Sentry with the tag phase=startup. After that
+    // Sentry's own handlers take over and these listeners record nothing, so nothing is reported twice. It never throws.
+    (function () {
+      var q = [], ready = false, w = window;
+      function add(v, type) { try { if (!ready && q.length < 20) q.push({ v: v, type: type }); } catch (e) {} }
+      function clean(u) { try { var x = new URL(u, location.href); return x.origin + x.pathname; } catch (e) { return String(u || ""); } }
+      w.addEventListener("error", function (e) {
+        try {
+          var t = e && e.target;
+          if (t && t !== w && (t.tagName === "SCRIPT" || t.tagName === "LINK")) {
+            var msg = "Failed to load " + t.tagName.toLowerCase() + " " + clean(t.src || t.href);
+            if (!ready) add(msg, "resource");
+            else if (w.Sentry && w.Sentry.captureMessage) w.Sentry.captureMessage(msg, "error");
+            return;
+          }
+          if (!ready) add(e && e.error ? e.error : (e && e.message) || "Unknown error", "onerror");
+        } catch (x) {}
+      }, true);
+      w.addEventListener("unhandledrejection", function (e) { try { if (!ready) add(e ? e.reason : "Unknown rejection", "onunhandledrejection"); } catch (x) {} });
+      w.shFlushEarlyErrors = function () {
+        ready = true;
+        var S = w.Sentry, items = q.splice(0, q.length);
+        if (!S || !S.withScope) return;
+        items.forEach(function (it) {
+          try {
+            S.withScope(function (sc) {
+              sc.setTag("phase", "startup");
+              if (it.v instanceof Error) S.captureException(it.v, { mechanism: { type: it.type === "resource" ? "onerror" : it.type, handled: false } });
+              else S.captureMessage(it.type === "onunhandledrejection" ? "Unhandled promise rejection: " + String(it.v) : String(it.v), "error");
+            });
+          } catch (x) {}
+        });
+      };
+    })();
+  </script>
+  <script>if(window.top!==window.self){try{window.top.location=window.self.location}catch(e){document.documentElement.style.display="none"}}</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Co-host jobs: UK, Canada, Australia and South Africa · Pairhost</title>
+  <meta name="description" content="Where co-host work needs a licence, the legal hourly floor to test an offer against, and how to register, in the UK, Canada, Australia and South Africa.">
+  <meta property="og:title" content="Co-host jobs: UK, Canada, Australia and South Africa · Pairhost">
+  <meta property="og:description" content="Where co-host work needs a licence, the legal hourly floor to test an offer against, and how to register, in the UK, Canada, Australia and South Africa.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://pairhost.co/blog/airbnb-co-host-jobs-by-country">
+  <meta property="og:site_name" content="Pairhost">
+  <meta property="og:image" content="https://pairhost.co/brand/og/blog.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Pairhost blog: Co-hosting, worked out. Beside it, the three steps of a co-host request.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Co-host jobs: UK, Canada, Australia and South Africa · Pairhost">
+  <meta name="twitter:description" content="Where co-host work needs a licence, the legal hourly floor to test an offer against, and how to register, in the UK, Canada, Australia and South Africa.">
+  <meta name="twitter:image" content="https://pairhost.co/brand/og/blog.png">
+  <meta name="twitter:image:alt" content="The Pairhost blog: Co-hosting, worked out. Beside it, the three steps of a co-host request.">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="color-scheme" content="light">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Pairhost">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png">
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
+  <link rel="preload" href="/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/allison-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css?v=226-cc4a396a">
+  <link rel="canonical" href="https://pairhost.co/blog/airbnb-co-host-jobs-by-country">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Co-host jobs: UK, Canada, Australia and South Africa", "description": "Where co-host work needs a licence, the legal hourly floor to test an offer against, and how to register, in the UK, Canada, Australia and South Africa.", "image": "https://pairhost.co/brand/og/blog.png", "mainEntityOfPage": "https://pairhost.co/blog/airbnb-co-host-jobs-by-country", "datePublished": "2026-12-25T00:00:00+00:00", "dateModified": "2026-12-25T00:00:00+00:00", "author": {"@type": "Organization", "name": "Pairhost", "url": "https://pairhost.co/"}, "publisher": {"@type": "Organization", "name": "Pairhost", "logo": {"@type": "ImageObject", "url": "https://pairhost.co/brand/pairhost-wordmark.png"}}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Pairhost", "item": "https://pairhost.co/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://pairhost.co/blog"}, {"@type": "ListItem", "position": 3, "name": "Co-host jobs: UK, Canada, Australia and South Africa", "item": "https://pairhost.co/blog/airbnb-co-host-jobs-by-country"}]}</script>
+  <link rel="alternate" type="application/atom+xml" title="Pairhost blog" href="/blog/feed.xml">
+</head>
+<body>
+  <a class="skip" href="#app">Skip to content</a>
+  <header class="hdr">
+    <div class="wrap">
+      <a class="logo" href="/" aria-label="Pairhost Co-hosts for short-term rentals."><span class="wm" aria-hidden="true"><span class="wm-caps">Pair</span><span class="wm-script">host</span></span></a>
+      <!-- before the nav in the DOM so Tab from Menu reaches the first menu link (v218); flex order keeps it on the right -->
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-nav">Menu</button>
+      <nav class="nav" id="main-nav" aria-label="Main">
+        <a href="/request" class="keep">Find a co-host</a>
+        <a href="/cohosts" class="keep">Join as a co-host</a>
+        <a href="/pricing">Pricing</a>
+        <a href="/help">Help</a>
+        <a href="/signin" class="nav-signin">Sign in</a>
+      </nav>
+      <div id="auth-slot"></div>
+    </div>
+  </header>
+
+  <p id="sr-live" class="sr-only" role="status"></p><p id="sr-alert" class="sr-only" role="alert"></p>
+  <main id="app" tabindex="-1"><div class="wrap board" style="max-width:820px"><article class="guide doc blog-post"><span class="eyebrow">Blog</span><h1>Airbnb co-host jobs by country: the UK, Canada, Australia and South Africa</h1><p class="fine post-by">By Pairhost. Written and checked 25 December 2026.</p><p class="lead">You can look for co-host work in all four countries, but in some places you need a licence before you take a paid job. Queensland asks for a real estate licence, and a manager there was ordered to pay almost A$24,000 for working without one. South Africa has a certificate for people who manage property for others. Below are the licence position, an hourly figure to test an offer against, how to set up on your own account, and where to look.</p><h2>The four countries side by side</h2><div class="guide-table" tabindex="0" role="group" aria-label="Table"><table><thead><tr><th></th><th>United Kingdom</th><th>Canada</th><th>Australia</th><th>South Africa</th></tr></thead><tbody><tr><td>Licence for managing someone else&#x27;s home</td><td>Scotland: the let needs a licence, and whoever runs it day to day must be named in the application</td><td>Ask the province&#x27;s real estate regulator. We found no official page that settles it for short stays</td><td>Queensland: a real estate licence. Other states: ask fair trading</td><td>A Fidelity Fund Certificate, if you count as a property practitioner</td></tr><tr><td>Hourly floor for employees</td><td>£12.71 at 21 and over</td><td>By province: C$17.95 in Ontario, C$18.25 in British Columbia</td><td>A$26.44, or more under an award</td><td>R30.23</td></tr><tr><td>Working for yourself</td><td>Register for Self Assessment above £1,000 in a tax year</td><td>Registration depends on your business type</td><td>Free ABN if you are running a business</td><td>Income other than pay from an employer can make you a provisional taxpayer</td></tr></tbody></table></div><h2>Before you take any offer, ask which of these it is</h2><ul><li><b>Your own client.</b> An owner pays you, and you run your own small business.</li><li><b>A job.</b> A co-host or management business employs you, with hours and a wage.</li><li><b>A contract.</b> A business passes you work and you invoice it.</li></ul><p>The hourly floors below are written for employment. If you work for yourself, treat them as a yardstick, not a right. Count every hour: messages, travel, waiting for a tradesperson and fixing the calendar. Then divide what you keep after costs by those hours.</p><h2>United Kingdom</h2><p><b>Licence.</b> In Scotland, <a href="https://www.mygov.scot/short-term-let-licences">you must get a short-term let licence before you take bookings or receive guests</a>. Scottish Government guidance adds that <a href="https://www.gov.scot/publications/short-term-lets-licensing-scheme-part-1-guidance-hosts-operators/pages/2/">only licence holders can carry out the day-to-day management</a>, which includes an agent or employee named in the application. So before you run a home there, make sure the owner has named you. England, Wales and Northern Ireland have their own rules for the home itself: see <a href="/guides/find-a-co-host-in-the-united-kingdom">our guide to the United Kingdom</a>.</p><p><b>Hourly floor.</b> The <a href="https://www.gov.uk/national-minimum-wage-rates">national minimum wage</a> is £12.71 an hour at 21 and over, £10.85 at 18 to 20 and £8.00 under 18 and for apprentices, from April 2026. The page lists £13.21 at 21 and over from April 2027.</p><p><b>Working for yourself.</b> GOV.UK says you must <a href="https://www.gov.uk/set-up-sole-trader">register for Self Assessment as a sole trader</a> if you earn more than £1,000 in a tax year, which runs from 6 April to 5 April. You can register earlier.</p><h2>Canada</h2><p><b>Licence.</b> We found no official page that says whether running short stays for an owner needs a licence. Ask the real estate regulator of the province where the home is, and ask the town about its own short-term rental rules. Do it before you take a paid job, above all if you will handle rent or bookings for an owner.</p><p><b>Hourly floor.</b> It is set by province. The general rate is <a href="https://www.ontario.ca/document/your-guide-employment-standards-act-0/minimum-wage">C$17.95 an hour in Ontario</a> from 1 October 2026 and <a href="https://www2.gov.bc.ca/gov/content/employment-business/employment-standards-advice/employment-standards/wages/minimum-wage">C$18.25 in British Columbia</a> from 1 June 2026. For another province, look up its own rate.</p><p><b>Working for yourself.</b> The Government of Canada says you <a href="https://www.canada.ca/en/services/business/start/register-with-gov.html">may have to register your business before you start</a>, and that what you need depends on the type of business. Have ready where your main office will be, the other provinces you plan to work in and your business name. A sole proprietorship has its own route from that page.</p><p>What owners there have to follow: <a href="/guides/find-a-co-host-in-canada">finding a co-host in Canada</a>.</p><h2>Australia</h2><p><b>Licence.</b> In Queensland, <a href="https://www.justice.qld.gov.au/community-engagement/news/2026/licensing-failure-lands-short-term-letting-agent-in-court">anyone managing rentals on behalf of owners needs a real estate licence</a>, and the state names Airbnb, Stayz and Booking.com. The same page reports a manager who was paid to host a home without a licence and was ordered to pay almost A$24,000 in fines, compensation and court costs. In other states and territories, ask the fair trading or consumer affairs office where the home is. Do not assume that one state&#x27;s answer holds in another.</p><p><b>Hourly floor.</b> The <a href="https://www.fairwork.gov.au/pay-and-wages/minimum-wages">National Minimum Wage</a> is A$26.44 an hour from 1 July 2026, for employees not covered by an award or registered agreement. An award can set a higher rate.</p><p><b>Working for yourself.</b> You need an <a href="https://business.gov.au/registrations/register-for-an-australian-business-number-abn">Australian Business Number</a> if you are running a business. Registering is free, online, with proof of identity and details of what you do. Not everyone is entitled to one.</p><p>What owners there have to follow: <a href="/guides/find-a-co-host-in-australia">finding a co-host in Australia</a>.</p><h2>South Africa</h2><p><b>Licence.</b> The Property Practitioners Regulatory Authority describes a property practitioner as any person who, in the normal course of business, <a href="https://theppra.org.za/faqs/faq-managing-agents/">lets, rents, markets or manages a property for someone else for pay</a>. Nobody may act as one without a Fidelity Fund Certificate, and <a href="https://theppra.org.za/ppra-guidance-note-who-in-an-estate-agency-must-register-and-hold-a-fidelity-fund-certificate/">without it you are not entitled to be paid for that work</a>. Neither page mentions short stays or co-hosts, so ask the Authority in writing about the work you plan to do before you take a fee.</p><p><b>Hourly floor.</b> The national minimum wage is <a href="https://www.gov.za/sites/default/files/gcis_document/202602/54075rg11941gon7083.pdf">R30.23 for each ordinary hour worked</a>, binding from 1 March 2026.</p><p><b>Working for yourself.</b> SARS says a person who receives income other than remuneration is a <a href="https://www.sars.gov.za/types-of-tax/provisional-tax/">provisional taxpayer</a>, with some exclusions. There is no separate registration as a provisional taxpayer: you work out whether you are one. Payments are made through SARS eFiling, and the first is due within six months of the start of the year of assessment.</p><h2>Where the work is offered</h2><div class="guide-table" tabindex="0" role="group" aria-label="Table"><table><thead><tr><th>Kind of place</th><th>Good for</th><th>Check</th></tr></thead><tbody><tr><td>Government job sites, such as Canada&#x27;s <a href="https://www.jobbank.gc.ca/home">Job Bank</a></td><td>Jobs with an employer</td><td>Whether it is a job or a contract</td></tr><tr><td>General job boards and company careers pages</td><td>Jobs with management businesses</td><td>That the opening is on the business&#x27;s own site</td></tr><tr><td>Freelance marketplaces</td><td>Remote tasks such as guest messages</td><td>Their fees and payment rules</td></tr><tr><td>Local owner groups, cleaners, people you know</td><td>Your own first client</td><td>Who owns the home</td></tr><tr><td>Airbnb&#x27;s Co-Host Network</td><td>Being found by owners, if you qualify</td><td><a href="/blog/how-to-become-an-airbnb-co-host">Who can join and where</a></td></tr><tr><td>Pairhost</td><td>Owners in any country can ask, for work on site or remote</td><td>It is only just starting, so do not count on a request</td></tr></tbody></table></div><p>We do not know of a count of open co-host posts in these four countries, and we have not measured it.</p><p>Before you reply to any offer, read <a href="/blog/remote-airbnb-co-host-jobs">remote co-host jobs: what is real and what is not</a>. It has the warning signs and the access levels.</p><h2>A ten-minute check for one offer</h2><ol><li>Write down the home&#x27;s town, and look up the local rule.</li><li>Ask whether you are being employed or contracted.</li><li>Estimate the hours in a month, nights and travel included.</li><li>Take off your own costs.</li><li>Divide what is left by the hours, and compare it with the floor where the work is done.</li><li>Put the tasks, fee and notice in <a href="/guides/co-host-agreement">a written agreement</a>.</li></ol><p>For a plan that puts these figures on one page, see <a href="/blog/co-hosting-business-plan-on-one-page">a co-hosting business plan on one page</a>.</p><h2>Sources (read 25 December 2026)</h2><ul><li>United Kingdom: <a href="https://www.gov.uk/national-minimum-wage-rates">minimum wage rates</a>, <a href="https://www.gov.uk/set-up-sole-trader">set up as a sole trader</a>, <a href="https://www.mygov.scot/short-term-let-licences">Scottish short-term let licences</a> and <a href="https://www.gov.scot/publications/short-term-lets-licensing-scheme-part-1-guidance-hosts-operators/pages/2/">who may manage the let</a></li><li>Canada: <a href="https://www.ontario.ca/document/your-guide-employment-standards-act-0/minimum-wage">minimum wage in Ontario</a>, <a href="https://www2.gov.bc.ca/gov/content/employment-business/employment-standards-advice/employment-standards/wages/minimum-wage">minimum wage in British Columbia</a>, <a href="https://www.canada.ca/en/services/business/start/register-with-gov.html">registering your business</a>, <a href="https://www.jobbank.gc.ca/home">Job Bank</a></li><li>Australia: <a href="https://www.justice.qld.gov.au/community-engagement/news/2026/licensing-failure-lands-short-term-letting-agent-in-court">Queensland Department of Justice on short-term letting licences</a>, <a href="https://www.fairwork.gov.au/pay-and-wages/minimum-wages">minimum wages</a>, <a href="https://business.gov.au/registrations/register-for-an-australian-business-number-abn">registering for an ABN</a></li><li>South Africa: <a href="https://theppra.org.za/faqs/faq-managing-agents/">Property Practitioners Regulatory Authority: managing agents</a> and <a href="https://theppra.org.za/ppra-guidance-note-who-in-an-estate-agency-must-register-and-hold-a-fidelity-fund-certificate/">who needs a certificate</a>, <a href="https://www.gov.za/sites/default/files/gcis_document/202602/54075rg11941gon7083.pdf">national minimum wage notice</a>, <a href="https://www.sars.gov.za/types-of-tax/provisional-tax/">provisional tax</a></li></ul><p><i>Pairhost is not affiliated with Airbnb. General information, not legal or tax advice.</i></p></article><div class="guide-cta"><h2>Ready to meet an owner?</h2><p>Join as a co-host, on site or remotely, from any country. Your profile is reviewed first. Joining is free. Pairhost is only just starting, so do not count on a request yet.</p><p><a class="btn primary" href="/cohosts">Join as a co-host</a></p></div><nav class="guide-more" aria-labelledby="more-h"><h2 id="more-h">Related reading</h2><ul><li><a href="/blog/remote-airbnb-co-host-jobs">Remote Airbnb co-host jobs: what is real and what is not</a></li><li><a href="/guides/do-you-need-a-license-to-co-host">Do you need a license to co-host an Airbnb?</a></li><li><a href="/guides/co-host-taxes">Do Airbnb co-hosts pay taxes on what they earn?</a></li></ul></nav></div></main>
+  <div id="boot-note" class="boot-note" role="status" hidden></div>
+
+  <footer>
+    <div class="wrap ft">
+      <div class="ft-brand"><a class="logo" href="/" aria-label="Pairhost home"><span class="wm" aria-hidden="true"><span class="wm-caps">Pair</span><span class="wm-script">host</span></span></a><p>Pairhost introduces short-term rental owners to co-hosts, in any country. It is run by Discovered In Travels in Pennsylvania, USA.</p><p class="ft-fine">&copy; 2026 Pairhost</p></div>
+      <div class="ft-col"><h2>For owners</h2><a href="/request">Find a co-host</a><a href="/check">Check a listing</a><a href="/guides">Guides</a><a href="/blog">Blog</a></div>
+      <div class="ft-col"><h2>For co-hosts</h2><a href="/cohosts">Join as a co-host</a><a href="/remote-co-hosts">Remote co-hosting</a><a href="/pricing">Pricing</a><a href="/guides">Guides</a><a href="/blog">Blog</a></div>
+      <div class="ft-col"><h2>Pairhost</h2><a href="/help">Help</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:support@pairhost.co">support@pairhost.co</a></div>
+    </div>
+  </footer>
+
+  <script src="/config.js?v=226-cc4a396a"></script>
+  <script>
+    // Sentry loads after the page is interactive: it only reports errors, so it must not block first paint.
+    function shInitSentry() {
+    // Error reporting only: no session replay, no performance tracing, no PII beyond the user id. Works on https and inside the iOS shell (pairhost://app).
+    if (window.Sentry && window.SH_CONFIG && window.SH_CONFIG.sentryDsn) {
+      // No identity in crash data (App Privacy label): no setUser, and account ids and private codes (t=, /request/<code>, the reset and sign-in codes h=, token_hash=, access_token=, refresh_token=) and all that follows /reset are scrubbed from addresses in breadcrumbs and events.
+      var scrubIds = function (s) { return typeof s === "string" ? s.replace(/\/reset\/?[%#?]\S*/gi, "/reset#<id>").replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "<id>").replace(/(eq\.|user_id=|sender_id=|claimed_by=|\bt=|\bh=|token_hash=|access_token=|refresh_token=)[^&\s]+/gi, "$1<id>").replace(/\/request\/[0-9a-f]{32}/gi, "/request/<id>") : s; };
+      // Words may repeat what somebody typed: a pressed button is described with its label, and a label can hold a private note. Labels go, then email addresses and phone numbers.
+      var scrubText = function (s) { return typeof s === "string" ? scrubIds(s).replace(/[^\s@]+@[^\s@]+/g, "[email]").replace(/\+?\d(?:[\s().-]*\d){5,}/g, "[number]") : s; };
+      var noLabels = function (s) { return typeof s === "string" ? s.replace(/\[(aria-label|title|alt|name)="[\s\S]*?"\]/g, "") : s; };
+      // v217: environment from the address. Localhost does not report at all (the buffer stays harmless there).
+      var host = location.hostname, env = location.protocol === "pairhost:" ? "ios-fallback" : /^(localhost|127\.0\.0\.1|\[::1\])$/.test(host) ? "" : (host === "pairhost.co" || host === "www.pairhost.co") ? "production" : host === "staging.pairhost.co" ? "staging" : "other";
+      if (!env) return;
+      Sentry.init({ dsn: SH_CONFIG.sentryDsn, environment: env, release: "pairhost@" + (SH_CONFIG.release || "2"), sampleRate: 1.0, tracesSampleRate: 0, autoSessionTracking: false, sendDefaultPii: false,
+        ignoreErrors: ["ResizeObserver loop", "Load failed", "NetworkError", "Failed to fetch"],
+        beforeBreadcrumb: function (b) { if (b && b.data) { if (b.data.url) b.data.url = scrubIds(b.data.url); if (b.data.to) b.data.to = scrubIds(b.data.to); if (b.data.from) b.data.from = scrubIds(b.data.from); delete b.data.arguments; } if (b && b.message) b.message = scrubText(noLabels(b.message)); return b; },
+        beforeSend: function (ev) { delete ev.user; if (ev.request && ev.request.url) ev.request.url = scrubIds(ev.request.url); if (ev.message) ev.message = scrubText(ev.message); if (ev.request && ev.request.headers) { for (var h in ev.request.headers) ev.request.headers[h] = scrubIds(ev.request.headers[h]); } if (ev.exception && ev.exception.values) ev.exception.values.forEach(function (x) { x.value = scrubText(x.value); ((x.stacktrace || {}).frames || []).forEach(function (f) { f.filename = scrubIds(f.filename); f.abs_path = scrubIds(f.abs_path); }); }); return ev; } });
+      Sentry.setTag("automated", navigator.webdriver ? "yes" : "no");
+      if (window.shFlushEarlyErrors) window.shFlushEarlyErrors();
+    }
+    }
+    window.addEventListener("load", function () {
+      var t = document.createElement("script");
+      t.src = "/vendor/sentry-8.45.0.min.js"; t.crossOrigin = "anonymous"; t.async = true;
+      t.onload = shInitSentry;
+      document.head.appendChild(t);
+    });
+  </script>
+  <script>
+    // v218: if the app is slow to start, say so; if one of its scripts fails, say that instead of leaving text with no form. The app removes this note the moment it starts.
+    (function () {
+      var n = document.getElementById("boot-note"), w = window;
+      var failed = false;
+      function show(html, final) { if (!n || w.__phStarted || (failed && !final)) return; if (final) failed = true; n.innerHTML = html; n.hidden = false; }
+      w.__phBootFail = function () { show('<p><b>This page did not load fully.</b></p><p>Reload to try again.</p><button type="button" class="btn primary" onclick="location.reload()">Reload</button>', true); };
+      if (/^\/(request|cohosts|remote-co-hosts)(\/|$)/.test(location.pathname)) setTimeout(function () { show("<p>Loading the form...</p>"); }, 1500);
+      setTimeout(w.__phBootFail, 20000);
+    })();
+  </script>
+  <script src="/vendor/supabase.min.js"></script>
+  <script src="/data.js?v=226-cc4a396a" onerror="__phBootFail()"></script>
+  <script src="/app.js?v=226-cc4a396a" onerror="__phBootFail()"></script>
+  <script>
+    if ("serviceWorker" in navigator && location.protocol === "https:") {
+      window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+    }
+  </script>
+</body>
+</html>
