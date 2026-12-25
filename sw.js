@@ -3,8 +3,8 @@
 // A new build reaches people on their next load (v209): pages are fetched with cache "no-cache" (revalidated, so GitHub Pages'
 // 10-minute max-age never serves an old page), the deploy scripts add ?v=<build> to app.js, data.js, config.js and styles.css
 // in every page, and this worker takes over at once (skipWaiting, clients.claim).
-const CACHE = "sh-shell-v226";
-const SHELL = ["/", "/index.html", "/styles.css", "/config.js", "/data.js", "/app.js", "/manifest.webmanifest", "/icons/icon-192.png"];
+const CACHE = "sh-shell-v227";
+const SHELL = ["/", "/index.html", "/styles.css", "/config.js", "/data.js", "/app.js", "/i18n.js", "/manifest.webmanifest", "/icons/icon-192.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
@@ -31,7 +31,7 @@ self.addEventListener("fetch", (e) => {
   }
   // Same-origin assets: network first, cache as fallback.
   e.respondWith(
-    fetch(req, { cache: /\.(js|css|webmanifest)$/.test(url.pathname) ? "no-cache" : "default" }).then((res) => {
+    fetch(req, { cache: /\.(js|json|css|webmanifest)$/.test(url.pathname) ? "no-cache" : "default" }).then((res) => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
       return res;
     }).catch(() => caches.match(req).then((r) => r || caches.match(req, { ignoreSearch: true })))
