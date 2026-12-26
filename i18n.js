@@ -76,7 +76,7 @@
       var s = norm(String(text)); if (!s || !/[A-Za-z]/.test(s)) return null;
       if (!seen.has(s)) { if (seen.size > 3000) seen.clear(); seen.set(s, look(s, 0) || part(s, 1)); }
       var r = seen.get(s); if (r === null || r === s) return null;
-      r = r.replace(/([ap]\. ?m\.)\./g, "$1");
+      r = r.replace(/([ap]\. ?m\.)\./g, "$1").replace(/\ba las 1:/g, "a la 1:");
       var raw = String(text); return /^\s*/.exec(raw)[0] + r + /\s*$/.exec(raw)[0];
     }
     return { tr: tr };
