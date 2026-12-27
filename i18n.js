@@ -65,6 +65,7 @@
       return all.every(function (x) { return x !== null; }) ? all.join(" ") : null;
     }
     function look(s, depth) {
+      var dial = /^(.+) (\(\+[0-9 ]+\))$/.exec(s); if (dial) { var land = exact.get(dial[1]) || country(dial[1]); if (land) return land + " " + dial[2]; }
       if (exact.has(s)) return exact.get(s);
       var edge = /^([\uE000-\uE0FF]*)(\s*)([\s\S]*?)(\s*)([\uE000-\uE0FF]*)$/.exec(s);
       var r = sentences(s, depth); if (r === null) r = one(s, depth); if (r !== null) return r;
@@ -120,7 +121,7 @@
     words(el);
     var sentence = Array.prototype.some.call(el.childNodes, function (n) { return n.nodeType === 3 && /\S/.test(n.nodeValue); });
     for (var c = el.firstElementChild; c; c = c.nextElementSibling) if (!(sentence && plain(c))) walk(c);
-    if (el.tagName === "SELECT" && el.name === "country") sortOptions(el);
+    if (el.tagName === "SELECT" && /^(country|phone_cc|contact_cc)$/.test(el.name)) sortOptions(el);
   }
   function sortOptions(sel) {
     var list = Array.prototype.filter.call(sel.children, function (o) { return o.tagName === "OPTION" && o.value; });

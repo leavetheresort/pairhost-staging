@@ -275,10 +275,47 @@
     if (/\b(x|ext\.?|extension)\s*\d+\s*$/i.test(raw)) return { kind: "ext" };
     if (!/^[\d\s().+-]+$/.test(raw)) return { kind: "chars" };
     let t = raw.replace(/\(0\)/g, "").replace(/[\s().-]/g, ""); if (t.startsWith("00")) t = "+" + t.slice(2);
-    if (!t.startsWith("+")) return { kind: "national" };
+    if (!t.startsWith("+")) return { kind: "national", digits: t };
     return /^\+[1-9]\d{6,14}$/.test(t) ? { kind: "ok", value: t } : { kind: "bad" }; };
   const anyPhone = (v) => { const p = phoneParts(v); return p.kind === "ok" ? p.value : null; };
   const phoneMsg = (v, eg = "") => { const k = phoneParts(v).kind, like = eg ? `, for example ${eg}` : ""; return k === "national" ? `Start with + and your country code${like}.` : k === "ext" ? "Leave out the extension: a number with an extension cannot be saved." : `That number does not look complete. Use a plus sign, the country code and the number${like}.`; };
+  const DIAL = Object.fromEntries(("AD376 AE971 AF93 AG1268 AI1264 AL355 AM374 AO244 AR54 AS1684 AT43 AU61 AW297 AX358 AZ994 BA387 BB1246 BD880 BE32 BF226 BG359 BH973 BI257 BJ229 BL590 BM1441 BN673 BO591 BQ599 BR55 BS1242 BT975 BW267 BY375 BZ501 "
+    + "CA1 CD243 CF236 CG242 CH41 CI225 CK682 CL56 CM237 CN86 CO57 CR506 CU53 CV238 CW599 CY357 CZ420 DE49 DJ253 DK45 DM1767 DO1809 DZ213 EC593 EE372 EG20 EH212 ER291 ES34 ET251 FI358 FJ679 FK500 FM691 FO298 FR33 GA241 GB44 GD1473 GE995 GF594 GG44 GH233 GI350 GL299 GM220 GN224 GP590 GQ240 GR30 GT502 GU1671 GW245 GY592 "
+    + "HK852 HN504 HR385 HT509 HU36 ID62 IE353 IL972 IM44 IN91 IQ964 IR98 IS354 IT39 JE44 JM1876 JO962 JP81 KE254 KG996 KH855 KI686 KM269 KN1869 KP850 KR82 KW965 KY1345 KZ7 LA856 LB961 LC1758 LI423 LK94 LR231 LS266 LT370 LU352 LV371 LY218 MA212 MC377 MD373 ME382 MF590 MG261 MH692 MK389 ML223 MM95 MN976 MO853 MP1670 MQ596 MR222 MS1664 MT356 MU230 MV960 MW265 MX52 MY60 MZ258 "
+    + "NA264 NC687 NE227 NF672 NG234 NI505 NL31 NO47 NP977 NR674 NU683 NZ64 OM968 PA507 PE51 PF689 PG675 PH63 PK92 PL48 PM508 PR1787 PS970 PT351 PW680 PY595 QA974 RE262 RO40 RS381 RU7 RW250 SA966 SB677 SC248 SD249 SE46 SG65 SH290 SI386 SK421 SL232 SM378 SN221 SO252 SR597 SS211 ST239 SV503 SX1721 SY963 SZ268 "
+    + "TC1649 TD235 TG228 TH66 TJ992 TL670 TM993 TN216 TO676 TR90 TT1868 TV688 TW886 TZ255 UA380 UG256 UM1 US1 UY598 UZ998 VA39 VC1784 VE58 VG1284 VI1340 VN84 VU678 WF681 WS685 XK383 YE967 YT262 ZA27 ZM260 ZW263").split(" ").map((x) => [x.slice(0, 2), x.slice(2)]));
+  const KEEP0 = /^(IT|SM|VA|CI|CG|BJ|BF)$/;
+  const TINY = /^(AD|CK|FK|FO|GL|KI|NC|NF|NR|NU|PM|SB|SH|SR|TO|TV|VU|WF|WS)$/;
+  const SHORT = /^(AM|AW|BF|BH|BI|BN|BO|BQ|BW|BZ|CF|CR|CV|CW|CY|DJ|DK|EE|ER|FJ|FM|GA|GI|GM|GT|GY|HK|HN|HT|IS|KM|KW|LB|LS|LT|LV|MD|ME|MH|MK|MN|MO|MR|MT|MU|MV|NE|NI|NO|OM|PA|PF|PW|QA|SC|SG|SI|SL|ST|SV|SZ|TD|TG|TL|TM|TN)$/;
+  const dialOf = (full, now) => { const n = String(full || "").slice(1); if (now && DIAL[now] && n.startsWith(DIAL[now])) return now;
+    const main = "US GB RU IT FI AU NO MA GP RE CW".split(" "), fits = Object.keys(DIAL).filter((c) => n.startsWith(DIAL[c])), top = Math.max(0, ...fits.map((c) => DIAL[c].length)), best = fits.filter((c) => DIAL[c].length === top); return best.find((c) => main.includes(c)) || best[0] || ""; };
+  const phoneFull = (v, iso) => { const p = phoneParts(v), bad = { kind: "bad" }, ok = (n) => (/^[1-9]\d{6,14}$/.test(n) ? { kind: "ok", value: "+" + n } : bad);
+    if (p.kind === "ok") { const c = dialOf(p.value, iso), d = DIAL[c] || ""; return d && d[0] !== "1" && !KEEP0.test(c) && p.value[1 + d.length] === "0" ? ok(d + p.value.slice(2 + d.length)) : p; }
+    if (p.kind !== "national") return p;
+    const dial = DIAL[iso]; let d = p.digits; if (!dial) return { kind: "nocode" };
+    if (dial[0] === "1") { if (d.length === 11 && d[0] === "1") d = d.slice(1); if (d.length === 7 && dial.length === 4) d = dial.slice(1) + d; return /^[2-9]\d{2}[2-9]\d{6}$/.test(d) ? ok("1" + d) : bad; }
+    if (d.startsWith(dial) && d.length - dial.length >= (TINY.test(iso) ? 5 : SHORT.test(iso) ? 7 : /^(7|55)$/.test(dial) ? 10 : 9)) d = d.slice(dial.length);   // the code was typed too, without its +
+    if (iso === "HU") d = d.replace(/^06/, ""); else if (/^(RU|KZ)$/.test(iso)) d = d.length === 11 ? d.replace(/^8/, "") : d; else if (iso === "LT") d = d.length === 9 ? d.replace(/^[08]/, "") : d; else if (iso === "MX") d = d.length > 10 ? d.replace(/^(044|045|01|1)/, "") : d;
+    else if (!KEEP0.test(iso)) d = (/^(BY|UA)$/.test(iso) && d.length === 11 ? d.replace(/^8/, "") : d).replace(/^0/, "");
+    return d.length >= (TINY.test(iso) ? 4 : 7) ? ok(dial + d) : bad; };
+  const phoneShow = (full, iso) => { const n = String(full).slice(1), d = n[0] === "1" ? "1" : DIAL[dialOf(full, iso)] || ""; return d ? `+${d} ${n.slice(d.length)}` : full; };
+  const codeMsg = (kind) => (kind === "nocode" ? "Choose the country code in front of the number." : kind === "ext" ? phoneMsg("1 x1") : kind === "chars" ? "Type only the number here, without letters." : "That number does not look complete. Check the country code and the number.");
+  function phoneBox(input, name, always) {
+    const show = el("span", { class: "cc-show", "aria-hidden": "true" }), say = el("p", { class: "phone-say", "aria-live": "polite", hidden: true });
+    const sel = el("select", { name, "aria-label": "Country code", autocomplete: "off" }, el("option", { value: "" }, "Country code"), COUNTRY_NAMES.filter(([c]) => DIAL[c]).map(([c, n]) => el("option", { value: c }, `${n} (+${DIAL[c].replace(/^1(?=\d)/, "1 ")})`)));
+    const cc = el("span", { class: "cc" }, show, sel); let picked = false, was = "";
+    const sync = (left) => { const p = phoneParts(input.value); if (p.kind === "ok") sel.value = dialOf(p.value, sel.value) || sel.value; was = sel.value;
+      show.textContent = DIAL[sel.value] ? "+" + DIAL[sel.value].replace(/^1(?=\d)/, "1 ") : "Code"; show.classList.toggle("none", !sel.value);
+      cc.hidden = !always && !(p.kind === "national" && p.digits.length > 3);
+      const r = phoneFull(input.value, sel.value), about = always ? r.kind !== "empty" : p.kind === "national" || p.kind === "ok"; if (!left && say.hidden) return;
+      const text = !about ? "" : r.kind === "ok" ? `We save it as ${phoneShow(r.value, sel.value)}` : left || say.classList.contains("bad") ? codeMsg(r.kind) : "";
+      say.classList.toggle("bad", !!text && r.kind !== "ok"); if (say.textContent !== text) say.textContent = text; say.hidden = !text; };
+    const calm = () => (document.querySelector(":active") ? setTimeout(calm, 60) : sync(true));
+    input.addEventListener("input", () => sync(false)); input.addEventListener("change", () => setTimeout(calm, 60));
+    sel.addEventListener("change", () => { picked = true; const p = phoneParts(input.value); if (p.kind === "ok" && sel.value && !p.value.startsWith("+" + DIAL[sel.value])) input.value = p.value.slice(1 + (DIAL[dialOf(p.value, was)] || "").length); sync(!!input.value); });
+    const row = el("span", { class: "phone-row" }, cc, input, say);
+    return { row, sel, sync, start: (iso) => { if (DIAL[iso]) { sel.value = iso; picked = true; } sync(false); }, follow: (country) => { const c = (COUNTRY_NAMES.find(([, n]) => n === country) || [])[0]; if (c && !picked && phoneParts(input.value).kind !== "ok" && sel.value !== c) { sel.value = c; sync(!!input.value); } } };
+  }
   const cleanEmail = (s) => { const t = String(s || "").replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, "").trim(); return t.includes("@") ? t.replace(/^[<("']*(?:mailto:)?/i, "").replace(/[>)"'.,;:]+$/, "") : t; };
   const contactOf = (s) => { const t = cleanEmail(s); if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t)) return { kind: "email", value: t.toLowerCase() }; const p = anyPhone(t); return p ? { kind: "phone", value: p } : null; };
   const normLink = (v) => { const t = String(v == null ? "" : v).trim(); if (!t) return { value: "" };
@@ -846,6 +883,7 @@
     const err = formErr();
     const form = wizardForm(); form.noValidate = true; const via = requestVia();
     form.setAttribute("autocomplete", "off");   // Chrome puts the answers it remembers, name and contact too, back into an older entry of the form, also after Send. Off for the form stops that (board decision 117 e); a box with a setting of its own keeps it, so autofill still offers the name
+    const reach = phoneBox(el("input", { name: "contact", required: true, autocomplete: "off", maxlength: 120, placeholder: "you@example.com" }), "contact_cc", false);   // the picker shows once a number without its code is typed
     const pf = placeFields({ regionName: "region" });
     const radioRow = (name, items, sel) => el("div", { class: "checks" }, items.map(([v, l, h]) => el("label", {}, el("input", { type: "radio", name, value: v, checked: sel === v }), el("span", {}, l, h ? el("small", { class: "hint", style: "display:block" }, h) : null))));
     form.append(
@@ -863,7 +901,7 @@
       field("When do you want to start?", el("select", { name: "start", required: true }, el("option", { value: "" }, "Choose"), ...["As soon as possible", "Within 3 months", "Later this year", "Just exploring"].map((x) => el("option", { value: x }, x)))),
       el("h2", { class: "form-sec" }, "How a co-host you choose can reach you"),
       el("div", { class: "two" }, field("Your name", el("input", { name: "name", required: true, autocomplete: "name", maxlength: 80 })),
-        field("Email or mobile", el("input", { name: "contact", required: true, autocomplete: "off", maxlength: 120, placeholder: "you@example.com" }), "So a co-host you choose can reach you. Shared only with that co-host. A mobile number works too, with its country code.")),
+        field("Email or mobile", reach.row, "So a co-host you choose can reach you. Shared only with that co-host. A mobile number works too, with its country code.")),
       field("Listing link (optional)", el("input", { name: "link", type: "url", inputmode: "url", placeholder: "https://www.airbnb.com/rooms/..." }), "Shared only with a co-host you choose."),
       field("Anything else? (optional)", el("textarea", { name: "note", rows: 3, placeholder: "Pets allowed, you live far away..." }), `Up to ${NOTE_MAX} characters. A co-host sees this note only if you choose them. Before that they see only the choices you made above.`),
       el("div", { class: "hp-field", "aria-hidden": "true" }, el("label", {}, "Leave this empty", el("input", { name: TRAP, tabindex: "-1", autocomplete: "off", "data-1p-ignore": "", "data-lpignore": "true" }))),
@@ -880,7 +918,7 @@
     const saveDraft = (e) => { if (sent) return; try { const o = readForm(form); delete o[TRAP]; STORE.tab.set(DRAFT, JSON.stringify(o), !!e && e.type === "input"); } catch (_) {} };
     try { const d = JSON.parse(STORE.tab.get(DRAFT) || "null"); if (d) for (const [k, v] of Object.entries(d)) form.querySelectorAll(`[name="${k}"]`).forEach((f) => { if (f.type === "checkbox" || f.type === "radio") f.checked = [].concat(v).includes(f.value); else f.value = v; }); } catch (_) {}
     { const us = isUS(pf.cSel.value); form.querySelectorAll('[name="region"]').forEach((f) => { if ((f.tagName === "SELECT") !== us) f.value = ""; }); }   // a US state never waits in the region box for another country
-    pf.sync(); egs(); applyInputHints(form); nameGroups(form, ["job", "help_mode"]); form.addEventListener("input", saveDraft); form.addEventListener("change", saveDraft);
+    pf.sync(); egs(); reach.sync(!!reach.sel.value); applyInputHints(form); nameGroups(form, ["job", "help_mode"]); form.addEventListener("input", saveDraft); form.addEventListener("change", saveDraft);
     const check = (o) => {
       const place = String(o.place || "").trim(), country = String(o.country || "").trim(), E = [];
       if (!country) E.push(["Choose the country the home is in.", "country"]);
@@ -895,7 +933,8 @@
       else if (jobs.includes("Cleaning and turnovers") && o.help_mode === "remote") E.push(["Cleaning and turnovers need someone on site. Choose On site or Either.", "help_mode"]);
       if (!o.start) E.push(["Choose when you want to start.", "start"]);
       if (!nameOk(o.name)) E.push(["Type your name.", "name"]);
-      if (!contactOf(o.contact)) { const num = phoneEg(o.country);   // the example fits the country of the home, like the one in the box
+      if (phoneParts(o.contact).kind === "national") { const r = phoneFull(o.contact, o.contact_cc); if (r.kind !== "ok") E.push([codeMsg(r.kind), "contact"]); }   // a number typed the way it is written at home: the picker beside it holds the code. The home may be in another country than the owner, so its country is never taken
+      else if (!contactOf(o.contact)) { const num = phoneEg(o.country);   // the example fits the country of the home, like the one in the box
         E.push([/@/.test(String(o.contact || "")) || !/\p{Nd}/u.test(String(o.contact || "")) ? (num ? `Type an email address, or a mobile number with its country code, like ${num}.` : "Type an email address, like you@example.com, or a mobile number that starts with + and its country code.") : phoneMsg(o.contact, num), "contact"]); }
       { const L = normLink(o.link); if (L.error) E.push([L.error, "link"]); else if (tooLong(L.value, LINK_MAX)) E.push([`That link is longer than ${LINK_MAX} characters. Take out the question mark in it and everything after it.`, "link"]); }
       { const n = tooLong(o.note, NOTE_MAX); if (n) E.push([`Your note has ${n} characters and ${NOTE_MAX} fit. Shorten it here, and tell the co-host you choose the rest.`, "note"]); }
@@ -913,7 +952,7 @@
       if (Date.now() - shownAt < 4000) { shownAt = 0; return showErr(err, "That was very quick. Check your answers, then press Send my request again."); }
       if (via.state === "asking") return showErr(err, "Still checking the link you opened. Wait a moment, read the line at the top of the form, then press Send my request again.");
       if (via.state === "failed") return via.gate(err);
-      const region = String(o.region || "").trim(), country = String(o.country || "").trim(), c = contactOf(o.contact);
+      const region = String(o.region || "").trim(), country = String(o.country || "").trim(); { const r = phoneFull(o.contact, o.contact_cc); if (r.kind === "ok") o.contact = r.value; } const c = contactOf(o.contact);
       const typed = String(o.place || "").trim(), place = placeSent(typed, region);
       if (!sb) return showErr(err, "We could not reach Pairhost. Check your connection and try again.");
       if (err && err.textContent) showErr(err, ""); sending = true; b.setAttribute("aria-disabled", "true"); b.textContent = "Sending..."; sayLive("Sending your request");   // aria-disabled, not disabled: the button keeps the keyboard focus
@@ -1753,7 +1792,7 @@
     return main;
   }
   const DRAFT_DAYS = 30;
-  const WZ_TAB = ["full_name", "display_name", "email", "phone", "mk_phone"];
+  const WZ_TAB = ["full_name", "display_name", "email", "phone", "phone_cc", "mk_phone"];
   const wzStore = (k, d) => { const key = `sh_${k}_wiz`; if (!STORE.app || k !== "cohost") return localStorage.setItem(key, JSON.stringify(d));
     const far = { ...d }, near = {}; WZ_TAB.forEach((f) => { if (f in far) { near[f] = far[f]; delete far[f]; } }); localStorage.setItem(key, JSON.stringify(far)); sessionStorage.setItem(key, JSON.stringify(near)); };
   const wzRead = (k) => { const key = `sh_${k}_wiz`, d = JSON.parse(localStorage.getItem(key) || "{}") || {}; if (STORE.app && k === "cohost" && Object.keys(d).length) try { Object.assign(d, JSON.parse(sessionStorage.getItem(key) || "{}")); } catch (_) {} return d; };
@@ -1810,7 +1849,8 @@
   let FIELD_N = 0;
   function fieldLabelled(label, input, hint) {
     const h = hint ? el("span", { class: "hint", id: "fh" + (++FIELD_N) }, hint) : null;
-    if (input && input.matches && input.matches("input,select,textarea") && typeof label === "string") { input.setAttribute("aria-label", label); if (h) { input.setAttribute("aria-describedby", h.id); input.dataset.hintId = h.id; } }
+    const ctl = input && input.matches && input.matches(".phone-row") ? input.querySelector("input") : input;
+    if (ctl && ctl.matches && ctl.matches("input,select,textarea") && typeof label === "string") { ctl.setAttribute("aria-label", label); if (h) { ctl.setAttribute("aria-describedby", h.id); ctl.dataset.hintId = h.id; } }
     return el("label", {}, label, input, h);
   }
   const checks = (name, items, selected = []) => el("div", { class: "checks" }, items.map((s) => { const [v, l] = Array.isArray(s) ? s : [s, s]; return el("label", {}, el("input", { type: "checkbox", name, value: v, checked: selected.includes(v) }), l); }));
@@ -2232,9 +2272,10 @@
     let joinFacts = null;
     if (i === 0 && !short) { form.append(accountStep(d), el("button", { class: "btn primary lg", type: "submit" }, "Continue")); form.onsubmit = next(async () => { if (!sb) throw new Error("We could not reach Pairhost. Check your connection and try again."); await ensureAccount(d, "cohost"); }); }
     if (short) { const sel = d.towns || []; const joinErr = formErr(); form.noValidate = true;
+      const phone = S.user ? null : phoneBox(el("input", { type: "tel", name: "phone", autocomplete: "tel", inputmode: "tel", placeholder: "Number", value: d.phone || "" }), "phone_cc", true);
       form.classList.add("numbered");
       form.append(el("h2", { class: "form-sec" }, S.user ? "Your business" : "Your account"), S.user ? el("div", { class: "note" }, `Signed in as ${S.user.email}. This account has no co-host profile yet; the form below makes it.`) : el("div", { class: "stack" }, refNote(), appleButton(curPath()), el("div", { class: "two" }, field("Your name", el("input", { name: "full_name", required: true, autocomplete: "name", value: d.full_name || "" }), "Owners do not see your name until they choose you, unless you give them your own request link. They then see your first name and last initial. You can change that later in Edit profile."), field("Business name", el("input", { name: "business_name", required: true, value: d.business_name || "" }), "Working solo? Use your own name.")),
-          el("div", { class: "two" }, field("Email", el("input", { type: "email", name: "email", required: true, autocomplete: "email", value: d.email || "" }), "For signing in. An owner sees it only after they choose you."), field("Mobile phone (optional)", el("input", { type: "tel", name: "phone", autocomplete: "tel", inputmode: "tel", placeholder: "+ country code and number", value: d.phone || S.profile?.phone || "" }), "Any country. Start with the country code. Owners see it only after they choose you.")),
+          el("div", { class: "two" }, field("Email", el("input", { type: "email", name: "email", required: true, autocomplete: "email", value: d.email || "" }), "For signing in. An owner sees it only after they choose you."), field("Mobile phone (optional)", phone.row, "Any country. Choose the code, then type the number. Owners see it only after they choose you.")),
           field("Password", el("input", { type: "password", name: "password", required: true, minlength: 8, placeholder: "8+ characters", autocomplete: "new-password" }), "At least 8 characters.")),
         S.user ? field("Business name", el("input", { name: "business_name", required: true, value: d.business_name || "" }), "Working solo? Use your own name.") : null,
         el("h2", { class: "form-sec" }, "Where do you work?"),
@@ -2250,16 +2291,16 @@
       wireWorkMode(form); applyInputHints(form); nameGroups(form, ["work_on", "services", "remote_services"]);
       { const whose = S.user?.id, keep = () => { if (whose && S.user?.id !== whose) return;   /* the account left while this timer waited: its draft is gone and stays gone */ try { const o = readForm(form); delete o.password; Object.assign(d,  /* saveWz leaves the password out of storage; d keeps it for a submit in flight */ o); d.work_on = [].concat(o.work_on || []); if (form._areas) d.areas = form._areas.read(true); saveWz("cohost"); } catch (_) {} };
         const later = () => keepSoon(form, keep, 400); form.addEventListener("input", later); form.addEventListener("change", later); }
-      { const ph = form.querySelector("input[name=phone]"), ct = form.querySelector("select[name=area_country_0]");
-        const eg = () => { if (!ph) return; ph.placeholder = ct && form.querySelector("input[name=work_on][value=onsite]:checked") ? countryEg(ct.value)[1] : "+ country code and number"; };
-        form.addEventListener("input", eg); form.addEventListener("change", eg); eg(); }
+      if (!S.user) { phone.start(d.phone_cc);   // the picker follows the country they work in on site, until they choose a code themselves
+      const near = () => { const ct = form.querySelector("select[name=area_country_0]"); if (ct && ct.value && form.querySelector("input[name=work_on][value=onsite]:checked")) phone.follow(ct.value); };
+      form.addEventListener("change", near); near(); }
       const check = (o) => {
         const E = [];
         if (!S.user) {
           if (!nameOk(o.full_name)) E.push(["Type your name.", "full_name"]);
           if (String(o.business_name || "").trim().length < 2) E.push(["Type your business name, or your own name if you work solo.", "business_name"]);
           if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(o.email || "").trim())) E.push(["Type the email you will sign in with.", "email"]);
-          if (o.phone && !phoneOk(o.phone)) { const eg = form.querySelector("input[name=phone]").placeholder; E.push([phoneMsg(o.phone, /\d/.test(eg) ? eg : "") + " Or leave it empty.", "phone"]); }
+          { const r = phoneFull(o.phone, o.phone_cc); if (r.kind !== "ok" && r.kind !== "empty") E.push([codeMsg(r.kind) + " Or leave it empty.", "phone"]); }
           if (String(o.password || "").length < 8) E.push(["Choose a password of at least 8 characters.", "password"]);
         } else if (String(o.business_name || "").trim().length < 2) E.push(["Type your business name, or your own name if you work solo.", "business_name"]);
         const on = [].concat(o.work_on || []);
@@ -2279,10 +2320,11 @@
       col.append(formProgress(form, [{ fields: ["full_name", "business_name", "email", "phone", "password"] }, { fields: ["work_on"], need: someWork }, { fields: ["services", "remote_services"], prefix: "area_", need: someWork }, { fields: ["years_experience", "homes_now", "fee_kind", "fee_pct_low", "fee_pct_high", "fee_flat_low", "fee_flat_high", "fee_currency"] }], check));
       form.onsubmit = async (e) => { e.preventDefault(); const b = form.querySelector("button[type=submit]"); if (b.disabled || !validate()) return; const ready = b.textContent; joining = true; b.disabled = true; b.textContent = "Joining..."; const press = mark(b); showErr(joinErr, "");
         const wait = el("p", { class: "fine", style: "text-align:left;margin:8px 0 0" }, "Saving your profile. This can take up to a minute on a slow line."); (b.closest(".row-btns") || b).after(wait); sayLive(wait.textContent);
+        track("join_press");   // every answer is there and Join was pressed; join_submit or join_refused follows
         try { if (!sb) throw new Error("We could not reach Pairhost. Check your connection and try again."); const o = readForm(form); Object.assign(d, o);
           const on = [].concat(o.work_on || []); d.work_on = on; const onsite = on.includes("onsite"), remote = on.includes("remote");
           const areas = onsite ? form._areas.read() : []; d.areas = areas; const mode = onsite && remote ? "both" : remote ? "remote" : "onsite";
-          let ph = null; if (o.phone) { ph = anyPhone(o.phone); d.phone = ph; }
+          let ph = null; if (o.phone) { ph = phoneFull(o.phone, o.phone_cc).value || null; d.phone = ph; }
           const fresh = !S.user;
           if (fresh) { const { data: jc } = await sb.rpc("cohost_join_check"); if (jc && jc.ok === false) throw new Error(jc.message); }
           await ensureAccount(d, "cohost"); if (!S.user) throw new Error("Could not sign you in. Try again.");
@@ -2298,7 +2340,7 @@
           track("cohost_profile_submitted", { areas: areas.length, short: true, mode }); track("join_submit");
           { const { error: pe } = await onceMore(() => sb.from("profiles").update({ role: S.profile?.role === "owner" ? "both" : "cohost", ...(ph ? { phone: ph } : {}) }).eq("id", S.user.id), undefined, press); if (pe && ph) phoneLost(S.user.id); }
           WZ.cohost = { done: true }; saveWz("cohost"); await loadMe(); await loadData(); (press.place === PLACE ? render : rerender)();
-        } catch (err) { b.disabled = false; b.textContent = ready; refocus(b); showErr(joinErr, err && err.said ? err.message : netText(err && err.message) ? saveFailText("Your profile", err) : /too many (requests|sign-ups)/i.test(String(err && err.message)) ? plainErr(err) : authText(err)); } finally { joining = false; wait.remove(); } }; }
+        } catch (err) { b.disabled = false; b.textContent = ready; refocus(b); showErr(joinErr, err && err.said ? err.message : netText(err && err.message) ? saveFailText("Your profile", err) : /too many (requests|sign-ups)/i.test(String(err && err.message)) ? plainErr(err) : authText(err)); { const m = String((err && err.message) || ""); track("join_refused", { why: errKind(m) || (/already/i.test(m) ? "exists" : "said") }); } } finally { joining = false; wait.remove(); } }; }
     if (!short && i === 1) { form.append(el("div", { class: "two" }, field("Business name", el("input", { name: "business_name", required: true, value: d.business_name || "" }), "Working solo? Use your own name."), field("Name the owner sees", el("input", { name: "display_name", required: true, value: d.display_name || shortName(d.full_name || S.profile?.full_name || ""), placeholder: "First name and last initial" }), "The owner sees it after they choose you.")),
       el("div", { class: "row-btns" }, el("span", {}), el("button", { class: "btn primary lg", type: "submit" }, "Continue"))); form.onsubmit = next(); }
     if (!short && i === 2) {
