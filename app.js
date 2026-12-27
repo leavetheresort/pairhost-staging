@@ -1849,9 +1849,9 @@
   let FIELD_N = 0;
   function fieldLabelled(label, input, hint) {
     const h = hint ? el("span", { class: "hint", id: "fh" + (++FIELD_N) }, hint) : null;
-    const ctl = input && input.matches && input.matches(".phone-row") ? input.querySelector("input") : input;
+    const row = !!(input && input.matches && input.matches(".phone-row")), ctl = row ? input.querySelector("input") : input; if (row) ctl.id = "in" + (++FIELD_N);
     if (ctl && ctl.matches && ctl.matches("input,select,textarea") && typeof label === "string") { ctl.setAttribute("aria-label", label); if (h) { ctl.setAttribute("aria-describedby", h.id); ctl.dataset.hintId = h.id; } }
-    return el("label", {}, label, input, h);
+    return el("label", row ? { for: ctl.id } : {}, label, input, h);
   }
   const checks = (name, items, selected = []) => el("div", { class: "checks" }, items.map((s) => { const [v, l] = Array.isArray(s) ? s : [s, s]; return el("label", {}, el("input", { type: "checkbox", name, value: v, checked: selected.includes(v) }), l); }));
   const radios = (name, items, selected) => el("div", { class: "checks" }, items.map(([v, l]) => el("label", {}, el("input", { type: "radio", name, value: v, checked: selected === v, required: true }), l)));
