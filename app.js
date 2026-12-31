@@ -247,6 +247,19 @@
       if (location.hash.length > 1) setTimeout(() => { const t = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (t) t.scrollIntoView(); }, 50); }
     return page;
   }
+  const faqSlug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  function faqFolds() {
+    const at = (location.hash || "").slice(1), open = new Set((history.state && history.state.open) || []).add(at), folds = [];
+    const note = (hash) => { try { history.replaceState({ ...(history.state || {}), open: folds.filter((d) => d.open).map((d) => d.id) }, "", hash === undefined ? location.href : hash || location.pathname + location.search); } catch (_) {} };
+    const item = (q, body, attrs) => { const id = faqSlug(q);
+      const fold = el("details", { class: "faq-item", id, open: open.has(id), ontoggle: (e) => { if (e.target.isConnected) note(); }, ...attrs },
+        el("summary", { onclick: (e) => { const shut = !e.currentTarget.parentElement.open; if (shut) note("#" + id); else if (location.hash === "#" + id) note(""); } }, el("h3", {}, q)), body);
+      folds.push(fold); return fold; };
+    const land = () => { if (!at) return;
+      setTimeout(() => { const t = document.getElementById(at); if (t && (history.state || {}).y == null) t.scrollIntoView(); }, 50);
+      if (document.readyState !== "complete") window.addEventListener("load", () => { const y = (history.state || {}).y; if (y != null) setTimeout(() => window.scrollTo(0, y), 60); }, { once: true }); };
+    return { open, folds, item, land };
+  }
   const seesGrid = () => el("section", { class: "help-sees", "aria-labelledby": "sees-h" }, el("h2", { id: "sees-h" }, "Who sees what, and when"),
     el("p", { class: "lead-sm" }, "Details are shared at one moment: when an owner chooses a co-host."),
     el("div", { class: "sides" },
@@ -264,16 +277,11 @@
     const groups = [...new Set(faq.map((f) => f.g))];
     const gid = (g) => "g-" + g.toLowerCase().replace(/\W+/g, "-");
     const gico = { "For owners": "owner", "For co-hosts": "cohost", Account: "lock" };
-    const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), at = location.hash.slice(1), open = new Set((history.state && history.state.open) || []).add(at);
-    const note = (hash) => { try { history.replaceState({ ...(history.state || {}), open: [...page.querySelectorAll("details.faq-item[open]")].map((d) => d.id) }, "", hash === undefined ? location.href : hash || location.pathname + location.search); } catch (_) {} };
-    const item = (f) => { const id = slug(f.q);
-      return el("details", { class: "faq-item", id, open: open.has(id), ontoggle: (e) => { if (e.target.isConnected) note(); } },
-        el("summary", { onclick: (e) => { const shut = !e.currentTarget.parentElement.open; if (shut) note("#" + id); else if (location.hash === "#" + id) note(""); } }, el("h3", {}, f.q)), f.a.split("\n").map((t) => el("p", {}, t))); };
-    const all = "onbeforematch" in window ? null : el("button", { class: "btn help-all", type: "button", onclick: () => { page.querySelectorAll("details.faq-item").forEach((d) => { d.open = true; }); all.remove(); } }, "Open all answers");
-    if (at) setTimeout(() => { const t = document.getElementById(at); if (t && (history.state || {}).y == null) t.scrollIntoView(); }, 50);
-    if (at && document.readyState !== "complete") window.addEventListener("load", () => { const y = (history.state || {}).y; if (y != null) setTimeout(() => window.scrollTo(0, y), 60); }, { once: true });
+    const F = faqFolds(), item = (f) => F.item(f.q, f.a.split("\n").map((t) => el("p", {}, t)));
+    const all = "onbeforematch" in window ? null : el("button", { class: "btn help-all", type: "button", onclick: () => { F.folds.forEach((d) => { d.open = true; }); all.remove(); } }, "Open all answers");
+    F.land();
     const page = el("div", { class: "wrap board doc help-doc" }, el("span", { class: "eyebrow" }, "Help"), el("h1", {}, "Quick answers"), el("p", { class: "lead" }, "Short answers for owners and co-hosts."),
-      el("div", { class: "help-jump" }, groups.map((g) => el("a", { class: "sx-chip", href: "#" + gid(g), onclick: (e) => { e.preventDefault(); const t = document.getElementById(gid(g)); if (t) { t.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth" }); t.setAttribute("tabindex", "-1"); t.focus({ preventScroll: true }); } } }, ico(gico[g] || "question"), g))), faq.every((f) => open.has(slug(f.q))) ? null : all,
+      el("div", { class: "help-jump" }, groups.map((g) => el("a", { class: "sx-chip", href: "#" + gid(g), onclick: (e) => { e.preventDefault(); const t = document.getElementById(gid(g)); if (t) { t.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth" }); t.setAttribute("tabindex", "-1"); t.focus({ preventScroll: true }); } } }, ico(gico[g] || "question"), g))), faq.every((f) => F.open.has(faqSlug(f.q))) ? null : all,
       ...groups.map((g) => [el("h2", { id: gid(g) }, g), el("div", { class: "help-group" }, faq.filter((f) => f.g === g).map(item))]).flat(),
       seesGrid(),
       el("div", { class: "guide-cta help-end" }, el("h2", {}, "Still stuck?"), el("p", {}, "Write to ", el("a", { href: "mailto:support@pairhost.co" }, "support@pairhost.co"), " and say what you were trying to do."), el("div", { class: "row-btns" }, el("a", { class: "btn primary", href: "/request" }, "Find a co-host"), el("a", { class: "btn", href: "/cohosts" }, "Join as a co-host"))));
@@ -556,7 +564,7 @@
     if (!full && more && !soon) out.push(comeBackText());
     return out.length ? out : null;
   }
-  const chooseHead = (intro, ready, open, more, untilDay, untilWhen) => !intro ? ["Compare them", null] : [ready ? "Choose another co-host" : "Other co-hosts",
+  const chooseHead = (intro, ready, open, more, untilDay, untilWhen, passed) => !intro ? (ready !== 1 ? ["Compare them", null] : more ? [passed ? "Their card" : "Your first co-host", "More co-hosts may still put themselves forward, up to three in all."] : ["Their card", null]) : [ready ? "Choose another co-host" : "Other co-hosts",
     !untilDay ? null : !open ? `The time to choose another co-host ended on ${untilDay}.` : ready ? `Not the right fit? You can still choose another until ${untilWhen}.` : more ? `If another co-host comes forward, you can choose them until ${untilWhen}.` : null];
   const clockNote = (...a) => { const l = clockLines(...a);
     return l ? el("div", { class: "note clock-note", role: "note" }, el("p", {}, l.join(" ")), el("p", { class: "fine" }, (/\d:\d\d(?!.*, your time)/.test(l.join(" ")) ? "Times are your local time. " : "") + "This page updates by itself while it is open.")) : null; };
@@ -730,9 +738,7 @@
   const SRC = { fee: "https://www.airbnb.com/host/co-hosts", req: "https://www.airbnb.com/help/article/3727", where: "https://www.airbnb.com/help/article/3378" };
   const extLink = (href, text) => el("a", { href, target: "_blank", rel: "noopener" }, text);
   const dlist = (cls, rows) => el("dl", { class: cls }, rows.map(([k, ...v]) => el("div", {}, el("dt", {}, k), v.map((x) => el("dd", {}, x)))));
-  function qaSec(s, ...extra) {
-    const id = s.id + "-h";
-    return el("section", { class: "qa", "data-qa": s.id, "aria-labelledby": id }, el("div", { class: "qa-grid" }, el("h2", { class: "q", id }, s.q), el("div", { class: "a" },
+  const qaParts = (s, ...extra) => [
       s.say ? el("p", { class: "say" }, s.say) : null,
       s.rows ? dlist("svc", s.rows) : null,
       s.steps ? el("ol", { class: "steps" }, s.steps.map((t) => el("li", {}, el("h3", {}, t)))) : null,
@@ -740,7 +746,10 @@
       s.ticks ? el("ul", { class: "ticks" }, s.ticks.map((t) => el("li", {}, t))) : null,
       (s.p || []).map((t) => el("p", {}, t)),
       s.help ? el("p", { class: "fine" }, "More answers in ", el("a", { href: "/help" }, "Help"), ".") : null,
-      ...extra)));
+      ...extra];
+  function qaSec(s, ...extra) {
+    const id = s.id + "-h";
+    return el("section", { class: "qa", "data-qa": s.id, "aria-labelledby": id }, el("div", { class: "qa-grid" }, el("h2", { class: "q", id }, s.q), el("div", { class: "a" }, qaParts(s, ...extra))));
   }
   const readSec = (r) => qaSec(r, el("ul", { class: "jl-links" }, r.links.map(([href, text]) => el("li", {}, el("a", { href }, text)))));
   function choosingSample() {
@@ -1248,7 +1257,7 @@
     else if (s.state === "closed" && clock && clock.closed_by_pairhost) { h = "This request is closed"; p = "Pairhost closed this request, and it is no longer offered to co-hosts. Write to support@pairhost.co if you think this is a mistake."; }
     else if (s.state === "closed") { h = "This request is closed"; p = removed > 0 && s.choose_until ? `The co-host you were introduced to is no longer on Pairhost, and the time to choose another ended on ${dayLong(s.choose_until)}. You can send a new request at any time.` : s.unchosen && chooseBy ? `This request closed because no co-host was chosen by ${chooseBy}. You can send a new one whenever you like.` : !clock ? closedByOwnerText(null)[1] : +s.offered >= 6 ? "It was offered to as many co-hosts as one request can be, and none is waiting for your choice. You can send a new request at any time." : "It was offered to co-hosts who fit, and none is waiting for your choice. You can send a new request at any time."; }
     else if (removed > 0 && !ready.length) { h = removed > 1 ? "The co-hosts you chose are no longer on Pairhost" : "The co-host you chose is no longer on Pairhost"; p = s.choose_open ? "Nobody else has been introduced to you. You can choose another co-host here once one puts themselves forward." : "The time to choose has ended. You can send a new request at any time."; }
-    else if (ready.length) { h = `${pl(ready.length, "co-host is", "co-hosts are")} ready for you to choose from`; p = "They appear below without a name or contact details. Press Introduce me on a co-host to share your name and contact details with them and see theirs. You can choose more than one."; }
+    else if (ready.length) { h = `${pl(ready.length, "co-host is", "co-hosts are")} ready for you to choose from`; p = ready.length === 1 && !intro ? "This co-host appears below without a name or contact details. Press Introduce me to share your name and contact details with them and see theirs." : "They appear below without a name or contact details. Press Introduce me on a co-host to share your name and contact details with them and see theirs. You can choose more than one."; }
     else if (s.open_offers > 0) { h = `Offered to ${s.open_offers} co-host${s.open_offers === 1 ? "" : "s"}`; p = "Co-hosts who fit your request can see it now, without your name or contact details. They can put themselves forward, and each one who does appears here as a card. No co-host gets your name or contact details unless you choose them."; }
     else if (s.offered > 0) { h = "Still open"; p = "No co-host is waiting for your choice right now. Your request stays open and is offered to co-hosts who fit as they join."; }
     else if (s.fit_count === 0) [h, p] = noFitText(s, clock && clock.region_counts);
@@ -1340,7 +1349,7 @@
     const held = !!(L && L.only && (L.top || ready.length || intro));   // sent through a co-host's link: nobody else can come forward until the owner asks for others
     const clockBox = allChosen ? null : clockNote(viaRaw && viaRaw.state === "gone" ? { ...s, open_offers: +viaRaw.others_open || 0 } : L && L.only && viaRaw.can_open ? { ...s, only_linked: true } : s, clock, ready.length + acc.length, fcap, intro, ready.length, more && !held);
     if (ready.length > 1) wrap.classList.add("status-wide");
-    const head = chooseHead(intro, ready.length, s.choose_open === true, more && !held, untilDay, untilWhen);
+    const head = chooseHead(intro, ready.length, s.choose_open === true, more && !held && !(!intro && L && L.none && s.fit_count != null), untilDay, untilWhen, +s.passed > 0);   // nobody else fits: no line about more to come. Someone passed: they may have come forward and withdrawn, so this card is not called the first
     const choose = allChosen ? el("p", { class: "lead-sm all-chosen" }, `You chose all ${fcap === 3 ? "three" : fcap} co-hosts who put themselves forward.`) : !(ready.length || (intro && (s.choose_open || untilDay))) ? null : el("section", { class: "choose" + (ready.length > 1 ? " wide" : ""), "aria-labelledby": "choose-h" },
       el("h2", { id: "choose-h" }, head[0]),
       head[1] || (intro && ready.length && s.choose_open && chooseBy) ? el("p", { class: "lead-sm" }, head[1] || `Choose by ${byWhen}.`) : null,
@@ -2378,34 +2387,32 @@
     wzOwned("cohost"); if (d.done) return cohostDone();   // whose it is first: another account, or nobody signed in, gets the form and not somebody else's Submitted page
     if (S.user && S.meState === "error") return accountError();
     const editing = !!(S.user && S.myCohost), short = !editing; // a signed-out visitor always gets the two-step flow with the account fields first
-    if (!editing && !WZ_SEEN.cohost && wzHasDraft(d)) return wzResumeCard("cohost", h1, "co-host profile");
-    WZ_SEEN.cohost = true;
-    const steps = short ? ["Join"] : ["Business", "Where", "Your work and fee"]; const i = short ? 0 : editStep(d); // editing: internal steps 1 to 3 (cleanup v219: only what the matcher and the request flow read)
-    if (short) { funnel("join_view"); funnel(`join_step_${i + 1}`); }
+    const resume = !editing && !WZ_SEEN.cohost && wzHasDraft(d); if (resume && S.user) return wzResumeCard("cohost", h1, "co-host profile");
+    if (!resume) WZ_SEEN.cohost = true;
+    const steps = short ? ["Join"] : ["Business", "Where", S.myCohost && S.myCohost.facts_at == null ? "Your work" : "Your work and fee"]; const i = short ? 0 : editStep(d); // editing (no fee was ever given, so step 3 names none): internal steps 1 to 3 (cleanup v219: only what the matcher and the request flow read)
+    if (short && !resume) { funnel("join_view"); funnel(`join_step_${i + 1}`); }
     const J = JOIN_COPY;
-    const toForm = () => { const f = col.querySelector("input[name=work_on]"); (f || col).scrollIntoView({ block: f ? "center" : "start", behavior: reducedMotion() ? "auto" : "smooth" }); if (f) f.focus({ preventScroll: true }); };
-    const slim = short && (!!S.user || wzHasDraft(d)); // signed in, or carrying on with a saved draft: past the pitch already, so the form comes straight after the heading
+    const slim = short && (!!S.user || wzHasDraft(d)); // signed in, or carrying on with a saved draft: the heading and the form come first; a visitor who is not signed in keeps the answers under them
     const col = short ? el("div", { class: "req-main" }) : null;
     const toRemote = () => remote ? null : el("p", { class: "fine jl-remote" }, REMOTE_COPY.from + " ", el("a", { href: REMOTE_COPY.path }, REMOTE_COPY.fromLink));
-    const top = (sub, rules) => el("div", { class: "jl-copy" }, el("p", { class: "eyebrow" }, J.eyebrow), el("h1", {}, h1), el("p", { class: "sub" }, sub),
-      el("ul", { class: "jl-rules" }, rules.map((t) => el("li", {}, ico("check"), el("span", {}, t)))),
-      el("div", { class: "hm-cta" }, el("button", { class: "btn primary lg", type: "button", onclick: toForm }, "Join as a co-host")),
-      el("p", { class: "fine" }, J.fine), toRemote());
+    const top = (sub) => el("header", { class: "jl-hero jl-solo" }, el("div", { class: "jl-copy" }, el("p", { class: "eyebrow" }, J.eyebrow), el("h1", {}, h1), el("p", { class: "sub" }, sub), el("p", { class: "fine" }, J.fine)));
     const under = () => [el("h2", { class: "say jl-formhd", id: "join-form" }, J.form), el("div", { class: "req-layout single" }, col)];
+    const after = (rules, list, extra, ...tail) => { const F = faqFolds();
+      const box = el("div", { class: "jl-after" }, el("ul", { class: "jl-rules" }, rules.map((t) => el("li", {}, ico("check"), el("span", {}, t)))), toRemote(),
+        el("div", { class: "help-doc" }, el("div", { class: "help-group" }, list.map((s) => F.item(s.q, el("div", { class: "qa" }, el("div", { class: "a" }, qaParts(s, ...extra(s)))), { "data-qa": s.id })))),
+        ...tail);
+      if (!slim || resume) F.land(); return box; };   // after Continue the page stays on the form
+    const answers = () => remote
+      ? after(REMOTE_COPY.rules, REMOTE_COPY.qa, (s) => [s.links ? el("ul", { class: "jl-links" }, s.links.map(([href, text]) => el("li", {}, el("a", { href }, text)))) : null])
+      : after(J.rules, J.qa, (s) => [
+        s.id === "jl-why" ? el("p", { class: "fine" }, "Airbnb's rules are from its Help Centre, read 21 December 2026: ", extLink(SRC.req, "requirements to join"), " and ", extLink(SRC.where, "where the network runs"), ".") : null,
+        s.id === "jl-see" ? requestSample() : null,
+        s.id === "jl-cost" ? el("p", { class: "jl-more" }, el("a", { class: "btn btn-arrow", href: "/pricing" }, "Pricing in full")) : null], readSec(J.read));
+    if (resume) { const card = wzResumeCard("cohost", h1, "co-host profile"); card.append(answers()); return card; }
     const wrap = slim
-      ? el("div", { class: "wrap cohost-one" }, el("header", { class: "lhead" }, el("p", { class: "eyebrow" }, J.eyebrow), el("h1", {}, h1), el("p", { class: "sub" }, J.fine), toRemote()), el("div", { class: "req-layout single" }, col))
-      : short && remote
-      ? el("div", { class: "wrap cohost-one join-landing" }, el("header", { class: "jl-hero jl-solo" }, top(REMOTE_COPY.sub, REMOTE_COPY.rules)),
-          REMOTE_COPY.qa.map((s) => qaSec(s, s.links ? el("ul", { class: "jl-links" }, s.links.map(([href, text]) => el("li", {}, el("a", { href }, text)))) : null)),
-          ...under())
+      ? el("div", { class: "wrap cohost-one" }, el("header", { class: "lhead" }, el("p", { class: "eyebrow" }, J.eyebrow), el("h1", {}, h1), el("p", { class: "sub" }, J.fine), toRemote()), el("div", { class: "req-layout single" }, col), S.user ? null : answers())
       : short
-      ? el("div", { class: "wrap cohost-one join-landing" },
-          el("header", { class: "jl-hero" }, top(J.sub, J.rules), requestSample()),
-          J.qa.map((s) => qaSec(s,
-            s.id === "jl-why" ? el("p", { class: "fine" }, "Airbnb's rules are from its Help Centre, read 21 December 2026: ", extLink(SRC.req, "requirements to join"), " and ", extLink(SRC.where, "where the network runs"), ".") : null,
-            s.id === "jl-cost" ? el("p", { class: "jl-more" }, el("a", { class: "btn btn-arrow", href: "/pricing" }, "Pricing in full")) : null)),
-          readSec(J.read),
-          ...under())
+      ? el("div", { class: "wrap cohost-one join-landing" }, top(remote ? REMOTE_COPY.sub : J.sub), ...under(), answers())
       : el("div", { class: "wrap wizard cohost-one" }, el("h1", {}, "Edit your co-host profile"), el("p", { class: "sub" }, "Three short steps. What you enter here decides which requests are offered to you, apart from those sent through your own link. Owners see your name and contact details only after they choose you, or your first name and last initial if they used your request link."), stepper(steps, i - 1), el("p", { class: "qstep-n" }, `Step ${i} of ${steps.length}`),
           (i === 1 || EDIT_KEPT || !(history.state || {}).in) && (d.typed || []).length ? el("div", { class: "note", style: "margin:0 0 16px", "data-unsaved": "" }, el("p", { style: "margin:0 0 10px" }, "Changes you made here before and did not save are filled in. They count once you press Save changes at the end."), el("button", { class: "btn", type: "button", onclick: () => { WZ.cohost = { step: 1 }; saveWz("cohost"); render(); } }, "Go back to my saved profile")) : null);
     const form = wizardForm();
@@ -3309,7 +3316,7 @@
   }
   function stripPurchaseUI(root) {
     if (!isIOSShell() || !root) return;
-    root.querySelectorAll('a[href="/pricing"], [data-qa="jl-cost"], [data-qa="cost"]').forEach((n) => n.remove());
+    root.querySelectorAll('a[href="/pricing"], [data-qa="jl-cost"], [data-qa="rc-cost"], [data-qa="cost"]').forEach((n) => n.remove());
   }
   function viewUnsubscribed() { const st = new URLSearchParams(location.search).get("s"); setMeta("Unsubscribed · Pairhost", "Email preferences", "/unsubscribed"); return (el("div", { class: "wrap board", style: "max-width:560px" }, el("h1", {}, st === "ok" ? "You are unsubscribed" : "That link did not work"), el("p", { class: "lead" }, st === "ok" ? "You will not get Pairhost news by email. " + (mailOn() ? "Emails about your own requests still arrive." : "Pairhost sends no other email today.") : "The unsubscribe link was incomplete or could not be saved. " + (mailOn() ? "" : "Pairhost sends no email today. ") + "To stop Pairhost news by email, write to support@pairhost.co."), el("a", { class: "btn primary", href: "/preferences" }, "Notices"))); }
   function setMeta(title, description, path) {

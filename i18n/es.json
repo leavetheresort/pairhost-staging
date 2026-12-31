@@ -1870,7 +1870,7 @@
 "Example sum: {range} percent of {total} is {high}":"Ejemplo de cálculo: el {range} por ciento de {total} es {high}",
 "Counted on":"Se calcula sobre",
 "Costs extra":"Se cobra aparte",
-"The example sum is not your income or a promise. Every card uses the same made-up booking: the guest pays 1,000, the booking site keeps 150 and cleaning is 100.":"La cuenta de ejemplo no es su ingreso ni una promesa. Todas las tarjetas usan la misma reserva inventada: el huésped paga 1,000, el sitio de reservas se queda con 150 y la limpieza cuesta 100.",
+"The example sum is not your income or a promise. Every card uses the same made-up booking: the guest pays 1,000, the booking site keeps 150 and cleaning is 100.":"La cuenta de ejemplo no es su ingreso ni una promesa. Todas las tarjetas usan la misma reserva inventada: el huésped paga mil, el sitio de reservas se queda con 150 y la limpieza cuesta 100.",
 "A flat amount for each booking":"Un monto fijo por cada reserva",
 "{currency} {range} a booking":"{currency} {range} por reserva",
 "What is the percent counted on?":"¿Sobre qué se calcula el porcentaje?",
@@ -1975,5 +1975,11 @@
 "pricing and calendar":"precios y calendario",
 "listing and photo direction":"guía para el anuncio y las fotos",
 "reviews and reporting":"reseñas e informes",
-"coordinating local cleaners and handymen":"coordinación local de limpieza y reparaciones"
+"coordinating local cleaners and handymen":"coordinación local de limpieza y reparaciones",
+"Your first co-host":"Su primer coanfitrión",
+"More co-hosts may still put themselves forward, up to three in all.":"Aún pueden postularse más coanfitriones, hasta tres en total.",
+"This co-host appears below without a name or contact details.":"Este coanfitrión aparece abajo sin nombre ni datos de contacto.",
+"Your work":"Su trabajo",
+"{name}'s card":"Tarjeta de {name}",
+"Required. Choose at least one.":"Obligatorio. Elija al menos una opción."
 }}
