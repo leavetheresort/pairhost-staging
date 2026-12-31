@@ -42,21 +42,23 @@
   </script>
   <script>if(window.top!==window.self){try{window.top.location=window.self.location}catch(e){document.documentElement.style.display="none"}}</script>
   <!-- Language: English unless ?lang=, a choice kept on this device, or the browser's first language says otherwise. Only another language loads i18n.js. -->
-  <style>html.lang-wait body{visibility:hidden}.lang-switch{display:flex;gap:8px;align-items:center}.lang-switch button{font:inherit;background:none;border:0;padding:0 8px;min-height:44px;cursor:pointer;color:inherit;text-decoration:underline}.lang-switch button[aria-pressed="true"]{font-weight:700;text-decoration:none}.nav .lang-switch{display:none}@media(max-width:900px){.nav .lang-switch{display:flex}}.lang-note{max-width:680px;margin:12px auto 0;padding:0 20px}@media(max-width:560px){html[lang="es"] .cmp-name{font-size:13px}}</style>
+  <style>html.lang-wait body{visibility:hidden}.lang-switch{display:flex;flex-wrap:wrap;gap:0 8px;align-items:center}footer .lang-switch:has(button:nth-child(3)){grid-column:1/-1}.lang-switch button{font:inherit;background:none;border:0;padding:0 8px;min-height:44px;cursor:pointer;color:inherit;text-decoration:underline}.lang-switch button[aria-pressed="true"]{font-weight:700;text-decoration:none}.nav .lang-switch{display:none}@media(max-width:900px){.nav .lang-switch{display:flex}}.lang-note{max-width:680px;margin:12px auto 0;padding:0 20px}@media(max-width:560px){html[lang="es"] .cmp-name{font-size:13px}html[lang="pt-BR"] .cmp-name{font-size:12px}}</style>
   <script>
     (function () {
       var LANGS = { en: "English", es: "Español" };   // a new language: site/i18n/<code>.json and one entry here
       var d = document, w = window, html = d.documentElement, lang = "en";
       try {
-        var q = new URLSearchParams(location.search).get("lang"), kept = null;
+        // A tag to one of LANGS by its language: es-AR is es, fr-CA is fr, pt and pt-PT are pt-BR. None: null.
+        var pick = function (tag) { var base = String(tag || "").split("-")[0].toLowerCase(); return Object.keys(LANGS).filter(function (k) { return k.split("-")[0] === base; })[0] || null; };
+        var q = pick(new URLSearchParams(location.search).get("lang")), kept = null;
         try { kept = localStorage.getItem("ph_lang"); } catch (e) {}   // private browsing may refuse storage: the language still works
-        if (q && LANGS.hasOwnProperty(q)) { kept = q; try { localStorage.setItem("ph_lang", q); } catch (e) {} }
+        if (q) { kept = q; try { localStorage.setItem("ph_lang", q); } catch (e) {} }
         var all = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""];
-        var first = String(all[0]).slice(0, 2).toLowerCase();
-        lang = LANGS.hasOwnProperty(kept) ? kept : LANGS.hasOwnProperty(first) ? first : "en";
+        lang = pick(kept) || pick(all[0]) || "en";
         if (lang !== "en") {
           html.lang = lang; w.PH_LANG = lang;
-          w.PH_LOCALE = [].filter.call(all, function (x) { return x.indexOf(lang + "-") === 0; })[0] || (lang === "es" ? "es-419" : lang);
+          // Dates and numbers: the reader's own region of that language (fr-CA, pt-PT), else es-419, or the language itself (fr, pt-BR).
+          w.PH_LOCALE = [].filter.call(all, function (x) { return x.indexOf(lang.split("-")[0] + "-") === 0; })[0] || (lang === "es" ? "es-419" : lang);
           html.classList.add("lang-wait"); setTimeout(function () { html.classList.remove("lang-wait"); }, 2500);
           var s = d.createElement("script"); s.src = "/i18n.js"; s.onerror = function () { html.lang = "en"; html.classList.remove("lang-wait"); }; d.head.appendChild(s);
         }
@@ -107,7 +109,7 @@
   <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
   <link rel="preload" href="/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/allison-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/styles.css?v=230-81ebacd3">
+  <link rel="stylesheet" href="/styles.css?v=231-d9171e8e">
   <link rel="canonical" href="https://pairhost.co/reset">
   
   <meta name="robots" content="noindex">
@@ -145,7 +147,7 @@
     </div>
   </footer>
 
-  <script src="/config.js?v=230-81ebacd3"></script>
+  <script src="/config.js?v=231-d9171e8e"></script>
   <script>
     // Sentry loads after the page is interactive: it only reports errors, so it must not block first paint.
     function shInitSentry() {
@@ -188,8 +190,8 @@
     })();
   </script>
   <script src="/vendor/supabase.min.js"></script>
-  <script src="/data.js?v=230-81ebacd3" onerror="__phBootFail()"></script>
-  <script src="/app.js?v=230-81ebacd3" onerror="__phBootFail()"></script>
+  <script src="/data.js?v=231-d9171e8e" onerror="__phBootFail()"></script>
+  <script src="/app.js?v=231-d9171e8e" onerror="__phBootFail()"></script>
   <script>
     if ("serviceWorker" in navigator && location.protocol === "https:") {
       window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));

@@ -5,20 +5,36 @@
   var ENGLISH_ONLY = /^\/(terms|privacy|guides|blog|check|admin|ask)(\/|\.|$)/;
   var norm = function (s) { return s.replace(/\s+/g, " ").trim(); };
   var esc = function (s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); };
+  function rules(code) {
+    var base = code.split("-")[0];
+    if (base === "es") return {
+      and: function (a, b) { return a + (/^h?i/i.test(b) ? " e " : " y ") + b; },
+      number: "[0-9][0-9.,]*", time: "[0-9]{1,2}:[0-9]{2}",
+      keep: function (s) { return s; },
+      tidy: function (s) { return s.replace(/\ba las 1:/g, "a la 1:"); }
+    };
+    var list = null; try { list = new Intl.ListFormat(code, { type: "conjunction" }); } catch (e) {}
+    return {
+      and: function (a, b) { return list ? list.format([a, b]) : a + " & " + b; },   // "et" in French, "e" in Portuguese
+      number: "[0-9](?:[0-9.,'\u2019]| (?=[0-9]{3}(?![0-9])))*", time: base === "fr" ? "[0-9]{1,2}(?::| h )[0-9]{2}" : "[0-9]{1,2}:[0-9]{2}",
+      keep: function (s) { return s.replace(/([0-9]) (?=[0-9]{3}(?![0-9]))/g, "$1\u202f"); },   // a number is never broken over two lines
+      tidy: base === "pt" ? function (s) { return s.replace(/(^|\s)([\u00e0\u00c0])s (?=0?1:)/g, "$1$2 "); } : base === "fr" ? function (s) { return s.replace(/(co-)(?=h\u00f4te)/gi, "$1\u2060"); } : function (s) { return s; }   // "\u00e0 1:00", one o'clock; "co-h\u00f4te" is never broken after its hyphen
+    };
+  }
   /** The lookup for one language: tr(english) gives the translation, or null. */
   function make(dict, code) {
-    var exact = new Map(), pats = [], seen = new Map(), places = new Map();
+    var exact = new Map(), pats = [], seen = new Map(), places = new Map(), R = rules(code);
     Object.keys(dict.t).forEach(function (k) {
       var v = dict.t[k];
       if (!/\{\w+\}/.test(k)) return exact.set(norm(k), v);
       var names = [], src = norm(k).split(/(\{\w+\})/).map(function (p) {
         var m = /^\{(\w+)\}$/.exec(p); if (!m) return esc(p); names.push(m[1]);
         if (/^x[0-9]$/.test(m[1])) return "([\\uE000-\\uE0FF])";
-        if (m[1] === "low" || m[1] === "high" || m[1] === "range") return "([0-9][0-9.,]*(?: \\S+ [0-9][0-9.,]*)?)";
+        if (m[1] === "low" || m[1] === "high" || m[1] === "range") return "(" + R.number + "(?: \\S+ " + R.number + ")?)";
         if (m[1] === "date") return "(.*[0-9].*?)";
         if (m[1] === "letter") return "([A-C])";
-        if (m[1] === "time") return "([0-9]{1,2}:[0-9]{2}(?: ?[aApP]\\.? ?[mM]\\.?)?)";
-        return m[1] === "n" || m[1] === "total" ? "([0-9][0-9.,]*|[\\uE000-\\uE0FF])" : "(.+?)";
+        if (m[1] === "time") return "(" + R.time + "(?: ?[aApP]\\.? ?[mM]\\.?)?)";
+        return m[1] === "n" || m[1] === "total" ? "(" + R.number + "|[\\uE000-\\uE0FF])" : "(.+?)";
       }).join("");
       pats.push({ re: new RegExp("^" + src + "$"), names: names, to: v, weight: k.replace(/\{\w+\}/g, "").length });
     });
@@ -32,16 +48,17 @@
       var own = /^(.*), your time$/.exec(s); if (own) return part(own[1], depth) + ", " + (exact.get("your time") || "your time");
       var r = look(s, depth) || country(s); if (r !== null) return r;
       var cm = /^(.*), ([^,]+)$/.exec(s); if (cm && country(cm[2])) return part(cm[1], depth) + ", " + country(cm[2]);
-      var hit = function (x) { return look(x, depth) || country(x); }, and = function (a, b) { return a + (/^h?i/i.test(b) ? " e " : " y ") + b; };
+      var hit = function (x) { return look(x, depth) || country(x); };
       var list = s.split(/, (?:and )?/), out = list.map(function (x) {
         var r = hit(x); if (r !== null) return r;
-        for (var at = x.indexOf(" and "); at > 0; at = x.indexOf(" and ", at + 1)) { var l = hit(x.slice(0, at)), m = hit(x.slice(at + 5)); if (l !== null && m !== null) return and(l, m); }
+        for (var at = x.indexOf(" and "); at > 0; at = x.indexOf(" and ", at + 1)) { var l = hit(x.slice(0, at)), m = hit(x.slice(at + 5)); if (l !== null && m !== null) return R.and(l, m); }
         return null;
       });
       if (out.every(function (x) { return x !== null; })) return out.join(", ");
       return s;
     }
     function typed(n, s, depth) {
+      if (n === "n" || n === "total" || n === "low" || n === "high" || n === "range") s = R.keep(s);
       if (n === "email" || n === "business") return s;
       if (n === "name") return /^Co-host [A-C]$/.test(s) ? part(s, depth) : s;
       if ((n === "town" || n === "place") && s.indexOf(", ") < 0 && s !== "your area") return s;
@@ -77,7 +94,7 @@
       var s = norm(String(text)); if (!s || !/[A-Za-z]/.test(s)) return null;
       if (!seen.has(s)) { if (seen.size > 3000) seen.clear(); seen.set(s, look(s, 0) || part(s, 1)); }
       var r = seen.get(s); if (r === null || r === s) return null;
-      r = r.replace(/([ap]\. ?m\.)\./g, "$1").replace(/\ba las 1:/g, "a la 1:");
+      r = R.tidy(r.replace(/([ap]\. ?m\.)\./g, "$1"));
       var raw = String(text); return /^\s*/.exec(raw)[0] + r + /\s*$/.exec(raw)[0];
     }
     return { tr: tr };

@@ -3,7 +3,7 @@
 // A new build reaches people on their next load (v209): pages are fetched with cache "no-cache" (revalidated, so GitHub Pages'
 // 10-minute max-age never serves an old page), the deploy scripts add ?v=<build> to app.js, data.js, config.js and styles.css
 // in every page, and this worker takes over at once (skipWaiting, clients.claim).
-const CACHE = "sh-shell-v230";
+const CACHE = "sh-shell-v231";
 const SHELL = ["/", "/index.html", "/styles.css", "/config.js", "/data.js", "/app.js", "/i18n.js", "/manifest.webmanifest", "/icons/icon-192.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
@@ -38,12 +38,16 @@ self.addEventListener("fetch", (e) => {
   );
 });
 
-// ---------- Notices (Web Push, migration 0075). A push carries only a kind and a random reference, never a sentence, a name, a place or a link. The sentence is chosen here. ----------
+// ---------- Notices (Web Push, migrations 0075 and 0080). A push carries only a kind and a random reference, never a sentence, a name, a place or a link. The sentence is chosen here. ----------
 // The reference leads to the page kept on this device (IndexedDB "ph-notices", written by the page when notices are turned on). An unknown push still shows something true: a browser takes the permission away from a site that stays silent.
 const NOTICES = {
   offer: { title: "A request was offered to you", body: "Each offer closes 24 hours after it is made. Open Pairhost to answer.", url: "/leads" },
   chosen: { title: "An owner chose you", body: "Open Pairhost to see what comes next.", url: "/leads" },
   ready: { title: "A co-host is ready for you to choose from", body: "Open your request page to see what they offer.", url: "/requests" },
+  approved: { title: "Your profile is approved", body: "Open Pairhost to see your dashboard.", url: "/me" },
+  // To the people who approve (0080). What arrived is read on the page, after signing in.
+  request: { title: "A new owner request arrived", body: "Open Pairhost to see it.", url: "/admin" },
+  review: { title: "A co-host is waiting for approval", body: "Open Pairhost to review the profile.", url: "/admin" },
 };
 const OTHER_NOTICE = { title: "There is news on Pairhost", body: "Open Pairhost to see it.", url: "/" };
 const noticePage = (ref) => new Promise((done) => {
