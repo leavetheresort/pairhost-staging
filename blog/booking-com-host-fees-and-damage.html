@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head><meta name="robots" content="noindex,nofollow">
+  <meta charset="utf-8">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <script>
+    // v217: Sentry loads late (after the page is interactive), so failures while the page starts would go unseen. This small script buffers them
+    // (at most 20) until shInitSentry has run and calls shFlushEarlyErrors, which hands them to Sentry with the tag phase=startup. After that
+    // Sentry's own handlers take over and these listeners record nothing, so nothing is reported twice. It never throws.
+    (function () {
+      var q = [], ready = false, w = window;
+      function add(v, type) { try { if (!ready && q.length < 20) q.push({ v: v, type: type }); } catch (e) {} }
+      function clean(u) { try { var x = new URL(u, location.href); return x.origin + x.pathname; } catch (e) { return String(u || ""); } }
+      w.addEventListener("error", function (e) {
+        try {
+          var t = e && e.target;
+          if (t && t !== w && (t.tagName === "SCRIPT" || t.tagName === "LINK")) {
+            var msg = "Failed to load " + t.tagName.toLowerCase() + " " + clean(t.src || t.href);
+            if (!ready) add(msg, "resource");
+            else if (w.Sentry && w.Sentry.captureMessage) w.Sentry.captureMessage(msg, "error");
+            return;
+          }
+          if (!ready) add(e && e.error ? e.error : (e && e.message) || "Unknown error", "onerror");
+        } catch (x) {}
+      }, true);
+      w.addEventListener("unhandledrejection", function (e) { try { if (!ready) add(e ? e.reason : "Unknown rejection", "onunhandledrejection"); } catch (x) {} });
+      w.shFlushEarlyErrors = function () {
+        ready = true;
+        var S = w.Sentry, items = q.splice(0, q.length);
+        if (!S || !S.withScope) return;
+        items.forEach(function (it) {
+          try {
+            S.withScope(function (sc) {
+              sc.setTag("phase", "startup");
+              if (it.v instanceof Error) S.captureException(it.v, { mechanism: { type: it.type === "resource" ? "onerror" : it.type, handled: false } });
+              else S.captureMessage(it.type === "onunhandledrejection" ? "Unhandled promise rejection: " + String(it.v) : String(it.v), "error");
+            });
+          } catch (x) {}
+        });
+      };
+    })();
+  </script>
+  <script>if(window.top!==window.self){try{window.top.location=window.self.location}catch(e){document.documentElement.style.display="none"}}</script>
+  <!-- The languages that have addresses of their own (/es/...), filled in by tools/prerender.py. Empty: none. It stays above the script below, which can only read what comes before it. -->
+  <meta name="ph-lang-addr" content="es pt-BR">
+  <!-- Language: the address decides on a language address; else English unless ?lang=, a choice kept on this device or the browser's first language says otherwise, and an English address of the six then goes on to a live language's own address (translated-pages.md). Only another language loads i18n.js. -->
+  <style>html.lang-wait body{visibility:hidden}.lang-switch{display:flex;flex-wrap:wrap;gap:0 8px;align-items:center}footer .lang-switch:has(button:nth-child(3)){grid-column:1/-1}.lang-switch button{font:inherit;background:none;border:0;padding:0 8px;min-height:44px;cursor:pointer;color:inherit;text-decoration:underline}.lang-switch button[aria-pressed="true"]{font-weight:700;text-decoration:none}.nav .lang-switch{display:none}@media(max-width:900px){.nav .lang-switch{display:flex}}.lang-note{max-width:680px;margin:12px auto 0;padding:0 20px}@media(max-width:560px){html[lang="es"] .cmp-name{font-size:13px}html[lang="pt-BR"] .cmp-name{font-size:12px}}</style>
+  <script>
+    (function () {
+      var LANGS = { en: "English", es: "Español", fr: "Français", "pt-BR": "Português" };   // a new language: site/i18n/<code>.json and one entry here
+      var d = document, w = window, html = d.documentElement, lang = "en";
+      var SIX = /^\/(request|cohosts|remote-co-hosts|help|pricing)?$/, FOLDER = /^\/(es|fr|pt-br)(?=\/|$)\/*/i;   // the six pages with language addresses, and their folders
+      var live = [], app = false;   // live: the languages that have addresses (the tag above); app: the iPhone shell or an installed web app
+      var trim = function (p) { return p.replace(/(.)\/+$/, "$1"); };
+      var query = function () { var s = location.search.slice(1).split("&").filter(function (x) { return x && x.split("=")[0] !== "lang"; }).join("&"); return s ? "?" + s : ""; };   // the rest of the query, as written
+      var save = function (c) { try { localStorage.setItem("ph_lang", c); return true; } catch (e) { return false; } };   // private browsing may refuse storage: the language still works
+      try {
+        // A tag to one of LANGS by its language: es-AR is es, fr-CA is fr, pt and pt-PT are pt-BR. None: null.
+        var pick = function (tag) { var base = String(tag || "").split("-")[0].toLowerCase(); return Object.keys(LANGS).filter(function (k) { return k.split("-")[0] === base; })[0] || null; };
+        var meta = d.querySelector('meta[name="ph-lang-addr"]');
+        live = String((meta && meta.getAttribute("content")) || "").split(" ").filter(function (c) { return LANGS[c]; });
+        app = !!(w.SH_NATIVE && w.SH_NATIVE.platform === "ios") || navigator.standalone === true || !!(w.matchMedia && w.matchMedia("(display-mode: standalone)").matches);
+        var leave = function (to) { w.PH_LEAVING = true; location.replace(to); };   // app.js sees the flag and does not start: nothing is counted or drawn on a page being left
+        var params = new URLSearchParams(location.search), q = pick(params.get("lang")), kept = null, folder = "", addr = "";
+        try { kept = localStorage.getItem("ph_lang"); } catch (e) {}
+        var all = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""];
+        var m = FOLDER.exec(location.pathname), rest = m ? "/" + location.pathname.slice(m[0].length) : location.pathname, bare = trim(rest);
+        var six = SIX.test(bare) && !/^#\//.test(location.hash);
+        if (m) {
+          folder = m[1].toLowerCase();
+          lang = Object.keys(LANGS).filter(function (k) { return k.toLowerCase() === folder; })[0];
+          // Where storage is refused the address carries the English choice, or the English page would send the visitor straight back.
+          if (q === "en") return leave(bare + (save("en") ? query() : "?lang=en" + query().replace("?", "&")) + location.hash);
+          // A folder address with no translated page (/es/me), and any folder address in the app, goes on to the plain address: there the choice is made as it always was.
+          if (!six || app) { if (!pick(kept)) save(lang); return leave(bare + query() + location.hash); }
+          if (m[1] !== folder) return leave("/" + folder + rest + location.search + location.hash);
+          if (!pick(kept)) save(lang);
+          if (params.has("lang")) try { history.replaceState(history.state, "", location.pathname + query() + location.hash); } catch (e) {}
+          if (live.indexOf(lang) >= 0) addr = folder;
+        } else {
+          // A co-host's own request link, and an address that carries a private code, stay where they are.
+          var mine = bare === "/request" && params.has("with") || /[?#&](access_token|token_hash|t|h)=/.test(location.search + location.hash);
+          if (q) { save(q); kept = q; }
+          var preferred = pick(kept) || pick(all[0]) || "en";
+          // In a browser, one of the six goes on to the address of the language preferred, if that language has one, noting where it came from as the forwarding pages do.
+          if (six && !app && !mine && preferred !== "en" && live.indexOf(preferred) >= 0) {
+            try { sessionStorage.setItem("sh_moved", JSON.stringify([d.referrer, location.pathname])); } catch (e) {}
+            return leave("/" + preferred.toLowerCase() + bare + query() + location.hash);
+          }
+          lang = preferred; if (!app && live.indexOf(lang) >= 0) addr = lang.toLowerCase();
+        }
+        w.PH_ADDR = addr;
+        if (lang !== "en") {
+          // The translated page as the build wrote it is already in its language: it stays on screen, and the app waits for the dictionary before it draws over it.
+          var built = !!folder && html.lang === lang;
+          html.lang = lang; w.PH_LANG = lang;
+          // Dates and numbers: the reader's own region of that language (fr-CA, pt-PT), else es-419, or the language itself (fr, pt-BR).
+          w.PH_LOCALE = [].filter.call(all, function (x) { return x.indexOf(lang.split("-")[0] + "-") === 0; })[0] || (lang === "es" ? "es-419" : lang);
+          if (built) { w.PH_READY = new Promise(function (ok, no) { w.PH_READY_OK = ok; w.PH_READY_NO = no; }); w.PH_READY.catch(function () {}); }
+          else { html.classList.add("lang-wait"); setTimeout(function () { html.classList.remove("lang-wait"); }, 2500); }
+          var s = d.createElement("script"); s.src = "/i18n.js"; s.onerror = function () { if (w.PH_READY_NO) w.PH_READY_NO(); else html.lang = "en"; html.classList.remove("lang-wait"); }; d.head.appendChild(s);
+        }
+      } catch (e) {}
+      d.addEventListener("DOMContentLoaded", function () {
+        if (/^\/reset\/?$/.test(location.pathname)) return;   // a reload would lose the code of the password link
+        var choose = function (code) {
+          var stored = save(code), u = new URL(location.href); u.searchParams.delete("lang");
+          var plain = u.pathname.replace(FOLDER, "/"), page = trim(plain);
+          if (!app && live.length && SIX.test(page) && !/^#\//.test(u.hash) && (code === "en" || live.indexOf(code) >= 0)) { u.pathname = code === "en" ? page : "/" + code.toLowerCase() + page; if (!stored && code === "en") u.searchParams.set("lang", code); location.assign(u.href); return; }
+          if (plain !== u.pathname) u.pathname = plain;   // a language without addresses is read on the English one
+          if (!stored) u.searchParams.set("lang", code);   // nowhere to keep the choice: the address carries it
+          if (u.href === location.href) location.reload(); else location.replace(u.href);
+        };
+        [].forEach.call(d.querySelectorAll("[data-langs]"), function (box) {
+          Object.keys(LANGS).forEach(function (code) {
+            var a = box.querySelector('a[lang="' + code + '"]');   // the built pages carry links already: no second switcher beside them
+            // Opened in a new tab, the English link still has to say so first, or the English page would send the visitor on.
+            // The link was marked for the page as built. The app and a removed language translate that page in the browser: the mark follows what is shown.
+            if (a) { if (code === lang) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
+            if (a) { a.onclick = function (e) { if (e.metaKey || e.ctrlKey || e.shiftKey) { if (code === "en") save(code); return; } e.preventDefault(); choose(code); }; return; }
+            var b = d.createElement("button"); b.type = "button"; b.lang = code; b.textContent = LANGS[code]; b.setAttribute("translate", "no"); b.setAttribute("aria-pressed", String(code === lang));
+            b.onclick = function () { choose(code); };
+            box.appendChild(b);
+          });
+        });
+      });
+    })();
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Booking.com for hosts: what it costs and who handles damage · Pairhost</title>
+  <meta name="description" content="What a Booking.com host pays in commission, when the bill arrives, what it means for a co-host&#x27;s percentage, and how damage and liability claims work.">
+  <meta property="og:title" content="Booking.com for hosts: what it costs and who handles damage · Pairhost">
+  <meta property="og:description" content="What a Booking.com host pays in commission, when the bill arrives, what it means for a co-host&#x27;s percentage, and how damage and liability claims work.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://pairhost.co/blog/booking-com-host-fees-and-damage">
+  <meta property="og:site_name" content="Pairhost">
+  <meta property="og:image" content="https://pairhost.co/brand/og/blog.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Pairhost blog: Co-hosting, worked out. Beside it, the three steps of a co-host request.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Booking.com for hosts: what it costs and who handles damage · Pairhost">
+  <meta name="twitter:description" content="What a Booking.com host pays in commission, when the bill arrives, what it means for a co-host&#x27;s percentage, and how damage and liability claims work.">
+  <meta name="twitter:image" content="https://pairhost.co/brand/og/blog.png">
+  <meta name="twitter:image:alt" content="The Pairhost blog: Co-hosting, worked out. Beside it, the three steps of a co-host request.">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="color-scheme" content="light">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Pairhost">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png">
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
+  <link rel="preload" href="/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/allison-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css?v=238-2dec0a05">
+  <link rel="canonical" href="https://pairhost.co/blog/booking-com-host-fees-and-damage">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Booking.com for hosts: what it costs and who handles damage", "description": "What a Booking.com host pays in commission, when the bill arrives, what it means for a co-host's percentage, and how damage and liability claims work.", "image": "https://pairhost.co/brand/og/blog.png", "mainEntityOfPage": "https://pairhost.co/blog/booking-com-host-fees-and-damage", "datePublished": "2026-12-31T00:00:00+00:00", "dateModified": "2026-12-31T00:00:00+00:00", "author": {"@type": "Organization", "name": "Pairhost", "url": "https://pairhost.co/"}, "publisher": {"@type": "Organization", "name": "Pairhost", "logo": {"@type": "ImageObject", "url": "https://pairhost.co/brand/pairhost-wordmark.png"}}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Pairhost", "item": "https://pairhost.co/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://pairhost.co/blog"}, {"@type": "ListItem", "position": 3, "name": "Booking.com for hosts: what it costs and who handles damage", "item": "https://pairhost.co/blog/booking-com-host-fees-and-damage"}]}</script>
+  <link rel="alternate" type="application/atom+xml" title="Pairhost blog" href="/blog/feed.xml">
+</head>
+<body>
+  <a class="skip" href="#app">Skip to content</a>
+  <header class="hdr">
+    <div class="wrap">
+      <a class="logo" href="/" aria-label="Pairhost Co-hosts for short-term rentals."><span class="wm" aria-hidden="true"><span class="wm-caps">Pair</span><span class="wm-script">host</span></span></a>
+      <!-- before the nav in the DOM so Tab from Menu reaches the first menu link (v218); flex order keeps it on the right -->
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-nav">Menu</button>
+      <nav class="nav" id="main-nav" aria-label="Main">
+        <a href="/request" data-page="/request" class="keep">Find a co-host</a>
+        <a href="/cohosts" data-page="/cohosts" class="keep">Join as a co-host</a>
+        <a href="/pricing" data-page="/pricing">Pricing</a>
+        <a href="/help" data-page="/help">Help</a>
+        <a href="/signin" data-page="/signin" class="nav-signin">Sign in</a>
+        <div class="lang-switch" data-langs></div>
+      </nav>
+      <div id="auth-slot"></div>
+    </div>
+  </header>
+
+  <p id="sr-live" class="sr-only" role="status"></p><p id="sr-alert" class="sr-only" role="alert"></p>
+  <main id="app" tabindex="-1"><div class="wrap board" style="max-width:820px"><article class="guide doc blog-post"><span class="eyebrow">Blog</span><h1>Booking.com for hosts: what it costs and who handles damage</h1><p class="fine post-by">By Pairhost. Written and checked 31 December 2026.</p><p class="lead">As a Booking.com host you pay a commission on each booking, at the percentage in your own agreement. We found no single rate for homes on the pages we could open. For damage to your things you claim from the guest, through Booking.com&#x27;s damage policy or your own deposit, or you claim on insurance. Time limits can be short.</p><h2>Where to find your rate</h2><p>If you are signing up, Booking.com says <a href="https://join.booking.com/faq.html?lang=en">the commission percentage is shown at the &quot;Agreement&quot; step</a>. If you are listed, open the agreement and your latest invoice in the extranet, the part of Booking.com where you manage the home.</p><h2>What the percentage is counted on</h2><p>Booking.com&#x27;s sign-up terms work it out from <a href="https://admin.booking.com/hotelreg/terms-and-conditions.html?cc1=01&amp;lang=en">the price per room per night, the nights stayed, the rooms booked and your percentage</a>. The price includes VAT, GST or a similar sales tax, but no other taxes. It also includes extras that are part of your rate, or that the guest takes through Booking.com before check-in. The clause names breakfast, late check-out fees, resort fees and service fees. It does not name cleaning fees, so look at one real invoice to see how yours is treated. Tax may also be added to the commission.</p><p>Cancelled stays need care. Booking.com says <a href="https://join.booking.com/faq.html?lang=en">you pay no commission on a free cancellation</a>, and none on a no-show unless you have set a no-show charge. Without free cancellation, a guest who cancels pays a fee and you pay commission on it. The terms also say that if you decide not to charge a no-show or a late cancellation, you must <a href="https://admin.booking.com/hotelreg/terms-and-conditions.html?cc1=01&amp;lang=en">tell Booking.com within two full days, counted from midnight on the scheduled check-out day</a>. Overbookings are charged commission even if you waive the room price.</p><h2>Invoice or Payments by Booking.com</h2><p><b>You collect from the guest and get an invoice.</b> Commission is <a href="https://admin.booking.com/hotelreg/terms-and-conditions.html?cc1=01&amp;lang=en">invoiced the calendar month after the guest&#x27;s departure date, and due within 14 days of the invoice date</a>. A stay that ends on 30 July is billed in August. Set it aside until you pay.</p><p><b>Booking.com collects from the guest.</b> Under Payments by Booking.com, it can <a href="https://admin.booking.com/hotelreg/terms-and-conditions.html?cc1=01&amp;lang=en">take the commission and other amounts due out of what it pays you</a>. The main payment terms give bank transfers within 14 days of the end of the month of the guest&#x27;s check-out, unless Booking.com tells you otherwise. Its sign-up page advertises <a href="https://join.booking.com/faq.html?lang=en">daily payouts, and a waived payments service fee for 2027</a>. The terms also let it pass payment costs on to you. Check yours in the extranet.</p><h2>What this means for a co-host&#x27;s percentage</h2><p>&quot;20%&quot; means nothing until you name the base. The rate and prices are made up, and tax is left out.</p><p>A flat in Porto takes a booking of 400 euros for the nights plus 60 euros for cleaning. Say commission is 15% and counts the cleaning fee too, so it is 15% of 460 euros, or 69 euros. The cleaner costs 60 euros.</p><div class="guide-table" tabindex="0" role="group" aria-label="Table"><table><thead><tr><th></th><th>20% of the guest price</th><th>20% after commission and cleaner</th></tr></thead><tbody><tr><td>Base for the co-host</td><td>460 euros</td><td>331 euros</td></tr><tr><td>Co-host fee</td><td>92 euros</td><td>66.20 euros</td></tr><tr><td>You keep</td><td>239 euros</td><td>264.80 euros</td></tr></tbody></table></div><p>You keep 25.80 euros more in the second column. Write down the base, whether the cleaning fee is in it, and what happens to the co-host&#x27;s share after a cancellation, a refund or a damage payment.</p><p>See <a href="/guides/how-to-pay-a-co-host">ways to pay a co-host</a>, the <a href="/guides/co-host-fee-calculator">fee calculator</a> and <a href="/guides/co-host-for-a-booking-com-home">co-host for a Booking.com home</a>.</p><h2>Damage: policy, deposit or insurance</h2><p><b>Damage policy.</b> Some properties have one, shown to the guest while booking. Under <a href="https://www.booking.com/content/damage-policy.html">Booking.com&#x27;s damage policy</a>, the property can ask for a damage fee through Booking.com up to 14 days after the stay ends. Guests are told to report damage before check-out. The guest can agree or reject the claim. Booking.com charges the guest only if the guest agrees, and if it finds a rejection valid it closes the claim. The guest terms add that <a href="https://www.booking.com/content/terms.html">there is a limit, shown while booking</a>, and that the policy does not cover general cleaning, normal wear, crimes such as theft, or fines for things like smoking.</p><p><b>Deposit.</b> You may require a deposit before or at check-in. Booking.com says it <a href="https://www.booking.com/content/terms.html">has nothing to do with the damage policy</a> and that it will not be involved in settling it. You take it and you return it. Check local deposit rules.</p><p><b>Insurance for your property.</b> For vacation rentals in the United States, Puerto Rico and the US Virgin Islands, Booking.com advertises <a href="https://join.booking.com/">Host Property Insurance of up to 1 million US dollars, provided by Generali</a>. Elsewhere, ask your own insurer whether short stays are covered.</p><p><b>Guest misconduct report.</b> This is about how a guest behaved. Booking.com says problems can be <a href="https://join.booking.com/faq.html?lang=en">reported through its misconduct reporting feature</a>. We could not open a help page that gives a deadline for it, so we do not state one. Aim to report on the day you find the problem.</p><p>A simple rule for your co-host: photos after every check-out, damage told to you the same day, and one named person who sends the claim.</p><h2>What partner liability insurance does not cover</h2><p>Booking.com&#x27;s Partner Liability Insurance is for claims from other people, such as a hurt guest or water damage next door. You are enrolled automatically at no extra cost, and <a href="https://admin.booking.com/partner-liability-insurance/faq.html">you can opt out</a>. A new policy <a href="https://admin.booking.com/partner-liability-insurance/policy.html">runs from 1 January 2027 to 31 December 2027</a>, for stays booked through Booking.com at home-like properties. The limit for each property is 1 million euros in the European Economic Area, 1 million pounds in the United Kingdom and 1 million US dollars in other listed countries. That is the total for the property for the whole policy year. There is also a total limit for the programme, shared by all partners. The insurer is Zurich or its partners, not Booking.com.</p><p>It is not cover for your home or your things. Booking.com&#x27;s <a href="https://admin.booking.com/partner-liability-insurance/faq.html">questions and answers</a> say it does not cover:</p><ul><li>damage to your own property or contents, such as a broken TV</li><li>your own injuries</li><li>damage caused by the owner, the management company, or their staff or agents</li><li>stays that were not booked through Booking.com</li></ul><p>The <a href="https://admin.booking.com/partner-liability-insurance.html">product page</a> adds harm caused by pets and damage or injury done on purpose. The <a href="https://admin.booking.com/partner-liability-insurance/policy.html">policy summary</a> has a longer list, including pollution, war, mould and certain abuse or assault claims. It is not offered in sanctioned places. In Quebec, Canada, it does not meet the legal insurance requirement, so hosts there must buy their own.</p><p>The summary does not name co-hosts. It does count people who provide services for the host, such as domestic staff, as partners. But the questions and answers leave out damage that a management company, staff or agents cause. Before you rely on it for a co-host, ask the claims administrator, Crawford, whose address is on those pages.</p><h2>Before the first guest</h2><p>Write down the base of the co-host&#x27;s fee, who marks no-shows, who files damage claims and whose insurance covers the helper. See <a href="/guides/damage-who-pays">who pays for damage</a> and <a href="/guides/co-host-agreement">the co-host agreement</a>.</p><p>Pairhost is new: an owner can <a href="/request">send one request</a>, and up to three co-hosts who fit can put themselves forward, but it may be that none does.</p><h2>Sources (read 31 December 2026)</h2><ul><li>Booking.com, <a href="https://join.booking.com/faq.html?lang=en">sign-up questions</a> and <a href="https://join.booking.com/">sign-up page</a></li><li>Booking.com, <a href="https://admin.booking.com/hotelreg/terms-and-conditions.html?cc1=01&amp;lang=en">General Delivery Terms</a></li><li>Booking.com, <a href="https://www.booking.com/content/damage-policy.html">damage policy</a> and <a href="https://www.booking.com/content/terms.html">customer terms</a></li><li>Booking.com, Partner Liability Insurance <a href="https://admin.booking.com/partner-liability-insurance.html">product page</a>, <a href="https://admin.booking.com/partner-liability-insurance/faq.html">questions and answers</a> and <a href="https://admin.booking.com/partner-liability-insurance/policy.html">policy summary</a></li></ul><p><i>Pairhost is not affiliated with Booking.com. General information, not financial, legal, tax or insurance advice.</i></p></article><div class="guide-cta"><h2>Want help with your Booking.com home?</h2><p>Send one short request from any country. Asking is free. Pairhost is new, so you may get no offer for a while.</p><p><a class="btn primary" href="/request">Ask for a co-host</a></p></div><nav class="guide-more" aria-labelledby="more-h"><h2 id="more-h">Related reading</h2><ul><li><a href="/guides/co-host-for-a-booking-com-home">Booking.com co-host: how to find one and share access</a></li><li><a href="/guides/damage-who-pays">Does Airbnb cover damage caused by a co-host?</a></li><li><a href="/guides/how-to-pay-a-co-host">How does a co-host get paid on Airbnb?</a></li></ul></nav></div></main>
+  <div id="boot-note" class="boot-note" role="status" hidden></div>
+
+  <footer>
+    <div class="wrap ft">
+      <div class="ft-brand"><a class="logo" href="/" aria-label="Pairhost home"><span class="wm" aria-hidden="true"><span class="wm-caps">Pair</span><span class="wm-script">host</span></span></a><p>Pairhost introduces short-term rental owners to co-hosts, in any country. It is run by Discovered In Travels in Pennsylvania, USA.</p><p class="ft-fine">&copy; 2026 Pairhost</p></div>
+      <div class="ft-col"><h2>For owners</h2><a href="/request">Find a co-host</a><a href="/check">Check a listing</a></div>
+      <div class="ft-col"><h2>For co-hosts</h2><a href="/cohosts">Join as a co-host</a><a href="/remote-co-hosts">Remote co-hosting</a><a href="/pricing">Pricing</a></div>
+      <div class="ft-col"><h2>Pairhost</h2><a href="/guides">Guides</a><a href="/blog">Blog</a><a href="/help">Help</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:support@pairhost.co">support@pairhost.co</a></div>
+      <div class="lang-switch" data-langs></div>
+    </div>
+  </footer>
+
+  <script src="/config.js?v=238-2dec0a05"></script>
+  <script>
+    // Sentry loads after the page is interactive: it only reports errors, so it must not block first paint.
+    function shInitSentry() {
+    // Error reporting only: no session replay, no performance tracing, no PII beyond the user id. Works on https and inside the iOS shell (pairhost://app).
+    if (window.Sentry && window.SH_CONFIG && window.SH_CONFIG.sentryDsn) {
+      // No identity in crash data (App Privacy label): no setUser, and account ids and private codes (t=, /request/<code>, the reset and sign-in codes h=, token_hash=, access_token=, refresh_token=) and all that follows /reset are scrubbed from addresses in breadcrumbs and events.
+      var scrubIds = function (s) { return typeof s === "string" ? s.replace(/\/reset\/?[%#?]\S*/gi, "/reset#<id>").replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "<id>").replace(/(eq\.|user_id=|sender_id=|claimed_by=|\bt=|\bh=|token_hash=|access_token=|refresh_token=)[^&\s]+/gi, "$1<id>").replace(/\/request\/[0-9a-f]{32}/gi, "/request/<id>") : s; };
+      // Words may repeat what somebody typed: a pressed button is described with its label, and a label can hold a private note. Labels go, then email addresses and phone numbers.
+      var scrubText = function (s) { return typeof s === "string" ? scrubIds(s).replace(/[^\s@]+@[^\s@]+/g, "[email]").replace(/\+?\d(?:[\s().-]*\d){5,}/g, "[number]") : s; };
+      var noLabels = function (s) { return typeof s === "string" ? s.replace(/\[(aria-label|title|alt|name)="[\s\S]*?"\]/g, "") : s; };
+      // v217: environment from the address. Localhost does not report at all (the buffer stays harmless there).
+      var host = location.hostname, env = location.protocol === "pairhost:" ? "ios-fallback" : /^(localhost|127\.0\.0\.1|\[::1\])$/.test(host) ? "" : (host === "pairhost.co" || host === "www.pairhost.co") ? "production" : host === "staging.pairhost.co" ? "staging" : "other";
+      if (!env) return;
+      var crawler = /\+https?:\/\/\S*bot|Googlebot|Google-InspectionTool|GoogleOther|AdsBot|bingbot|Applebot|DuckDuckBot|YandexBot|Baiduspider/i.test(navigator.userAgent || "");
+      Sentry.init({ dsn: SH_CONFIG.sentryDsn, environment: env, release: "pairhost@" + (SH_CONFIG.release || "2"), sampleRate: 1.0, tracesSampleRate: 0, autoSessionTracking: false, sendDefaultPii: false,
+        ignoreErrors: ["ResizeObserver loop", "Load failed", "NetworkError", "Failed to fetch"],
+        beforeBreadcrumb: function (b) { if (b && b.data) { if (b.data.url) b.data.url = scrubIds(b.data.url); if (b.data.to) b.data.to = scrubIds(b.data.to); if (b.data.from) b.data.from = scrubIds(b.data.from); delete b.data.arguments; } if (b && b.message) b.message = scrubText(noLabels(b.message)); return b; },
+        // Search robots (Googlebot and the like) skip fonts and styles to save time. That is not a fault anybody met, so it is not reported; every other error from them still is.
+        beforeSend: function (ev) { if (crawler && /^Failed to load link /.test(ev.message || "")) return null; delete ev.user; if (ev.request && ev.request.url) ev.request.url = scrubIds(ev.request.url); if (ev.message) ev.message = scrubText(ev.message); if (ev.request && ev.request.headers) { for (var h in ev.request.headers) ev.request.headers[h] = scrubIds(ev.request.headers[h]); } if (ev.exception && ev.exception.values) ev.exception.values.forEach(function (x) { x.value = scrubText(x.value); ((x.stacktrace || {}).frames || []).forEach(function (f) { f.filename = scrubIds(f.filename); f.abs_path = scrubIds(f.abs_path); }); }); return ev; } });
+      Sentry.setTag("automated", navigator.webdriver || crawler ? "yes" : "no");
+      if (window.shFlushEarlyErrors) window.shFlushEarlyErrors();
+    }
+    }
+    window.addEventListener("load", function () {
+      var t = document.createElement("script");
+      t.src = "/vendor/sentry-8.45.0.min.js"; t.crossOrigin = "anonymous"; t.async = true;
+      t.onload = shInitSentry;
+      document.head.appendChild(t);
+    });
+  </script>
+  <script>
+    // v218: if the app is slow to start, say so; if one of its scripts fails, say that instead of leaving text with no form. The app removes this note the moment it starts.
+    (function () {
+      var n = document.getElementById("boot-note"), w = window;
+      var failed = false;
+      // On a translated page the dictionary may be what is missing, so these four lines stand here in each language (the same words as site/i18n/).
+      var T = w.PH_READY && { es: ["Cargando el formulario...", "Esta página no se cargó por completo.", "Vuelva a cargarla para intentarlo de nuevo.", "Recargar"], fr: ["Chargement du formulaire...", "Cette page ne s’est pas chargée entièrement.", "Rechargez la page pour réessayer.", "Recharger"], "pt-BR": ["Carregando o formulário...", "Esta página não carregou por completo.", "Recarregue para tentar de novo.", "Recarregar"] }[document.documentElement.lang];
+      T = T || ["Loading the form...", "This page did not load fully.", "Reload to try again.", "Reload"];
+      function show(html, final) { if (!n || w.__phStarted || w.PH_LEAVING || (failed && !final)) return; if (final) failed = true; n.innerHTML = html; n.hidden = false; }
+      w.__phBootFail = function () { show('<p><b>' + T[1] + '</b></p><p>' + T[2] + '</p><button type="button" class="btn primary" onclick="location.reload()">' + T[3] + '</button>', true); };
+      if (/^(\/(es|fr|pt-br))?\/(request|cohosts|remote-co-hosts)(\/|$)/i.test(location.pathname)) setTimeout(function () { show("<p>" + T[0] + "</p>"); }, 1500);
+      setTimeout(w.__phBootFail, 20000);
+    })();
+  </script>
+  <script src="/vendor/supabase.min.js"></script>
+  <script src="/data.js?v=238-2dec0a05" onerror="__phBootFail()"></script>
+  <script src="/app.js?v=238-2dec0a05" onerror="__phBootFail()"></script>
+  <script>
+    if ("serviceWorker" in navigator && location.protocol === "https:") {
+      window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+    }
+  </script>
+</body>
+</html>
