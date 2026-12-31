@@ -16,7 +16,7 @@
     var list = null; try { list = new Intl.ListFormat(code, { type: "conjunction" }); } catch (e) {}
     return {
       and: function (a, b) { return list ? list.format([a, b]) : a + " & " + b; },   // "et" in French, "e" in Portuguese
-      number: "[0-9](?:[0-9.,'\u2019]| (?=[0-9]{3}(?![0-9])))*", time: base === "fr" ? "[0-9]{1,2}(?::| h )[0-9]{2}" : "[0-9]{1,2}:[0-9]{2}",
+      number: "[0-9](?:[0-9.,'\u2019]|[ \u202f](?=[0-9]{3}(?![0-9])))*", time: base === "fr" ? "[0-9]{1,2}(?::| h )[0-9]{2}" : "[0-9]{1,2}:[0-9]{2}",
       keep: function (s) { return s.replace(/([0-9]) (?=[0-9]{3}(?![0-9]))/g, "$1\u202f"); },   // a number is never broken over two lines
       tidy: base === "pt" ? function (s) { return s.replace(/(^|\s)([\u00e0\u00c0])s (?=0?1:)/g, "$1$2 "); } : base === "fr" ? function (s) { return s.replace(/(co-)(?=h\u00f4te)/gi, "$1\u2060"); } : function (s) { return s; }   // "\u00e0 1:00", one o'clock; "co-h\u00f4te" is never broken after its hyphen
     };
@@ -36,17 +36,20 @@
         if (m[1] === "time") return "(" + R.time + "(?: ?[aApP]\\.? ?[mM]\\.?)?)";
         return m[1] === "n" || m[1] === "total" ? "(" + R.number + "|[\\uE000-\\uE0FF])" : "(.+?)";
       }).join("");
-      pats.push({ re: new RegExp("^" + src + "$"), names: names, to: v, weight: k.replace(/\{\w+\}/g, "").length });
+      pats.push({ re: new RegExp("^" + src + "$"), names: names, open: /\{(area|list|place)\}$/.test(k), to: v, weight: k.replace(/\{\w+\}/g, "").length });
     });
     pats.sort(function (a, b) { return b.weight - a.weight; });
     try {
       var en = new Intl.DisplayNames(["en"], { type: "region" }), to = new Intl.DisplayNames([code], { type: "region" }), A = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
       for (var i = 0; i < 26; i++) for (var j = 0; j < 26; j++) { var c = A[i] + A[j], n = en.of(c); if (n && n !== c) places.set(n, to.of(c)); }
+      [["CN", "China"], ["FK", "Falkland Islands (Islas Malvinas)"], ["HK", "Hong Kong"], ["MO", "Macao"], ["PS", "Palestine"]].forEach(function (x) { places.set(x[1], to.of(x[0])); });
     } catch (e) {}
-    function country(s) { return places.has(s) ? places.get(s) : null; }
+    function country(s) { if (!places.has(s)) s = s.replace(/^the /, ""); return places.has(s) ? places.get(s) : null; }   // the English article ("the United Kingdom") does not travel
     function part(s, depth) {
       var own = /^(.*), your time$/.exec(s); if (own) return part(own[1], depth) + ", " + (exact.get("your time") || "your time");
       var r = look(s, depth) || country(s); if (r !== null) return r;
+      if (s.indexOf("; ") > 0) return s.split("; ").map(function (x) { return part(x, depth); }).join("; ");
+      var towns = /^(.*) (\([^()]*\))$/.exec(s); if (towns) { var area = part(towns[1], depth); if (area !== towns[1]) return area + " " + towns[2]; }
       var cm = /^(.*), ([^,]+)$/.exec(s); if (cm && country(cm[2])) return part(cm[1], depth) + ", " + country(cm[2]);
       var hit = function (x) { return look(x, depth) || country(x); };
       var list = s.split(/, (?:and )?/), out = list.map(function (x) {
@@ -68,10 +71,10 @@
       if (exact.has(s)) return exact.get(s);
       if (depth > 3) return null;
       for (var i = 0; i < pats.length; i++) {
-        var p = pats[i], m = p.re.exec(s); if (!m) continue;
+        var p = pats[i], dot = p.open && /[^.]\.$/.test(s) ? "." : "", m = p.re.exec(dot ? s.slice(0, -1) : s); if (!m) continue;
         if (p.names.some(function (n, k) { return n !== "name" && /[.?!]"? [A-Z]/.test(m[k + 1]); })) continue;   // a part never holds two sentences
         var vals = {}; p.names.forEach(function (n, k) { vals[n] = typed(n, m[k + 1], depth + 1); });
-        return p.to.replace(/\{(\w+)\}/g, function (all, n) { return n in vals ? vals[n] : all; });
+        return p.to.replace(/\{(\w+)\}/g, function (all, n) { return n in vals ? vals[n] : all; }) + dot;
       }
       return null;
     }

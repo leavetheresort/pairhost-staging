@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head><meta name="robots" content="noindex,nofollow">
+  <meta charset="utf-8">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <script>
+    // v217: Sentry loads late (after the page is interactive), so failures while the page starts would go unseen. This small script buffers them
+    // (at most 20) until shInitSentry has run and calls shFlushEarlyErrors, which hands them to Sentry with the tag phase=startup. After that
+    // Sentry's own handlers take over and these listeners record nothing, so nothing is reported twice. It never throws.
+    (function () {
+      var q = [], ready = false, w = window;
+      function add(v, type) { try { if (!ready && q.length < 20) q.push({ v: v, type: type }); } catch (e) {} }
+      function clean(u) { try { var x = new URL(u, location.href); return x.origin + x.pathname; } catch (e) { return String(u || ""); } }
+      w.addEventListener("error", function (e) {
+        try {
+          var t = e && e.target;
+          if (t && t !== w && (t.tagName === "SCRIPT" || t.tagName === "LINK")) {
+            var msg = "Failed to load " + t.tagName.toLowerCase() + " " + clean(t.src || t.href);
+            if (!ready) add(msg, "resource");
+            else if (w.Sentry && w.Sentry.captureMessage) w.Sentry.captureMessage(msg, "error");
+            return;
+          }
+          if (!ready) add(e && e.error ? e.error : (e && e.message) || "Unknown error", "onerror");
+        } catch (x) {}
+      }, true);
+      w.addEventListener("unhandledrejection", function (e) { try { if (!ready) add(e ? e.reason : "Unknown rejection", "onunhandledrejection"); } catch (x) {} });
+      w.shFlushEarlyErrors = function () {
+        ready = true;
+        var S = w.Sentry, items = q.splice(0, q.length);
+        if (!S || !S.withScope) return;
+        items.forEach(function (it) {
+          try {
+            S.withScope(function (sc) {
+              sc.setTag("phase", "startup");
+              if (it.v instanceof Error) S.captureException(it.v, { mechanism: { type: it.type === "resource" ? "onerror" : it.type, handled: false } });
+              else S.captureMessage(it.type === "onunhandledrejection" ? "Unhandled promise rejection: " + String(it.v) : String(it.v), "error");
+            });
+          } catch (x) {}
+        });
+      };
+    })();
+  </script>
+  <script>if(window.top!==window.self){try{window.top.location=window.self.location}catch(e){document.documentElement.style.display="none"}}</script>
+  <!-- Language: English unless ?lang=, a choice kept on this device, or the browser's first language says otherwise. Only another language loads i18n.js. -->
+  <style>html.lang-wait body{visibility:hidden}.lang-switch{display:flex;flex-wrap:wrap;gap:0 8px;align-items:center}footer .lang-switch:has(button:nth-child(3)){grid-column:1/-1}.lang-switch button{font:inherit;background:none;border:0;padding:0 8px;min-height:44px;cursor:pointer;color:inherit;text-decoration:underline}.lang-switch button[aria-pressed="true"]{font-weight:700;text-decoration:none}.nav .lang-switch{display:none}@media(max-width:900px){.nav .lang-switch{display:flex}}.lang-note{max-width:680px;margin:12px auto 0;padding:0 20px}@media(max-width:560px){html[lang="es"] .cmp-name{font-size:13px}html[lang="pt-BR"] .cmp-name{font-size:12px}}</style>
+  <script>
+    (function () {
+      var LANGS = { en: "English", es: "Español", fr: "Français", "pt-BR": "Português" };   // a new language: site/i18n/<code>.json and one entry here
+      var d = document, w = window, html = d.documentElement, lang = "en";
+      try {
+        // A tag to one of LANGS by its language: es-AR is es, fr-CA is fr, pt and pt-PT are pt-BR. None: null.
+        var pick = function (tag) { var base = String(tag || "").split("-")[0].toLowerCase(); return Object.keys(LANGS).filter(function (k) { return k.split("-")[0] === base; })[0] || null; };
+        var q = pick(new URLSearchParams(location.search).get("lang")), kept = null;
+        try { kept = localStorage.getItem("ph_lang"); } catch (e) {}   // private browsing may refuse storage: the language still works
+        if (q) { kept = q; try { localStorage.setItem("ph_lang", q); } catch (e) {} }
+        var all = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""];
+        lang = pick(kept) || pick(all[0]) || "en";
+        if (lang !== "en") {
+          html.lang = lang; w.PH_LANG = lang;
+          // Dates and numbers: the reader's own region of that language (fr-CA, pt-PT), else es-419, or the language itself (fr, pt-BR).
+          w.PH_LOCALE = [].filter.call(all, function (x) { return x.indexOf(lang.split("-")[0] + "-") === 0; })[0] || (lang === "es" ? "es-419" : lang);
+          html.classList.add("lang-wait"); setTimeout(function () { html.classList.remove("lang-wait"); }, 2500);
+          var s = d.createElement("script"); s.src = "/i18n.js"; s.onerror = function () { html.lang = "en"; html.classList.remove("lang-wait"); }; d.head.appendChild(s);
+        }
+      } catch (e) {}
+      d.addEventListener("DOMContentLoaded", function () {
+        if (/^\/reset\/?$/.test(location.pathname)) return;   // a reload would lose the code of the password link
+        [].forEach.call(d.querySelectorAll("[data-langs]"), function (box) {
+          Object.keys(LANGS).forEach(function (code) {
+            var b = d.createElement("button"); b.type = "button"; b.lang = code; b.textContent = LANGS[code]; b.setAttribute("translate", "no"); b.setAttribute("aria-pressed", String(code === lang));
+            b.onclick = function () {
+              var stored = false; try { localStorage.setItem("ph_lang", code); stored = true; } catch (e) {}
+              var u = new URL(location.href); u.searchParams.delete("lang");
+              if (!stored) u.searchParams.set("lang", code);   // nowhere to keep the choice: the address carries it
+              if (u.href === location.href) location.reload(); else location.replace(u.href);
+            };
+            box.appendChild(b);
+          });
+        });
+      });
+    })();
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Airbnb co-host or property manager: which costs less? · Pairhost</title>
+  <meta name="description" content="One made-up month, side by side: what each percentage is counted on, the booking site fee, extras, your own hours, the guest money and what it costs to leave.">
+  <meta property="og:title" content="Airbnb co-host or property manager: which costs less? · Pairhost">
+  <meta property="og:description" content="One made-up month, side by side: what each percentage is counted on, the booking site fee, extras, your own hours, the guest money and what it costs to leave.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://pairhost.co/blog/airbnb-co-host-vs-property-manager-cost">
+  <meta property="og:site_name" content="Pairhost">
+  <meta property="og:image" content="https://pairhost.co/brand/og/blog.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Pairhost blog: Co-hosting, worked out. Beside it, the three steps of a co-host request.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Airbnb co-host or property manager: which costs less? · Pairhost">
+  <meta name="twitter:description" content="One made-up month, side by side: what each percentage is counted on, the booking site fee, extras, your own hours, the guest money and what it costs to leave.">
+  <meta name="twitter:image" content="https://pairhost.co/brand/og/blog.png">
+  <meta name="twitter:image:alt" content="The Pairhost blog: Co-hosting, worked out. Beside it, the three steps of a co-host request.">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="color-scheme" content="light">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Pairhost">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png">
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
+  <link rel="preload" href="/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/allison-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css?v=235-61fed959">
+  <link rel="canonical" href="https://pairhost.co/blog/airbnb-co-host-vs-property-manager-cost">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Airbnb co-host or property manager: which costs less?", "description": "One made-up month, side by side: what each percentage is counted on, the booking site fee, extras, your own hours, the guest money and what it costs to leave.", "image": "https://pairhost.co/brand/og/blog.png", "mainEntityOfPage": "https://pairhost.co/blog/airbnb-co-host-vs-property-manager-cost", "datePublished": "2026-12-31T00:00:00+00:00", "dateModified": "2026-12-31T00:00:00+00:00", "author": {"@type": "Organization", "name": "Pairhost", "url": "https://pairhost.co/"}, "publisher": {"@type": "Organization", "name": "Pairhost", "logo": {"@type": "ImageObject", "url": "https://pairhost.co/brand/pairhost-wordmark.png"}}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Pairhost", "item": "https://pairhost.co/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://pairhost.co/blog"}, {"@type": "ListItem", "position": 3, "name": "Airbnb co-host or property manager: which costs less?", "item": "https://pairhost.co/blog/airbnb-co-host-vs-property-manager-cost"}]}</script>
+  <link rel="alternate" type="application/atom+xml" title="Pairhost blog" href="/blog/feed.xml">
+</head>
+<body>
+  <a class="skip" href="#app">Skip to content</a>
+  <header class="hdr">
+    <div class="wrap">
+      <a class="logo" href="/" aria-label="Pairhost Co-hosts for short-term rentals."><span class="wm" aria-hidden="true"><span class="wm-caps">Pair</span><span class="wm-script">host</span></span></a>
+      <!-- before the nav in the DOM so Tab from Menu reaches the first menu link (v218); flex order keeps it on the right -->
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-nav">Menu</button>
+      <nav class="nav" id="main-nav" aria-label="Main">
+        <a href="/request" class="keep">Find a co-host</a>
+        <a href="/cohosts" class="keep">Join as a co-host</a>
+        <a href="/pricing">Pricing</a>
+        <a href="/help">Help</a>
+        <a href="/signin" class="nav-signin">Sign in</a>
+        <div class="lang-switch" data-langs></div>
+      </nav>
+      <div id="auth-slot"></div>
+    </div>
+  </header>
+
+  <p id="sr-live" class="sr-only" role="status"></p><p id="sr-alert" class="sr-only" role="alert"></p>
+  <main id="app" tabindex="-1"><div class="wrap board" style="max-width:820px"><article class="guide doc blog-post"><span class="eyebrow">Blog</span><h1>Airbnb co-host or property manager: which costs less?</h1><p class="fine post-by">By Pairhost. Written and checked 31 December 2026.</p><p class="lead">Neither is always cheaper. A co-host who takes a smaller share can leave you with more money on paper and still cost more once you count the work you keep doing yourself.</p><p>There is no single percentage that Airbnb managers charge. Our guide to <a href="/guides/airbnb-management-fees">Airbnb management fees</a> shows published price ranges and what a percentage can be counted on. This page does something else: it puts two offers side by side for one month, then compares who does what.</p><p>Here, &quot;co-host&quot; means a person who helps run a listing that stays yours, and &quot;property manager&quot; means a company that runs the rental for you. Real offers can blur the two, so read the terms, not the title.</p><h2>One month, two offers</h2><p>All figures and terms below are made up to show the method. They are not market prices. Read them in any currency.</p><p>The month brings in 2,000 for nights and 400 in cleaning fees. Both offers get the same bookings.</p><ul><li><b>The co-host</b> takes 20% of the money from nights, after the booking site&#x27;s fee. Setup is 100. You keep the cleaning fee and pay the cleaner. You pay 30 for software and 100 for supplies and a small repair.</li><li><b>The manager</b> takes 25% of nights and cleaning fees, before the site&#x27;s fee. Setup is 200. Software is included. The cleaner is charged to you at cost. The same supplies and repair cost 110, because 10% is added.</li></ul><div class="guide-table" tabindex="0" role="group" aria-label="Table"><table><thead><tr><th>First month</th><th>Co-host</th><th>Manager</th></tr></thead><tbody><tr><td>Guests pay for nights and cleaning</td><td>2,400</td><td>2,400</td></tr><tr><td>Booking site fee, 15.5%</td><td>372</td><td>372</td></tr><tr><td>Cleaner</td><td>400</td><td>400</td></tr><tr><td>Percentage</td><td>338</td><td>600</td></tr><tr><td>Software</td><td>30</td><td>0</td></tr><tr><td>Supplies and repair</td><td>100</td><td>110</td></tr><tr><td>Setup, once</td><td>100</td><td>200</td></tr><tr><td><b>Left for you</b></td><td><b>1,060</b></td><td><b>718</b></td></tr></tbody></table></div><p>In a later month with the same bookings and no setup fee, you keep 1,160 with the co-host and 918 with the manager. The co-host is ahead by 242.</p><h2>Now add your own hours</h2><p>Say that with this co-host you still spend 12 hours a month finding cover for the cleaner, buying supplies, meeting the repair person, keeping records and handling permits. With this manager you spend 2 hours reading statements and approving repairs. Say an hour of your time is worth 30.</p><div class="guide-table" tabindex="0" role="group" aria-label="Table"><table><thead><tr><th>Later month</th><th>Co-host</th><th>Manager</th></tr></thead><tbody><tr><td>Left for you</td><td>1,160</td><td>918</td></tr><tr><td>Value of your hours</td><td>360</td><td>60</td></tr><tr><td><b>Left after your time</b></td><td><b>800</b></td><td><b>858</b></td></tr></tbody></table></div><p>Now the manager is ahead by 58. The turning point here is about 24 an hour. If your hour is worth less than that to you, the co-host wins. If it is worth more, the manager does.</p><p>A co-host who takes on all those jobs would change the answer. So would a manager who bills extra for them. Price the jobs, not the name. The list of <a href="/guides/what-does-a-cohost-do">what a co-host does and what stays with you</a> helps.</p><h2>Check each line of a real offer</h2><p><b>What the percentage is counted on.</b> Ask whether it includes cleaning and whether it comes before or after the site&#x27;s fee. If you pay a co-host through Airbnb with its percentage option, you <a href="https://www.airbnb.com/help/article/3389">choose to include or leave out the cleaning fee</a>, and the site&#x27;s service fee comes off before the share is worked out. An offer billed to you directly can use another base. Our post on <a href="/blog/compare-two-co-host-offers">two co-host offers at the same percentage</a> shows how far apart they can land.</p><p><b>The booking site fee.</b> On Airbnb, <a href="https://www.airbnb.com/help/article/1857">most hosts pay a single service fee of 15.5%</a>, and 16% for listings in Brazil and Mexico. A split fee also exists. The fee is worked out on the nightly price plus other fees the host charges. Other booking sites set their own.</p><p><b>Setup fees.</b> Airbnb says profiles in its Co-Host Network may show a <a href="https://www.airbnb.com/host/co-hosts">flat price to set up a listing</a>, as well as a percentage for ongoing support. Ask any co-host or manager what setup covers, whether it is ever waived and what you owe if you leave early.</p><p><b>Tax on the fee.</b> Ask whether tax is added on top. In the United Kingdom, for example, the <a href="https://www.gov.uk/vat-rates">standard VAT rate is 20%</a>, and a business <a href="https://www.gov.uk/register-for-vat">must register for VAT once its taxable turnover passes £90,000</a>. Below that it may choose to. On a made-up fee of £600, VAT at 20% would add £120.</p><p><b>Extras.</b> Ask for a list of every charge that is not in the percentage, with its price and when it is due. In Queensland, Australia, the form that appoints a property agent <a href="https://www.business.qld.gov.au/industries/building-property-development/property/legal-requirements/appoint-property-agent">must set out the commission, fees and expenses</a> you will pay. Wherever your home is, ask for the same in writing.</p><p><b>Cleaning.</b> Ask who keeps the cleaning fee, who hires the cleaner and who pays. Airbnb&#x27;s payout options for co-hosts include <a href="https://www.airbnb.com/help/article/3389">sharing the cleaning fee</a>, alone or with a percentage.</p><h2>Who holds the money and the listing</h2><p>With a co-host on your own Airbnb listing, Airbnb can split the payout for you. Only the listing owner <a href="https://www.airbnb.com/help/article/3389">can set up a co-host&#x27;s payout</a>, the co-host is paid first from the shared earnings, and the tax document for the full booking amount goes to the listing owner.</p><p>Access matters as much as money. Airbnb says a full access co-host can <a href="https://www.airbnb.com/help/article/1534">make themselves the primary host</a> and can remove other co-hosts without the owner&#x27;s approval. Give the level of access the job needs.</p><p>A manager may collect the guests&#x27; money and pay you afterwards. If so, ask when you are paid, what is held back, who holds guest deposits and what statement you get each month.</p><p>Then ask whose account the listing is in. It may be yours or the company&#x27;s. See <a href="/guides/who-should-own-the-airbnb-listing">who should own the listing</a>.</p><h2>What it costs to leave</h2><p>The fee for leaving is rarely in the headline percentage. Read the notice period, the end fee, automatic renewal and who gets paid for stays already booked.</p><ul><li><b>A co-host on your listing.</b> You can remove them on Airbnb, and you stay <a href="https://www.airbnb.com/help/article/1632">responsible for current and future requests</a>. Your agreement with them may still require notice or payment.</li><li><b>A listing in the manager&#x27;s account.</b> Airbnb says <a href="https://www.airbnb.com/help/article/1431">reservations cannot be transferred</a> to a new host or account. You may have to start a new listing.</li><li><b>A contract with a fixed term.</b> Ask for the end date, whether it renews by itself and what an early exit costs.</li><li><b>Local rules.</b> For a continuing property agent appointment in Queensland, either side can <a href="https://www.business.qld.gov.au/industries/building-property-development/property/legal-requirements/appoint-property-agent">cancel with at least 30 days written notice</a>, or less if both agree. That says nothing about other places.</li></ul><p>Our post on <a href="/blog/leave-a-property-manager-for-a-co-host">leaving a property manager for a co-host</a> gives the steps in order.</p><h2>How to decide</h2><p>Write both offers into the same month, including a quiet one. Add the extras, then your hours. Put the winner&#x27;s terms in <a href="/guides/co-host-agreement">a written agreement</a>.</p><p>If you want a co-host to put in one column, you can <a href="/request">send a request on Pairhost</a>: it introduces owners to co-hosts, it is new, and you may get no offer for a while.</p><h2>Sources (read 31 December 2026)</h2><ul><li>Airbnb Help: <a href="https://www.airbnb.com/help/article/1857">service fees</a>, <a href="https://www.airbnb.com/help/article/3389">co-host payouts</a>, <a href="https://www.airbnb.com/help/article/1534">co-host permissions</a>, <a href="https://www.airbnb.com/help/article/1632">removing a co-host</a>, <a href="https://www.airbnb.com/help/article/1431">accounts and reservations</a></li><li>Airbnb: <a href="https://www.airbnb.com/host/co-hosts">co-hosts page</a></li><li>GOV.UK: <a href="https://www.gov.uk/vat-rates">VAT rates</a>, <a href="https://www.gov.uk/register-for-vat">register for VAT</a></li><li>Business Queensland: <a href="https://www.business.qld.gov.au/industries/building-property-development/property/legal-requirements/appoint-property-agent">appointment to act as a property agent</a></li></ul><p><i>Pairhost is not affiliated with Airbnb. General information, not financial, legal or tax advice.</i></p></article><div class="guide-cta"><h2>Want to see what a co-host would offer?</h2><p>Send one short request from any country. Asking is free. Pairhost is new, so you may get no offer for a while.</p><p><a class="btn primary" href="/request">Ask for a co-host</a></p></div><nav class="guide-more" aria-labelledby="more-h"><h2 id="more-h">Related reading</h2><ul><li><a href="/guides/airbnb-management-fees">How much does Airbnb management cost?</a></li><li><a href="/blog/leave-a-property-manager-for-a-co-host">How to leave a property manager and move to a co-host</a></li><li><a href="/guides/what-does-a-cohost-do">What does a co-host or property manager do?</a></li></ul></nav></div></main>
+  <div id="boot-note" class="boot-note" role="status" hidden></div>
+
+  <footer>
+    <div class="wrap ft">
+      <div class="ft-brand"><a class="logo" href="/" aria-label="Pairhost home"><span class="wm" aria-hidden="true"><span class="wm-caps">Pair</span><span class="wm-script">host</span></span></a><p>Pairhost introduces short-term rental owners to co-hosts, in any country. It is run by Discovered In Travels in Pennsylvania, USA.</p><p class="ft-fine">&copy; 2026 Pairhost</p></div>
+      <div class="ft-col"><h2>For owners</h2><a href="/request">Find a co-host</a><a href="/check">Check a listing</a></div>
+      <div class="ft-col"><h2>For co-hosts</h2><a href="/cohosts">Join as a co-host</a><a href="/remote-co-hosts">Remote co-hosting</a><a href="/pricing">Pricing</a></div>
+      <div class="ft-col"><h2>Pairhost</h2><a href="/guides">Guides</a><a href="/blog">Blog</a><a href="/help">Help</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:support@pairhost.co">support@pairhost.co</a></div>
+      <div class="lang-switch" data-langs></div>
+    </div>
+  </footer>
+
+  <script src="/config.js?v=235-61fed959"></script>
+  <script>
+    // Sentry loads after the page is interactive: it only reports errors, so it must not block first paint.
+    function shInitSentry() {
+    // Error reporting only: no session replay, no performance tracing, no PII beyond the user id. Works on https and inside the iOS shell (pairhost://app).
+    if (window.Sentry && window.SH_CONFIG && window.SH_CONFIG.sentryDsn) {
+      // No identity in crash data (App Privacy label): no setUser, and account ids and private codes (t=, /request/<code>, the reset and sign-in codes h=, token_hash=, access_token=, refresh_token=) and all that follows /reset are scrubbed from addresses in breadcrumbs and events.
+      var scrubIds = function (s) { return typeof s === "string" ? s.replace(/\/reset\/?[%#?]\S*/gi, "/reset#<id>").replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "<id>").replace(/(eq\.|user_id=|sender_id=|claimed_by=|\bt=|\bh=|token_hash=|access_token=|refresh_token=)[^&\s]+/gi, "$1<id>").replace(/\/request\/[0-9a-f]{32}/gi, "/request/<id>") : s; };
+      // Words may repeat what somebody typed: a pressed button is described with its label, and a label can hold a private note. Labels go, then email addresses and phone numbers.
+      var scrubText = function (s) { return typeof s === "string" ? scrubIds(s).replace(/[^\s@]+@[^\s@]+/g, "[email]").replace(/\+?\d(?:[\s().-]*\d){5,}/g, "[number]") : s; };
+      var noLabels = function (s) { return typeof s === "string" ? s.replace(/\[(aria-label|title|alt|name)="[\s\S]*?"\]/g, "") : s; };
+      // v217: environment from the address. Localhost does not report at all (the buffer stays harmless there).
+      var host = location.hostname, env = location.protocol === "pairhost:" ? "ios-fallback" : /^(localhost|127\.0\.0\.1|\[::1\])$/.test(host) ? "" : (host === "pairhost.co" || host === "www.pairhost.co") ? "production" : host === "staging.pairhost.co" ? "staging" : "other";
+      if (!env) return;
+      var crawler = /\+https?:\/\/\S*bot|Googlebot|Google-InspectionTool|GoogleOther|AdsBot|bingbot|Applebot|DuckDuckBot|YandexBot|Baiduspider/i.test(navigator.userAgent || "");
+      Sentry.init({ dsn: SH_CONFIG.sentryDsn, environment: env, release: "pairhost@" + (SH_CONFIG.release || "2"), sampleRate: 1.0, tracesSampleRate: 0, autoSessionTracking: false, sendDefaultPii: false,
+        ignoreErrors: ["ResizeObserver loop", "Load failed", "NetworkError", "Failed to fetch"],
+        beforeBreadcrumb: function (b) { if (b && b.data) { if (b.data.url) b.data.url = scrubIds(b.data.url); if (b.data.to) b.data.to = scrubIds(b.data.to); if (b.data.from) b.data.from = scrubIds(b.data.from); delete b.data.arguments; } if (b && b.message) b.message = scrubText(noLabels(b.message)); return b; },
+        // Search robots (Googlebot and the like) skip fonts and styles to save time. That is not a fault anybody met, so it is not reported; every other error from them still is.
+        beforeSend: function (ev) { if (crawler && /^Failed to load link /.test(ev.message || "")) return null; delete ev.user; if (ev.request && ev.request.url) ev.request.url = scrubIds(ev.request.url); if (ev.message) ev.message = scrubText(ev.message); if (ev.request && ev.request.headers) { for (var h in ev.request.headers) ev.request.headers[h] = scrubIds(ev.request.headers[h]); } if (ev.exception && ev.exception.values) ev.exception.values.forEach(function (x) { x.value = scrubText(x.value); ((x.stacktrace || {}).frames || []).forEach(function (f) { f.filename = scrubIds(f.filename); f.abs_path = scrubIds(f.abs_path); }); }); return ev; } });
+      Sentry.setTag("automated", navigator.webdriver || crawler ? "yes" : "no");
+      if (window.shFlushEarlyErrors) window.shFlushEarlyErrors();
+    }
+    }
+    window.addEventListener("load", function () {
+      var t = document.createElement("script");
+      t.src = "/vendor/sentry-8.45.0.min.js"; t.crossOrigin = "anonymous"; t.async = true;
+      t.onload = shInitSentry;
+      document.head.appendChild(t);
+    });
+  </script>
+  <script>
+    // v218: if the app is slow to start, say so; if one of its scripts fails, say that instead of leaving text with no form. The app removes this note the moment it starts.
+    (function () {
+      var n = document.getElementById("boot-note"), w = window;
+      var failed = false;
+      function show(html, final) { if (!n || w.__phStarted || (failed && !final)) return; if (final) failed = true; n.innerHTML = html; n.hidden = false; }
+      w.__phBootFail = function () { show('<p><b>This page did not load fully.</b></p><p>Reload to try again.</p><button type="button" class="btn primary" onclick="location.reload()">Reload</button>', true); };
+      if (/^\/(request|cohosts|remote-co-hosts)(\/|$)/.test(location.pathname)) setTimeout(function () { show("<p>Loading the form...</p>"); }, 1500);
+      setTimeout(w.__phBootFail, 20000);
+    })();
+  </script>
+  <script src="/vendor/supabase.min.js"></script>
+  <script src="/data.js?v=235-61fed959" onerror="__phBootFail()"></script>
+  <script src="/app.js?v=235-61fed959" onerror="__phBootFail()"></script>
+  <script>
+    if ("serviceWorker" in navigator && location.protocol === "https:") {
+      window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+    }
+  </script>
+</body>
+</html>
