@@ -54,7 +54,7 @@
         for (var at = x.indexOf(" and "); at > 0; at = x.indexOf(" and ", at + 1)) { var l = hit(x.slice(0, at)), m = hit(x.slice(at + 5)); if (l !== null && m !== null) return R.and(l, m); }
         return null;
       });
-      if (out.every(function (x) { return x !== null; })) return out.join(", ");
+      if (out.every(function (x) { return x !== null; })) return out.length > 1 && /, and /.test(s) ? R.and(out.slice(0, -1).join(", "), out[out.length - 1]) : out.join(", ");
       return s;
     }
     function typed(n, s, depth) {

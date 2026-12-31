@@ -45,7 +45,7 @@
   <style>html.lang-wait body{visibility:hidden}.lang-switch{display:flex;flex-wrap:wrap;gap:0 8px;align-items:center}footer .lang-switch:has(button:nth-child(3)){grid-column:1/-1}.lang-switch button{font:inherit;background:none;border:0;padding:0 8px;min-height:44px;cursor:pointer;color:inherit;text-decoration:underline}.lang-switch button[aria-pressed="true"]{font-weight:700;text-decoration:none}.nav .lang-switch{display:none}@media(max-width:900px){.nav .lang-switch{display:flex}}.lang-note{max-width:680px;margin:12px auto 0;padding:0 20px}@media(max-width:560px){html[lang="es"] .cmp-name{font-size:13px}html[lang="pt-BR"] .cmp-name{font-size:12px}}</style>
   <script>
     (function () {
-      var LANGS = { en: "English", es: "Español" };   // a new language: site/i18n/<code>.json and one entry here
+      var LANGS = { en: "English", es: "Español", fr: "Français", "pt-BR": "Português" };   // a new language: site/i18n/<code>.json and one entry here
       var d = document, w = window, html = d.documentElement, lang = "en";
       try {
         // A tag to one of LANGS by its language: es-AR is es, fr-CA is fr, pt and pt-PT are pt-BR. None: null.
@@ -109,7 +109,7 @@
   <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
   <link rel="preload" href="/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/allison-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/styles.css?v=232-6214f1f3">
+  <link rel="stylesheet" href="/styles.css?v=233-eb900394">
   <link rel="canonical" href="https://pairhost.co/guides/find-a-co-host-in-japan">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Finding a co-host for a short-term rental in Japan", "description": "Which permission a rental in Japan needs, when the law requires a registered administrator, lodging taxes to check, and what to ask a co-host before you choose.", "image": "https://pairhost.co/brand/og/guides.png", "mainEntityOfPage": "https://pairhost.co/guides/find-a-co-host-in-japan", "dateModified": "2026-12-22T00:00:00+00:00", "author": {"@type": "Organization", "name": "Pairhost", "url": "https://pairhost.co/"}, "publisher": {"@type": "Organization", "name": "Pairhost", "logo": {"@type": "ImageObject", "url": "https://pairhost.co/brand/pairhost-wordmark.png"}}}</script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Pairhost", "item": "https://pairhost.co/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://pairhost.co/guides"}, {"@type": "ListItem", "position": 3, "name": "Finding a co-host for a short-term rental in Japan", "item": "https://pairhost.co/guides/find-a-co-host-in-japan"}]}</script>
@@ -148,7 +148,7 @@
     </div>
   </footer>
 
-  <script src="/config.js?v=232-6214f1f3"></script>
+  <script src="/config.js?v=233-eb900394"></script>
   <script>
     // Sentry loads after the page is interactive: it only reports errors, so it must not block first paint.
     function shInitSentry() {
@@ -191,8 +191,8 @@
     })();
   </script>
   <script src="/vendor/supabase.min.js"></script>
-  <script src="/data.js?v=232-6214f1f3" onerror="__phBootFail()"></script>
-  <script src="/app.js?v=232-6214f1f3" onerror="__phBootFail()"></script>
+  <script src="/data.js?v=233-eb900394" onerror="__phBootFail()"></script>
+  <script src="/app.js?v=233-eb900394" onerror="__phBootFail()"></script>
   <script>
     if ("serviceWorker" in navigator && location.protocol === "https:") {
       window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
