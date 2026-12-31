@@ -3,6 +3,7 @@
   var MARK = /[\uE000-\uE0FF]/g, ATTRS = ["placeholder", "aria-label", "title", "alt"];
   var SKIP = /^(SCRIPT|STYLE|TEXTAREA|CODE|NOSCRIPT|svg)$/, INLINE = /^(A|B|STRONG|EM|I|U|SPAN|BUTTON|BDI|SMALL|BR|TIME|SUP|svg|IMG)$/i;
   var ENGLISH_ONLY = /^\/(terms|privacy|guides|blog|check|admin|ask)(\/|\.|$)/;
+  var SIX = /^\/(request|cohosts|remote-co-hosts|help|pricing)?$/, IN_ENGLISH = /^\/(guides|blog|terms|privacy|check)(\/|$)/, FOLDER = /^\/(es|fr|pt-br)(?=\/|$)\/*/i;
   var norm = function (s) { return s.replace(/\s+/g, " ").trim(); };
   var esc = function (s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); };
   function rules(code) {
@@ -104,7 +105,26 @@
   }
   g.PHI18N = { make: make, englishOnly: function (path) { return ENGLISH_ONLY.test(path); } };
   var doc = g.document, code = g.PH_LANG; if (!doc || !code) return;
-  var T = null;
+  var T = null, PAGES = null;
+  function linked(a) {
+    var folder = g.PH_ADDR, href = folder && a.getAttribute("href"); if (!href || href.charAt(0) !== "/") return;
+    var to = href.split(/[?#]/)[0];
+    if (SIX.test(to)) return a.setAttribute("href", "/" + folder + href);
+    var mark = IN_ENGLISH.test(to) && !a.hasAttribute("hreflang") ? T.tr("(in English)") : null; if (mark === null) return;
+    a.setAttribute("hreflang", "en");
+    var box = doc.createElement("span"), m = doc.createElement("span"); m.className = "en-mark"; m.setAttribute("translate", "no"); m.textContent = mark;
+    while (a.firstChild) box.appendChild(a.firstChild);   // one span round the words and the mark: a footer link is a flex box, which would set the two apart
+    box.append(" ", m); a.appendChild(box);
+  }
+  function pageWords() {
+    var path = g.location.pathname, m = FOLDER.exec(path); if (!PAGES || !m || m[1].toLowerCase() !== code.toLowerCase()) return;
+    var w = PAGES[("/" + path.slice(m[0].length)).replace(/(.)\/+$/, "$1")], h = w && doc.querySelector("#app [data-page-h1]"); if (!h) return;
+    if (h.textContent !== w.h1) h.textContent = w.h1;
+    if (doc.title !== w.title) doc.title = w.title;
+    [['name="description"', w.desc], ['property="og:description"', w.desc], ['name="twitter:description"', w.desc], ['property="og:title"', w.title], ['name="twitter:title"', w.title]].forEach(function (x) {
+      var el = doc.querySelector("meta[" + x[0] + "]"); if (el && el.getAttribute("content") !== x[1]) el.setAttribute("content", x[1]);
+    });
+  }
   var blocked = function (el) { return !!(el.closest && el.closest('[translate="no"], [contenteditable="true"]')); };
   var plain = function (n) { return n.nodeType === 3 || (n.nodeType === 1 && n.tagName === "SPAN" && (!n.attributes.length || n.className === "nb") && Array.prototype.every.call(n.children, plain)); };
   function attrs(el) {
@@ -139,6 +159,7 @@
     if (el.tagName === "TEXTAREA") return;
     if (el.tagName === "OPTION" && !el.hasAttribute("value")) el.setAttribute("value", el.text);
     words(el);
+    if (el.tagName === "A") linked(el);
     var sentence = Array.prototype.some.call(el.childNodes, function (n) { return n.nodeType === 3 && /\S/.test(n.nodeValue); });
     for (var c = el.firstElementChild; c; c = c.nextElementSibling) if (!(sentence && plain(c))) walk(c);
     if (el.tagName === "SELECT" && /^(country|phone_cc|contact_cc)$/.test(el.name)) sortOptions(el);
@@ -172,17 +193,20 @@
         if (m.type === "characterData") { if (m.target.parentElement) todo.add(m.target.parentElement); return; }
         m.addedNodes.forEach(function (n) { todo.add(n.nodeType === 1 && n.tagName !== "SPAN" ? n : m.target); });
       });
-      todo.forEach(scope); note();
+      todo.forEach(scope); note(); pageWords();
     }).observe(doc.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
   }
   function shown() { doc.documentElement.classList.remove("lang-wait"); }
   function start(dict) {
-    T = make(dict, code); T.note = dict.note;
+    T = make(dict, code); T.note = dict.note; PAGES = dict.pages;
     ["confirm", "alert"].forEach(function (f) { var was = g[f]; if (was) g[f] = function (m) { return was.call(g, T.tr(m) || m); }; });
     g.PHI18N.apply = function (node) { if (node && node.nodeType === 1) walk(node); };
-    var go = function () { walk(doc.body); scope(doc.head); watch(); note(); shown(); };
+    var go = function () {
+      try { walk(doc.body); scope(doc.head); watch(); note(); pageWords(); } catch (e) { if (g.PH_READY_NO) g.PH_READY_NO(e); shown(); return; }
+      shown(); if (g.PH_READY_OK) g.PH_READY_OK();
+    };
     if (doc.body && doc.readyState !== "loading") go(); else doc.addEventListener("DOMContentLoaded", go);
   }
   g.fetch("/i18n/" + code + ".json", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(start)
-    .catch(function () { doc.documentElement.lang = "en"; shown(); });
+    .catch(function (e) { if (g.PH_READY_NO) g.PH_READY_NO(e); else doc.documentElement.lang = "en"; shown(); });
 })(typeof window !== "undefined" ? window : globalThis);

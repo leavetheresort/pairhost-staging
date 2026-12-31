@@ -41,39 +41,85 @@
     })();
   </script>
   <script>if(window.top!==window.self){try{window.top.location=window.self.location}catch(e){document.documentElement.style.display="none"}}</script>
-  <!-- Language: English unless ?lang=, a choice kept on this device, or the browser's first language says otherwise. Only another language loads i18n.js. -->
+  <!-- The languages that have addresses of their own (/es/...), filled in by tools/prerender.py. Empty: none. It stays above the script below, which can only read what comes before it. -->
+  <meta name="ph-lang-addr" content="es pt-BR">
+  <!-- Language: the address decides on a language address; else English unless ?lang=, a choice kept on this device or the browser's first language says otherwise, and an English address of the six then goes on to a live language's own address (translated-pages.md). Only another language loads i18n.js. -->
   <style>html.lang-wait body{visibility:hidden}.lang-switch{display:flex;flex-wrap:wrap;gap:0 8px;align-items:center}footer .lang-switch:has(button:nth-child(3)){grid-column:1/-1}.lang-switch button{font:inherit;background:none;border:0;padding:0 8px;min-height:44px;cursor:pointer;color:inherit;text-decoration:underline}.lang-switch button[aria-pressed="true"]{font-weight:700;text-decoration:none}.nav .lang-switch{display:none}@media(max-width:900px){.nav .lang-switch{display:flex}}.lang-note{max-width:680px;margin:12px auto 0;padding:0 20px}@media(max-width:560px){html[lang="es"] .cmp-name{font-size:13px}html[lang="pt-BR"] .cmp-name{font-size:12px}}</style>
   <script>
     (function () {
       var LANGS = { en: "English", es: "Español", fr: "Français", "pt-BR": "Português" };   // a new language: site/i18n/<code>.json and one entry here
       var d = document, w = window, html = d.documentElement, lang = "en";
+      var SIX = /^\/(request|cohosts|remote-co-hosts|help|pricing)?$/, FOLDER = /^\/(es|fr|pt-br)(?=\/|$)\/*/i;   // the six pages with language addresses, and their folders
+      var live = [], app = false;   // live: the languages that have addresses (the tag above); app: the iPhone shell or an installed web app
+      var trim = function (p) { return p.replace(/(.)\/+$/, "$1"); };
+      var query = function () { var s = location.search.slice(1).split("&").filter(function (x) { return x && x.split("=")[0] !== "lang"; }).join("&"); return s ? "?" + s : ""; };   // the rest of the query, as written
+      var save = function (c) { try { localStorage.setItem("ph_lang", c); return true; } catch (e) { return false; } };   // private browsing may refuse storage: the language still works
       try {
         // A tag to one of LANGS by its language: es-AR is es, fr-CA is fr, pt and pt-PT are pt-BR. None: null.
         var pick = function (tag) { var base = String(tag || "").split("-")[0].toLowerCase(); return Object.keys(LANGS).filter(function (k) { return k.split("-")[0] === base; })[0] || null; };
-        var q = pick(new URLSearchParams(location.search).get("lang")), kept = null;
-        try { kept = localStorage.getItem("ph_lang"); } catch (e) {}   // private browsing may refuse storage: the language still works
-        if (q) { kept = q; try { localStorage.setItem("ph_lang", q); } catch (e) {} }
+        var meta = d.querySelector('meta[name="ph-lang-addr"]');
+        live = String((meta && meta.getAttribute("content")) || "").split(" ").filter(function (c) { return LANGS[c]; });
+        app = !!(w.SH_NATIVE && w.SH_NATIVE.platform === "ios") || navigator.standalone === true || !!(w.matchMedia && w.matchMedia("(display-mode: standalone)").matches);
+        var leave = function (to) { w.PH_LEAVING = true; location.replace(to); };   // app.js sees the flag and does not start: nothing is counted or drawn on a page being left
+        var params = new URLSearchParams(location.search), q = pick(params.get("lang")), kept = null, folder = "", addr = "";
+        try { kept = localStorage.getItem("ph_lang"); } catch (e) {}
         var all = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""];
-        lang = pick(kept) || pick(all[0]) || "en";
+        var m = FOLDER.exec(location.pathname), rest = m ? "/" + location.pathname.slice(m[0].length) : location.pathname, bare = trim(rest);
+        var six = SIX.test(bare) && !/^#\//.test(location.hash);
+        if (m) {
+          folder = m[1].toLowerCase();
+          lang = Object.keys(LANGS).filter(function (k) { return k.toLowerCase() === folder; })[0];
+          // Where storage is refused the address carries the English choice, or the English page would send the visitor straight back.
+          if (q === "en") return leave(bare + (save("en") ? query() : "?lang=en" + query().replace("?", "&")) + location.hash);
+          // A folder address with no translated page (/es/me), and any folder address in the app, goes on to the plain address: there the choice is made as it always was.
+          if (!six || app) { if (!pick(kept)) save(lang); return leave(bare + query() + location.hash); }
+          if (m[1] !== folder) return leave("/" + folder + rest + location.search + location.hash);
+          if (!pick(kept)) save(lang);
+          if (params.has("lang")) try { history.replaceState(history.state, "", location.pathname + query() + location.hash); } catch (e) {}
+          if (live.indexOf(lang) >= 0) addr = folder;
+        } else {
+          // A co-host's own request link, and an address that carries a private code, stay where they are.
+          var mine = bare === "/request" && params.has("with") || /[?#&](access_token|token_hash|t|h)=/.test(location.search + location.hash);
+          if (q) { save(q); kept = q; }
+          var preferred = pick(kept) || pick(all[0]) || "en";
+          // In a browser, one of the six goes on to the address of the language preferred, if that language has one, noting where it came from as the forwarding pages do.
+          if (six && !app && !mine && preferred !== "en" && live.indexOf(preferred) >= 0) {
+            try { sessionStorage.setItem("sh_moved", JSON.stringify([d.referrer, location.pathname])); } catch (e) {}
+            return leave("/" + preferred.toLowerCase() + bare + query() + location.hash);
+          }
+          lang = preferred; if (!app && live.indexOf(lang) >= 0) addr = lang.toLowerCase();
+        }
+        w.PH_ADDR = addr;
         if (lang !== "en") {
+          // The translated page as the build wrote it is already in its language: it stays on screen, and the app waits for the dictionary before it draws over it.
+          var built = !!folder && html.lang === lang;
           html.lang = lang; w.PH_LANG = lang;
           // Dates and numbers: the reader's own region of that language (fr-CA, pt-PT), else es-419, or the language itself (fr, pt-BR).
           w.PH_LOCALE = [].filter.call(all, function (x) { return x.indexOf(lang.split("-")[0] + "-") === 0; })[0] || (lang === "es" ? "es-419" : lang);
-          html.classList.add("lang-wait"); setTimeout(function () { html.classList.remove("lang-wait"); }, 2500);
-          var s = d.createElement("script"); s.src = "/i18n.js"; s.onerror = function () { html.lang = "en"; html.classList.remove("lang-wait"); }; d.head.appendChild(s);
+          if (built) { w.PH_READY = new Promise(function (ok, no) { w.PH_READY_OK = ok; w.PH_READY_NO = no; }); w.PH_READY.catch(function () {}); }
+          else { html.classList.add("lang-wait"); setTimeout(function () { html.classList.remove("lang-wait"); }, 2500); }
+          var s = d.createElement("script"); s.src = "/i18n.js"; s.onerror = function () { if (w.PH_READY_NO) w.PH_READY_NO(); else html.lang = "en"; html.classList.remove("lang-wait"); }; d.head.appendChild(s);
         }
       } catch (e) {}
       d.addEventListener("DOMContentLoaded", function () {
         if (/^\/reset\/?$/.test(location.pathname)) return;   // a reload would lose the code of the password link
+        var choose = function (code) {
+          var stored = save(code), u = new URL(location.href); u.searchParams.delete("lang");
+          var plain = u.pathname.replace(FOLDER, "/"), page = trim(plain);
+          if (!app && live.length && SIX.test(page) && !/^#\//.test(u.hash) && (code === "en" || live.indexOf(code) >= 0)) { u.pathname = code === "en" ? page : "/" + code.toLowerCase() + page; if (!stored && code === "en") u.searchParams.set("lang", code); location.assign(u.href); return; }
+          if (plain !== u.pathname) u.pathname = plain;   // a language without addresses is read on the English one
+          if (!stored) u.searchParams.set("lang", code);   // nowhere to keep the choice: the address carries it
+          if (u.href === location.href) location.reload(); else location.replace(u.href);
+        };
         [].forEach.call(d.querySelectorAll("[data-langs]"), function (box) {
           Object.keys(LANGS).forEach(function (code) {
+            var a = box.querySelector('a[lang="' + code + '"]');   // the built pages carry links already: no second switcher beside them
+            // Opened in a new tab, the English link still has to say so first, or the English page would send the visitor on.
+            // The link was marked for the page as built. The app and a removed language translate that page in the browser: the mark follows what is shown.
+            if (a) { if (code === lang) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
+            if (a) { a.onclick = function (e) { if (e.metaKey || e.ctrlKey || e.shiftKey) { if (code === "en") save(code); return; } e.preventDefault(); choose(code); }; return; }
             var b = d.createElement("button"); b.type = "button"; b.lang = code; b.textContent = LANGS[code]; b.setAttribute("translate", "no"); b.setAttribute("aria-pressed", String(code === lang));
-            b.onclick = function () {
-              var stored = false; try { localStorage.setItem("ph_lang", code); stored = true; } catch (e) {}
-              var u = new URL(location.href); u.searchParams.delete("lang");
-              if (!stored) u.searchParams.set("lang", code);   // nowhere to keep the choice: the address carries it
-              if (u.href === location.href) location.reload(); else location.replace(u.href);
-            };
+            b.onclick = function () { choose(code); };
             box.appendChild(b);
           });
         });
@@ -109,7 +155,7 @@
   <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
   <link rel="preload" href="/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/allison-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/styles.css?v=236-e26673d8">
+  <link rel="stylesheet" href="/styles.css?v=237-27eebc56">
   <link rel="canonical" href="https://pairhost.co/guides/manage-airbnb-from-another-country">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "How to manage your Airbnb from another country", "description": "What you can do from abroad, what needs someone at the home, and how to handle night calls, payments, local contact rules, cover for some dates and a first listing.", "image": "https://pairhost.co/brand/og/guides.png", "mainEntityOfPage": "https://pairhost.co/guides/manage-airbnb-from-another-country", "dateModified": "2026-12-21T00:00:00+00:00", "author": {"@type": "Organization", "name": "Pairhost", "url": "https://pairhost.co/"}, "publisher": {"@type": "Organization", "name": "Pairhost", "logo": {"@type": "ImageObject", "url": "https://pairhost.co/brand/pairhost-wordmark.png"}}}</script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Pairhost", "item": "https://pairhost.co/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://pairhost.co/guides"}, {"@type": "ListItem", "position": 3, "name": "How to manage your Airbnb from another country", "item": "https://pairhost.co/guides/manage-airbnb-from-another-country"}]}</script>
@@ -122,11 +168,11 @@
       <!-- before the nav in the DOM so Tab from Menu reaches the first menu link (v218); flex order keeps it on the right -->
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-nav">Menu</button>
       <nav class="nav" id="main-nav" aria-label="Main">
-        <a href="/request" class="keep">Find a co-host</a>
-        <a href="/cohosts" class="keep">Join as a co-host</a>
-        <a href="/pricing">Pricing</a>
-        <a href="/help">Help</a>
-        <a href="/signin" class="nav-signin">Sign in</a>
+        <a href="/request" data-page="/request" class="keep">Find a co-host</a>
+        <a href="/cohosts" data-page="/cohosts" class="keep">Join as a co-host</a>
+        <a href="/pricing" data-page="/pricing">Pricing</a>
+        <a href="/help" data-page="/help">Help</a>
+        <a href="/signin" data-page="/signin" class="nav-signin">Sign in</a>
         <div class="lang-switch" data-langs></div>
       </nav>
       <div id="auth-slot"></div>
@@ -147,7 +193,7 @@
     </div>
   </footer>
 
-  <script src="/config.js?v=236-e26673d8"></script>
+  <script src="/config.js?v=237-27eebc56"></script>
   <script>
     // Sentry loads after the page is interactive: it only reports errors, so it must not block first paint.
     function shInitSentry() {
@@ -183,15 +229,18 @@
     (function () {
       var n = document.getElementById("boot-note"), w = window;
       var failed = false;
-      function show(html, final) { if (!n || w.__phStarted || (failed && !final)) return; if (final) failed = true; n.innerHTML = html; n.hidden = false; }
-      w.__phBootFail = function () { show('<p><b>This page did not load fully.</b></p><p>Reload to try again.</p><button type="button" class="btn primary" onclick="location.reload()">Reload</button>', true); };
-      if (/^\/(request|cohosts|remote-co-hosts)(\/|$)/.test(location.pathname)) setTimeout(function () { show("<p>Loading the form...</p>"); }, 1500);
+      // On a translated page the dictionary may be what is missing, so these four lines stand here in each language (the same words as site/i18n/).
+      var T = w.PH_READY && { es: ["Cargando el formulario...", "Esta página no se cargó por completo.", "Vuelva a cargarla para intentarlo de nuevo.", "Recargar"], fr: ["Chargement du formulaire...", "Cette page ne s’est pas chargée entièrement.", "Rechargez la page pour réessayer.", "Recharger"], "pt-BR": ["Carregando o formulário...", "Esta página não carregou por completo.", "Recarregue para tentar de novo.", "Recarregar"] }[document.documentElement.lang];
+      T = T || ["Loading the form...", "This page did not load fully.", "Reload to try again.", "Reload"];
+      function show(html, final) { if (!n || w.__phStarted || w.PH_LEAVING || (failed && !final)) return; if (final) failed = true; n.innerHTML = html; n.hidden = false; }
+      w.__phBootFail = function () { show('<p><b>' + T[1] + '</b></p><p>' + T[2] + '</p><button type="button" class="btn primary" onclick="location.reload()">' + T[3] + '</button>', true); };
+      if (/^(\/(es|fr|pt-br))?\/(request|cohosts|remote-co-hosts)(\/|$)/i.test(location.pathname)) setTimeout(function () { show("<p>" + T[0] + "</p>"); }, 1500);
       setTimeout(w.__phBootFail, 20000);
     })();
   </script>
   <script src="/vendor/supabase.min.js"></script>
-  <script src="/data.js?v=236-e26673d8" onerror="__phBootFail()"></script>
-  <script src="/app.js?v=236-e26673d8" onerror="__phBootFail()"></script>
+  <script src="/data.js?v=237-27eebc56" onerror="__phBootFail()"></script>
+  <script src="/app.js?v=237-27eebc56" onerror="__phBootFail()"></script>
   <script>
     if ("serviceWorker" in navigator && location.protocol === "https:") {
       window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));

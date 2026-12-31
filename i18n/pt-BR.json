@@ -1,5 +1,13 @@
 {
 "note":"Esta página está em inglês.",
+"pages":{
+"/":{"title": "Gestão de Airbnb: escolha entre até 3 coanfitriões", "desc": "Quer alguém para administrar seu Airbnb ou imóvel de temporada? Descreva uma vez. Até três coanfitriões podem se candidatar. Proprietário não paga.", "h1": "Gestão do seu Airbnb: escolha entre até três coanfitriões"},
+"/request":{"title": "Procure um coanfitrião para seu Airbnb · Pairhost", "desc": "Um formulário curto, sem criar conta. Diga onde fica o imóvel e de que ajuda precisa: gestão completa, mensagens, limpeza, preços ou fotos.", "h1": "Procure um coanfitrião para cuidar do seu Airbnb"},
+"/cohosts":{"title": "Como ser coanfitrião: cadastre-se no Pairhost", "desc": "Quer trabalhar com Airbnb cuidando de imóveis de outras pessoas? Cadastro grátis. Quem escolhe é o proprietário. Sem garantia de pedidos.", "h1": "Seja coanfitrião de imóveis de temporada"},
+"/remote-co-hosts":{"title": "Coanfitrião remoto: administre Airbnb à distância", "desc": "Cuide de mensagens, preços e anúncio de onde você estiver. Chaves, limpeza e reparos precisam de alguém no local. Cadastro grátis.", "h1": "Seja coanfitrião remoto e administre Airbnb de onde você estiver"},
+"/help":{"title": "Ajuda do Pairhost: perguntas sobre coanfitriões", "desc": "Respostas para proprietários e coanfitriões: quanto custa, quem vê seus dados, quando nomes e contatos aparecem e como excluir a conta.", "h1": "Ajuda: perguntas sobre coanfitriões"},
+"/pricing":{"title": "Quanto custa? Proprietários não pagam · Pairhost", "desc": "Proprietários não pagam. Coanfitriões se cadastram grátis e pagam por pedido em que são escolhidos; no pré-lançamento, todo pedido é grátis.", "h1": "Quanto custa o Pairhost"}
+},
 "t":{
 "Submitted":"Enviado",
 "Signed in as {email}. This account has no co-host profile yet; the form below makes it.":"Você entrou com {email}. Esta conta ainda não tem perfil de coanfitrião; o formulário abaixo cria um.",
@@ -522,7 +530,6 @@
 "Could not sign you in. Try again.":"Não foi possível entrar. Tente de novo.",
 "Language":"Idioma",
 "Read Pairhost in {language}?":"Ler o Pairhost em {language}?",
-"Keep English":"Manter em inglês",
 "{language} could not be loaded. This page is in English.":"Não foi possível carregar a versão em {language}. Esta página está em inglês.",
 "This page is now in {language}.":"Agora esta página está em {language}.",
 "Changing the language draws this page again. You will have to type your password again.":"Ao mudar o idioma, esta página é exibida de novo. Você terá que digitar sua senha outra vez.",
@@ -595,7 +602,6 @@
 "Listing and photo direction":"Orientação sobre o anúncio e as fotos",
 "Reviews and reporting":"Avaliações e relatórios",
 "Coordinating local cleaners and handymen":"Coordenação de profissionais locais de limpeza e reparos",
-"Describe your short-term rental once. Co-hosts or property managers who fit can put themselves forward, up to three. Compare them without names. Free for owners.":"Descreva seu imóvel de temporada uma vez. Até três coanfitriões ou gestores compatíveis podem se candidatar. Compare sem ver nomes. Grátis para proprietários.",
 "Airbnb says co-hosts typically charge 15 to 25% for ongoing support.":"Segundo o Airbnb, os coanfitriões costumam cobrar de 15 a 25% pelo apoio contínuo.",
 "Join Pairhost free, from any country, on site or remote. No Airbnb rating or stay count needed. Requests that fit you are offered once your profile is approved.":"Cadastre-se grátis no Pairhost, de qualquer país, para trabalho presencial ou remoto. Não é preciso ter avaliação nem número de estadias no Airbnb. Pedidos compatíveis são oferecidos a você depois que seu perfil for aprovado.",
 "Why join here when Airbnb has its own network?":"Por que se cadastrar aqui se o Airbnb tem a própria rede?",
@@ -1982,6 +1988,27 @@
 "This co-host appears below without a name or contact details.":"Este coanfitrião aparece abaixo sem nome nem dados de contato.",
 "Your work":"Seu trabalho",
 "{name}'s card":"Cartão de {name}",
-"Required. Choose at least one.":"Obrigatório. Escolha pelo menos uma opção."
+"Required. Choose at least one.":"Obrigatório. Escolha pelo menos uma opção.",
+"Describe your short-term rental once. Co-hosts who fit can put themselves forward, up to three. Compare them without names. Free for owners.":"Descreva seu imóvel de temporada uma vez. Até três coanfitriões compatíveis podem se candidatar. Compare sem ver nomes. Grátis para proprietários.",
+"Pairhost is not part of Airbnb.":"O Pairhost não faz parte do Airbnb.",
+"(in English)":"(em inglês)",
+"Blog":"Blog",
+"This page has moved.":"Esta página mudou de endereço.",
+"Continue to Pairhost":"Continuar para o Pairhost",
+"The request form needs JavaScript.":"O formulário de pedido precisa de JavaScript.",
+"The join form needs JavaScript.":"O formulário de cadastro precisa de JavaScript.",
+"Pairhost introduces short-term rental owners to co-hosts.":"O Pairhost apresenta proprietários de imóveis de aluguel por temporada a coanfitriões.",
+"You say where the home is (any country), the bedrooms, the help you want (full management, guest messaging, cleaning and turnovers, pricing, or listing and photos), and on site or remote. Then an email or mobile number, which only a co-host you choose will see. Your name, whether the home is listed, when to start, a listing link and a note are optional.":"Você informa onde fica o imóvel (qualquer país), o número de quartos, a ajuda que você quer (gestão completa, mensagens com hóspedes, limpeza entre estadias, precificação ou anúncio e fotos) e se é presencial ou remoto. Depois, um e-mail ou um número de celular, que só o coanfitrião escolhido por você verá. Seu nome, se o imóvel já está anunciado, quando começar, o link do anúncio e uma observação são opcionais.",
+"Co-hosts who fit see the country (and the state in the United States), the region only if they work there, the bedrooms, whether the home is listed, the help wanted, on site or remote, and when. They do not see the owner's name, email or phone, the listing link, the note or the town.":"Coanfitriões compatíveis veem o país (e o estado no caso dos Estados Unidos), a região somente se atuam nela, o número de quartos, se o imóvel já está anunciado, a ajuda desejada, se é presencial ou remota, e quando. Eles não veem o nome, o e-mail nem o telefone do proprietário, o link do anúncio, a observação nem a cidade.",
+"The owner sees where the request stands on a private page, and a card for each co-host who comes forward: experience, homes, fee and the lines they ticked. The owner does not see any co-host's name, business, note, website, phone or email. The one exception: a co-host whose own request link the owner used shows by first name and last initial.":"O proprietário vê em uma página privada a situação do pedido e um cartão de cada coanfitrião que se candidata: experiência, imóveis, taxa e as frases que marcou. O proprietário não vê o nome, a empresa, a observação, o site, o telefone nem o e-mail de nenhum coanfitrião. A única exceção: o coanfitrião cujo próprio link de pedido o proprietário usou aparece com o primeiro nome e a inicial do sobrenome.",
+"That co-host sees the owner's name, the contact details they gave, the listing link, the note and the exact town. The owner sees that co-host's name and business name, their email, where they work, their phone and website when on file, and the note they wrote, if any. Other co-hosts still see only what they saw before.":"Esse coanfitrião vê o nome do proprietário, os contatos que ele informou, o link do anúncio, a observação e a cidade exata. O proprietário vê o nome e o nome da empresa desse coanfitrião, o e-mail, onde ele atua, o telefone e o site quando cadastrados, e a observação que ele escreveu, se houver. Os outros coanfitriões continuam vendo apenas o que viam antes.",
+"Airbnb's Co-Host Network: 13 countries and territories.":"A rede própria do Airbnb: 13 países e territórios.",
+"Airbnb's Co-Host Network: an active Airbnb listing you host or co-host. In the past 12 months, either 10 stays or more, or at least 3 stays adding up to 100 nights or more. A guest rating of 4.8 or more, a cancellation rate under 3% and a verified identity. Other conditions apply.":"A rede própria do Airbnb: um anúncio ativo no Airbnb do qual você seja anfitrião ou coanfitrião. Nos últimos 12 meses, 10 estadias ou mais, ou pelo menos 3 estadias que somem 100 noites ou mais. Nota de hóspedes de 4,8 ou mais, taxa de cancelamento abaixo de 3% e identidade verificada. Há outras condições.",
+"Pairhost: any country.":"Pairhost: qualquer país.",
+"Pairhost: a profile that passes review. No rating or stay count.":"Pairhost: um perfil que passe pela análise. Sem exigência de avaliação nem de número de estadias.",
+"No connection":"Sem conexão",
+"This page is not saved on your device, so it cannot open right now. Check your Wi-Fi or mobile data, then try again.":"Esta página não está salva no seu aparelho, por isso não pode abrir agora. Verifique o Wi-Fi ou os dados móveis e tente de novo.",
+"Trying again...":"Tentando de novo...",
+"Describe your home once. Up to three co-hosts who fit can put themselves forward, and you choose whom to be introduced to.":"Descreva seu imóvel uma única vez. Até três coanfitriões compatíveis podem se candidatar, e você escolhe a quem se apresentar."
 }
 }

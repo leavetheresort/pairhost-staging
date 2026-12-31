@@ -3,7 +3,7 @@
 // A new build reaches people on their next load (v209): pages are fetched with cache "no-cache" (revalidated, so GitHub Pages'
 // 10-minute max-age never serves an old page), the deploy scripts add ?v=<build> to app.js, data.js, config.js and styles.css
 // in every page, and this worker takes over at once (skipWaiting, clients.claim).
-const CACHE = "sh-shell-v236";
+const CACHE = "sh-shell-v237";
 const SHELL = ["/", "/index.html", "/styles.css", "/config.js", "/data.js", "/app.js", "/i18n.js", "/manifest.webmanifest", "/icons/icon-192.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
@@ -18,7 +18,30 @@ const NO_CONNECTION = `<!doctype html><html lang="en"><head><meta charset="utf-8
 <body><header class="hdr"><div class="wrap"><a class="logo" href="/" aria-label="Pairhost home"><span class="wm" aria-hidden="true"><span class="wm-caps">Pair</span><span class="wm-script">host</span></span></a></div></header>
 <main id="app"><div class="wrap board" style="max-width:560px"><h1>No connection</h1><p class="lead">This page is not saved on your device, so it cannot open right now. Check your Wi-Fi or mobile data, then try again.</p><div class="row-btns"><button class="btn primary lg" type="button" id="again">Try again</button><a class="btn lg" href="/">Go to the home page</a></div></div></main>
 <script>var b=document.getElementById("again"),go=function(){b.textContent="Trying again...";b.disabled=true;location.reload()};b.onclick=go;addEventListener("online",go)</script></body></html>`;
-const noConnection = () => new Response(NO_CONNECTION, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+const noConnection = (html) => new Response(html || NO_CONNECTION, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+// The six pages that have language addresses (/es/, /fr/, /pt-br/), and only those: anything else under a folder is the shell, as every unknown address is.
+const LANG_PAGE = /^\/(es|fr|pt-br)(?:\/(request|cohosts|remote-co-hosts|help|pricing)?)?\/*$/i;
+// Folder -> language code, then the words of the "No connection" page: heading, sentence, button, pressed button, home link, logo (the same words as site/i18n/).
+const LANG_WORDS = {
+  es: ["es", "Sin conexión", "Esta página no está guardada en su dispositivo, así que ahora no se puede abrir. Revise su wifi o sus datos móviles e inténtelo de nuevo.", "Reintentar", "Reintentando...", "Ir a la página de inicio", "Inicio de Pairhost"],
+  fr: ["fr", "Pas de connexion", "Cette page n’est pas enregistrée sur votre appareil et ne peut donc pas s’ouvrir pour le moment. Vérifiez votre Wi-Fi ou vos données mobiles, puis réessayez.", "Réessayer", "Nouvel essai...", "Aller à la page d’accueil", "Accueil Pairhost"],
+  "pt-br": ["pt-BR", "Sem conexão", "Esta página não está salva no seu aparelho, por isso não pode abrir agora. Verifique o Wi-Fi ou os dados móveis e tente de novo.", "Tentar de novo", "Tentando de novo...", "Ir para a página inicial", "Início do Pairhost"],
+};
+const langNoConnection = (folder) => {
+  const [code, head, say, again, busy, home, logo] = LANG_WORDS[folder];
+  return NO_CONNECTION.replace('lang="en"', `lang="${code}"`).replaceAll("No connection", head).replace(/<p class="lead">.*?<\/p>/, `<p class="lead">${say}</p>`).replace(">Try again<", `>${again}<`)
+    .replace("Trying again...", busy).replace('href="/">Go to the home page<', `href="/${folder}/">${home}<`).replace('href="/" aria-label="Pairhost home"', `href="/${folder}/" aria-label="${logo}"`);
+};
+// A translated page read online is kept as the build wrote it, so with no connection the same page comes back in its own language. Only the page at its own
+// address is kept: the form with a slash is a forward, which would send a saved copy round and round. Without a copy, the saved shell may stand in only when the
+// language's dictionary is saved too, or the app would draw the address in English; else the plain message, in that language.
+const languagePage = (e, req, path, m) => {
+  const folder = m[1].toLowerCase(), key = `/${folder}/${m[2] || ""}`;
+  return fetch(req, { cache: "no-cache" }).then((res) => {
+    if (res.ok && path === key) { const copy = res.clone(); e.waitUntil(caches.open(CACHE).then((c) => c.put(key, copy))); }
+    return res;
+  }).catch(async () => (await caches.match(key)) || ((await caches.match(`/i18n/${LANG_WORDS[folder][0]}.json`)) && (await caches.match("/index.html"))) || noConnection(langNoConnection(folder)));
+};
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
@@ -26,6 +49,8 @@ self.addEventListener("fetch", (e) => {
   if (url.origin !== location.origin) return; // Supabase, CDN: always network
   // SPA navigation: network first, fall back to the cached shell.
   if (req.mode === "navigate") {
+    const lang = LANG_PAGE.exec(url.pathname);
+    if (lang) { e.respondWith(languagePage(e, req, url.pathname, lang)); return; }
     e.respondWith(fetch(req, { cache: "no-cache" }).catch(() => caches.match(req).then((r) => r || (isGuide(url.pathname) ? noConnection() : caches.match("/index.html")))));
     return;
   }

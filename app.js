@@ -2,6 +2,7 @@
    Routes: /  /request  /request/status?t=<token> (and #t=<token> and /request/<token>)  /cohosts  /me  /leads  /admin
            /check  /pricing  /help  /privacy  /terms  /signin  /preferences. Removed routes go home; /inbox and /handover go to /me; unknown ones show a not-found page. */
 (function () {
+  if (window.PH_LEAVING) return;   // the head of index.html is on its way to another address: nothing here runs
   const T = HM.TAXONOMY;
   const cfg = window.SH_CONFIG || {};
   const EMAIL_ENABLED = false;
@@ -30,7 +31,8 @@
     return fetch(input, { ...(init || {}), signal: ctl.signal }).then((res) => { try { const d = Date.parse(res.headers.get("date") || ""); if (d && /\/(rest|auth)\/v1\//.test(url)) SKEW = d + 500 - Date.now(); } catch (_) {} return scrub(res, url); },
       (e) => { throw late ? Object.assign(new Error("Pairhost took too long to answer"), { name: "TimeoutError" }) : e; }).finally(() => clearTimeout(timer));
   };
-  const onReset = () => /^\/reset\/?$/.test(location.pathname) && !location.hash.startsWith("#/");
+  const bare = (p) => String(p || "/").replace(/^\/(?:es|fr|pt-br)(?=[\/?#]|$)\/*/i, "/");
+  const onReset = () => /^\/reset\/?$/.test(bare(location.pathname)) && !location.hash.startsWith("#/");
   const resetCode = (part) => (/^(?:#|%23)h(?:=|%3D)([A-Za-z0-9_-]{20,200})(?![A-Za-z0-9_-])/i.exec(String(part || "")) || [])[1] || "";   // a full stop or a bracket after a pasted link is not part of the code
   const RST = { code: "", acct: null, id: null, email: "", unsure: false, changed: false, end: null, saving: null };   // acct: the second sign-in client, once the code is verified and the email fits; saving: the form whose Save is running
   function takeResetCode() { const inPath = (/^\/reset\/?(%23.*)$/.exec(location.pathname) || [])[1]; if (!inPath && (!onReset() || !(location.hash || location.search))) return; const code = resetCode(inPath || location.hash);
@@ -69,8 +71,11 @@
   const fillLater = (node) => { if (!node) return node; const kids = [...node.childNodes]; node.replaceChildren(); setTimeout(() => node.replaceChildren(...kids), 60); return node; };
   const toast = (msg, kind = "ok") => { if (kind === "err") msg = cleanMsg(String(msg)); document.querySelectorAll(".toast:not(#offline-note)").forEach((x) => x.remove()); const t = el("div", { class: "toast " + kind, "aria-hidden": "true" }, msg); document.body.append(t); announce(String(msg), kind === "err"); setTimeout(() => t.remove(), kind === "err" ? 10000 : 6000); };
   const S = { user: null, profile: null, myCohost: null, cohosts: [], listings: [], loaded: false, offline: !sb, unread: 0, meState: sb ? "unknown" : "ready" }; // meState: unknown, loading (signed in, profile not read yet), ready, error (the profile call failed)
-  const curPath = () => location.hash.startsWith("#/") ? location.hash.slice(1) : (location.pathname || "/");
-  function go(p) { if (OVER.tidy) { OVER.next = () => go(p); return; } ctaClick(p); p = String(p).replace(/^#/, ""); if (onReset()) { clearTimeout(OVER.timer); return location.assign(p); }
+  const curPath = () => bare(location.hash.startsWith("#/") ? location.hash.slice(1) : location.pathname);
+  const placed = (to) => { const p = bare(to), f = globalThis.PH_ADDR; return f && ["/", "/request", "/cohosts", "/remote-co-hosts", "/help", "/pricing"].includes(p.split(/[?#]/)[0]) ? "/" + f + p : p; };
+  const folderOf = (path) => ((/^\/(es|fr|pt-br)(?=\/|$)/i.exec(path) || [])[1] || "").toLowerCase();
+  globalThis.PH_WAITING = !!window.PH_READY;
+  function go(p) { if (globalThis.PH_WAITING) return location.assign(placed(String(p).replace(/^#/, ""))); if (OVER.tidy) { OVER.next = () => go(p); return; } ctaClick(p); p = placed(String(p).replace(/^#/, "")); if (onReset()) { clearTimeout(OVER.timer); return location.assign(p); }
     if (p !== location.pathname + location.search + location.hash) { if (OVER.id && overHere() === OVER.id) history.replaceState({}, "", p); /* the entry of the menu or sheet the link was in */ else { history.replaceState({ ...(history.state || {}), y: window.scrollY }, ""); history.pushState({}, "", p); } OVER.id = 0; } closeModal(); render(); }
   const rerender = () => render(false, true);
   const FUN = { path: null, seen: new Set() };
@@ -93,7 +98,7 @@
   function trackSrc() { try { const t = readTouch().utm_source || new URLSearchParams(location.search).get("utm_source") || ""; return /^[a-z0-9_-]{1,40}$/i.test(t) ? t.toLowerCase() : ""; } catch (_) { return ""; } }
   const AUTOMATED = (() => { try { return navigator.webdriver === true || /Headless|Lighthouse/i.test(navigator.userAgent || ""); } catch (_) { return false; } })();
   const MUTED = AUTOMATED || VISITOR.team;
-  const plainPath = (p) => String(p || "/").split(/[?#]/)[0].replace(/^\/reset(?![a-z0-9-]).*/i, "/reset").replace(/\/(?:[0-9a-f]{24,}|[0-9a-f-]{36}|v?\d{4,})(?=\/|$)/gi, "/:id").replace(/^\/(cohost|claim)\/.+/, "/$1/:id").slice(0, 120) || "/";  // an old /cohost/<name> address holds a business name
+  const plainPath = (p) => bare(String(p || "/").split(/[?#]/)[0]).replace(/^\/reset(?![a-z0-9-]).*/i, "/reset").replace(/\/(?:[0-9a-f]{24,}|[0-9a-f-]{36}|v?\d{4,})(?=\/|$)/gi, "/:id").replace(/^\/(cohost|claim)\/.+/, "/$1/:id").slice(0, 120) || "/";  // an old /cohost/<name> address holds a business name
   function referrerClass(ref) {
     let h = ""; try { const u = new URL(ref); if (!/^(https?|android-app):$/.test(u.protocol)) return "direct"; h = u.hostname.toLowerCase().replace(/^(www|m|l|lm)\./, ""); } catch (_) { return "direct"; }
     if (/^(chatgpt\.com|chat\.openai\.com|claude\.ai|perplexity\.ai|gemini\.google\.com|copilot\.microsoft\.com|grok\.com|chat\.deepseek\.com|chat\.mistral\.ai|meta\.ai|you\.com)$/.test(h)) return "ai";
@@ -280,7 +285,7 @@
     const F = faqFolds(), item = (f) => F.item(f.q, f.a.split("\n").map((t) => el("p", {}, t)));
     const all = "onbeforematch" in window ? null : el("button", { class: "btn help-all", type: "button", onclick: () => { F.folds.forEach((d) => { d.open = true; }); all.remove(); } }, "Open all answers");
     F.land();
-    const page = el("div", { class: "wrap board doc help-doc" }, el("span", { class: "eyebrow" }, "Help"), el("h1", {}, "Quick answers"), el("p", { class: "lead" }, "Short answers for owners and co-hosts."),
+    const page = el("div", { class: "wrap board doc help-doc" }, el("span", { class: "eyebrow" }, "Help"), el("h1", { "data-page-h1": "" }, "Quick answers"), el("p", { class: "lead" }, "Short answers for owners and co-hosts."),
       el("div", { class: "help-jump" }, groups.map((g) => el("a", { class: "sx-chip", href: "#" + gid(g), onclick: (e) => { e.preventDefault(); const t = document.getElementById(gid(g)); if (t) { t.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth" }); t.setAttribute("tabindex", "-1"); t.focus({ preventScroll: true }); } } }, ico(gico[g] || "question"), g))), faq.every((f) => F.open.has(faqSlug(f.q))) ? null : all,
       ...groups.map((g) => [el("h2", { id: gid(g) }, g), el("div", { class: "help-group" }, faq.filter((f) => f.g === g).map(item))]).flat(),
       seesGrid(),
@@ -732,7 +737,7 @@
   const seeRow = (yes, text) => el("li", { class: yes ? "y" : "n" }, ico(yes ? "checkc" : "lock"), el("span", {}, yes ? text : el("span", { class: "sr-only" }, "Not shown: "), yes ? null : text));
   const whoList = (k, icon, rows) => el("div", { class: "who" }, el("div", { class: "who-k" }, ico(icon), k), el("ul", { class: "fl" }, rows.map(([y, t]) => seeRow(y, t))));
   const reducedMotion = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (_) { return false; } };
-  const HOME_COPY = {"title": "Get up to three co-hosts to choose from · Pairhost", "desc": "Describe your short-term rental once. Co-hosts or property managers who fit can put themselves forward, up to three. Compare them without names. Free for owners.", "eyebrow": "For short-term rental owners", "h1": "Get up to three co-hosts to choose from.", "sub": "No co-host gets your name or contact details unless you choose them.", "any": "Any country, on site or remote.", "free": "Free for owners. One short form, no account.", "young": "Pairhost is new. In many places no co-host has joined yet. Your request stays open and is offered to co-hosts as they join.", "door": "Do you run homes for owners?", "fact": "Airbnb says co-hosts typically charge 15 to 25% for ongoing support.", "qa": [{"id": "how", "q": "How does it work here?", "steps": ["Describe your home once", "Co-hosts who fit can put themselves forward, up to three", "Compare them without names", "Choose whom to be introduced to"], "p": ["A co-host can take over guest messages, cleaning, pricing, the listing and photos, or all of it."], "help": true}, {"id": "cost", "q": "What does it cost me?", "say": "Nothing.", "p": ["Owners never pay Pairhost, and Pairhost takes no share of what you agree with your co-host."]}, {"id": "who", "q": "Who runs Pairhost, and what is reviewed?", "say": "Every profile is reviewed before it goes live.", "p": ["Pairhost is run by Discovered In Travels in Pennsylvania, USA.", "Experience, homes and fees are what each co-host typed. Pairhost does not guarantee anyone's work."]}], "end": {"q": "Start with one short form"}, "read": {"id": "read", "q": "Guides for owners", "links": [["/guides/what-does-a-cohost-do", "What does a co-host or property manager do?"], ["/guides/switch-co-host-keep-reviews", "How to switch Airbnb co-hosts and protect your reviews"], ["/guides/who-should-own-the-airbnb-listing", "Can you transfer an Airbnb listing to a co-host?"], ["/guides/damage-who-pays", "Does Airbnb cover damage caused by a co-host?"], ["/blog/is-an-airbnb-co-host-worth-it-for-owners", "Is an Airbnb co-host worth it for the owner?"], ["/blog/leave-a-property-manager-for-a-co-host", "How to leave a property manager and move to a co-host"], ["/guides", "All guides"]]}};
+  const HOME_COPY = {"title": "Get up to three co-hosts to choose from · Pairhost", "desc": "Describe your short-term rental once. Co-hosts who fit can put themselves forward, up to three. Compare them without names. Free for owners.", "eyebrow": "For short-term rental owners", "h1": "Get up to three co-hosts to choose from.", "sub": "No co-host gets your name or contact details unless you choose them.", "any": "Any country, on site or remote.", "free": "Free for owners. One short form, no account.", "young": "Pairhost is new. In many places no co-host has joined yet. Your request stays open and is offered to co-hosts as they join.", "door": "Do you run homes for owners?", "fact": "Airbnb says co-hosts typically charge 15 to 25% for ongoing support.", "qa": [{"id": "how", "q": "How does it work here?", "steps": ["Describe your home once", "Co-hosts who fit can put themselves forward, up to three", "Compare them without names", "Choose whom to be introduced to"], "p": ["A co-host can take over guest messages, cleaning, pricing, the listing and photos, or all of it."], "help": true}, {"id": "cost", "q": "What does it cost me?", "say": "Nothing.", "p": ["Owners never pay Pairhost, and Pairhost takes no share of what you agree with your co-host."]}, {"id": "who", "q": "Who runs Pairhost, and what is reviewed?", "say": "Every profile is reviewed before it goes live.", "p": ["Pairhost is run by Discovered In Travels in Pennsylvania, USA.", "Experience, homes and fees are what each co-host typed. Pairhost does not guarantee anyone's work."]}], "end": {"q": "Start with one short form"}, "read": {"id": "read", "q": "Guides for owners", "links": [["/guides/what-does-a-cohost-do", "What does a co-host or property manager do?"], ["/guides/switch-co-host-keep-reviews", "How to switch Airbnb co-hosts and protect your reviews"], ["/guides/who-should-own-the-airbnb-listing", "Can you transfer an Airbnb listing to a co-host?"], ["/guides/damage-who-pays", "Does Airbnb cover damage caused by a co-host?"], ["/blog/is-an-airbnb-co-host-worth-it-for-owners", "Is an Airbnb co-host worth it for the owner?"], ["/blog/leave-a-property-manager-for-a-co-host", "How to leave a property manager and move to a co-host"], ["/guides", "All guides"]]}};
   const JOIN_COPY = {"desc": "Join Pairhost free, from any country, on site or remote. No Airbnb rating or stay count needed. Requests that fit you are offered once your profile is approved.", "eyebrow": "For co-hosts", "sub": "Owners describe their home once. Requests that fit where and how you work are offered to you. Put yourself forward for free. The owner sees up to three co-hosts and chooses whom to be introduced to.", "rules": ["No Airbnb rating or stay count needed to join", "Work on site or fully remote", "Homes on Airbnb, Vrbo, Booking.com or the owner's own site", "Any country"], "fine": "Free to join. Every profile is reviewed before it goes live.", "qa": [{"id": "jl-why", "q": "Why join here when Airbnb has its own network?", "say": "For the co-hosts and the countries that network leaves out.", "vs": [["Where", "any country.", "13 countries and territories."], ["To join", "a profile that passes review. No rating or stay count.", "an active Airbnb listing you host or co-host. In the past 12 months, either 10 stays or more, or at least 3 stays adding up to 100 nights or more. A guest rating of 4.8 or more, a cancellation rate under 3% and a verified identity. Other conditions apply."]], "p": ["On Pairhost you can work on site or fully remote, for homes on Airbnb, Vrbo, Booking.com or the owner's own site.", "Pairhost is new, so requests will be rare at first, and there may be none for a while. It makes no promise about how many you will be offered."]}, {"id": "jl-see", "q": "What do I see before I put myself forward?", "say": "The country, the size of the home and the help wanted. Not the owner.", "ticks": ["A request is offered to you when it fits where and how you work, or when an owner sends it through your own link.", "You see the country (and the state, for a home in the United States), the region when it is one you work in, the bedrooms, whether the home is listed, the help wanted, on site or remote, and when the owner wants to start.", "You do not see the owner's name, contact details, listing link, note or town until the owner chooses you.", "The owner sees you with a letter instead of your name, like Co-host A (or by first name and last initial, if they came through your own request link). The card shows whether you work on site or remote. For on site work it shows your country, and a state or region only if it is a US state or the one they gave. It also shows the help you offer, your years, the homes you run, your usual fee (rounded), any Pairhost reviews and up to three lines you pick from a list. It also shows what a percentage fee is counted on and which costs are extra. If you give them, it also shows which of the owner's booking sites you work with, the languages you speak and how much of the daytime at the home you usually work.", "You have 24 hours to put yourself forward or pass, and you may ask the owner one question from a fixed list."]}, {"id": "jl-cost", "q": "What does it cost?", "say": "Free to join. Free to put yourself forward.", "p": ["Joining is free. A co-host pays only for a request they are chosen for, never to join or to be offered one.", "During prelaunch every request is free. The price will be published before any charge.", "There are 10 founding places per market (a state or region of a country, and one pool for remote co-hosts), 100 in all. A founding co-host joins with a founding code and, for 12 months, pays nothing when an owner chooses them. The 12 months count from the day Pairhost starts charging or, if later, the day their profile is first approved. Pairhost offers a request to up to three co-hosts at a time. Among co-hosts who fit, it picks founding co-hosts first, for 12 months after their profile is first approved. A request sent through a co-host's own link goes to that co-host first. You do not need a code to join."]}, {"id": "jl-check", "q": "What is reviewed before a profile goes live?", "say": "That you read as a real co-host where you say you work.", "ticks": ["The review looks at your name, your business and the place you say you work, and at your public listing if your profile links to one.", "Being new is fine. No rating, review count or number of homes is needed.", "A profile does not go live if it promises income or occupancy, or if the business already has a profile.", "Your services, experience, homes and fee are shown to owners as what you entered, and owners are told so."], "p": ["Your dashboard shows the result. Pairhost sends no email or text about it, so sign in to look."]}], "form": "Join in one form", "read": {"id": "jl-read", "q": "Guides for co-hosts", "links": [["/blog/how-to-become-an-airbnb-co-host", "How to become an Airbnb co-host without owning property"], ["/blog/not-accepted-airbnb-co-host-network", "Not accepted to Airbnb's Co-Host Network? What to do"], ["/blog/how-much-do-airbnb-co-hosts-make", "How much do Airbnb co-hosts make?"], ["/guides/first-co-host-client-without-ratings", "Your first Airbnb co-hosting client, with no ratings"], ["/guides/do-you-need-a-license-to-co-host", "Do you need a license to co-host an Airbnb?"], ["/guides", "All guides"]]}};
   const REMOTE_COPY = {"path": "/remote-co-hosts", "title": "Become a remote co-host for short-term rentals · Pairhost", "desc": "Help owners in any country with guest messages, pricing, listings and reviews, from wherever you are. Free to join, no Airbnb rating needed.", "h1": "Co-host from anywhere", "sub": "Owners in any country can ask for remote help on Pairhost. Say what you do online, and requests that fit are offered to you. Put yourself forward for free. The owner chooses.", "rules": ["You do not need to live near the home", "No Airbnb rating or stay count needed to join", "Homes on Airbnb, Vrbo, Booking.com or the owner's own site", "Any country"], "qa": [{"id": "rc-ask", "q": "What owners can ask you for", "rows": [["Guest messaging", "Answer inquiries and look after guests before, during and after each stay."], ["Pricing and calendar", "Set nightly prices and minimum stays, and keep the calendar up to date."], ["Listing and photo direction", "Write or rework the listing, and tell whoever takes the photos what to shoot."], ["Reviews and reporting", "Reply to guest reviews and send the owner a regular summary."], ["Coordinating local cleaners and handymen", "Book cleaning and repair visits from a distance, and check that the work was done."]]}, {"id": "rc-local", "q": "What someone local still does", "ticks": ["Keys and lockouts", "Cleaning", "Repairs", "Meeting inspectors"], "p": ["Agree with the owner who that person is before you start."]}, {"id": "rc-cost", "q": "What does it cost?", "say": "Free to join. Free to put yourself forward.", "p": ["Joining is free. A co-host pays only for a request they are chosen for, never to join or to be offered one.", "During prelaunch every request is free. The price will be published before any charge."]}, {"id": "rc-before", "q": "Before you sign up", "ticks": ["Pairhost is new. There may be no request for you yet, and we cannot say how many will come.", "Your profile is reviewed before it goes live.", "In some places you need a license to manage homes for others, even online."], "links": [["/guides/do-you-need-a-license-to-co-host", "Do you need a license to co-host an Airbnb?"], ["/blog/airbnb-co-host-jobs-by-country", "Co-host jobs: UK, Canada, Australia and South Africa"], ["/blog/remote-airbnb-co-host-jobs", "What a real remote co-host offer looks like"]]}], "from": "Only work remotely?", "fromLink": "See the page for remote co-hosts"};
   const SRC = { fee: "https://www.airbnb.com/host/co-hosts", req: "https://www.airbnb.com/help/article/3727", where: "https://www.airbnb.com/help/article/3378" };
@@ -788,7 +793,7 @@
       el("section", { class: "hm-hero", "aria-labelledby": "home-h1" }, el("div", { class: "wrap hm-hero-grid" },
         el("div", { class: "hm-copy" },
           el("p", { class: "eyebrow" }, H.eyebrow),
-          el("h1", { id: "home-h1" }, H.h1),
+          el("h1", { id: "home-h1", "data-page-h1": S.user ? null : "" }, H.h1),
           el("p", { class: "sub" }, H.sub), el("p", { class: "hm-any" }, H.any),
           el("div", { class: "hm-cta" }, find(), n ? el("a", { class: "btn lg", href: "/requests" }, n > 1 ? `Your requests (${n})` : "Your request") : null),
           el("p", { class: "fine hm-free" }, H.free), el("p", { class: "hm-young" }, H.young),
@@ -987,6 +992,7 @@
       body.replaceChildren(el("div", { class: "tile" }, el("p", { role: "alert" }, error ? plainErr(error) : "Your request link could not load."), el("button", { class: "btn", type: "button", onclick: (e) => { e.target.disabled = true; load(); } }, "Try again"))); };
     load().catch(() => {}); return host;
   }
+  const REQUEST_COPY = {"what": "Describe your home once. Up to three co-hosts who fit can put themselves forward, and you choose whom to be introduced to."};
   function viewRequestForm() {
     setMeta("Find a co-host for your short-term rental · Pairhost", "One short form, no account. Say where your home is and the help you want. Co-hosts who fit are offered it without your name or contact details.", "/request");
     funnel("request_view");
@@ -1098,7 +1104,7 @@
     form.classList.add("numbered");
     const bar = formProgress(form, [{ fields: ["country", "region", "place", "bedrooms"] }, { fields: ["job"] }, { fields: ["help_mode"] }, { fields: ["contact"] }], check);
     const wrap = el("div", { class: "wrap request1" },
-      el("header", { class: "lhead" }, el("p", { class: "eyebrow" }, "For owners · free"), el("h1", {}, "Find a co-host"), via.node),
+      el("header", { class: "lhead" }, el("p", { class: "eyebrow" }, "For owners · free"), el("h1", { "data-page-h1": "" }, "Find a co-host"), el("p", { class: "sub" }, REQUEST_COPY.what), el("p", { class: "sub" }, HOME_COPY.young), via.node),
       el("div", { class: "req-layout" }, requestAside(), el("div", { class: "req-main" }, bar, form)));  // aside first in the DOM so Tab order matches the phone layout; CSS puts it on the right on wide screens (v218)
     if (via.attach) via.attach(wrap);
     return wrap;
@@ -1427,7 +1433,7 @@
   }
   function viewPricing() {
     setMeta("Pricing · Pairhost", "Free to join. Owners never pay. Co-hosts pay per request they are chosen for; during prelaunch every request is free.", "/pricing");
-    return el("div", { class: "wrap board" }, el("header", { class: "pricing-hd" }, el("p", { class: "eyebrow" }, "Pricing"), el("h1", {}, "Pricing"),
+    return el("div", { class: "wrap board" }, el("header", { class: "pricing-hd" }, el("p", { class: "eyebrow" }, "Pricing"), el("h1", { "data-page-h1": "" }, "Pricing"),
       el("p", { class: "lead" }, "Free to join. Owners never pay. Co-hosts pay per request they are chosen for; during prelaunch every request is free and the price will be published before any charge.")),
       costsGrid(),
       el("div", { class: "founding" }, el("div", { class: "ic" }, ico("star")), el("div", {}, el("h2", {}, "Founding co-hosts"), el("p", {}, "There are 10 founding places per market (a state or region of a country, and one pool for remote co-hosts), 100 in all. A founding co-host joins with a founding code and, for 12 months, pays nothing when an owner chooses them. The 12 months count from the day Pairhost starts charging or, if later, the day their profile is first approved. Pairhost offers a request to up to three co-hosts at a time. Among co-hosts who fit, it picks founding co-hosts first, for 12 months after their profile is first approved. A request sent through a co-host's own link goes to that co-host first."))),
@@ -2382,8 +2388,8 @@
   function viewJoinCohost(landing, remote) {   // remote: /remote-co-hosts
     const h1 = remote ? REMOTE_COPY.h1 : "Join as a co-host";
     setMeta(S.myCohost ? "Edit your co-host profile · Pairhost" : remote ? REMOTE_COPY.title : "Join as a co-host · Pairhost", remote ? REMOTE_COPY.desc : JOIN_COPY.desc, remote ? REMOTE_COPY.path : "/cohosts");
-    const d = WZ.cohost;
-    if (!S.loaded) return el("div", { class: "wrap wizard" }, el("h1", {}, h1), el("p", { class: "sub" }, "Loading…"));
+    const d = WZ.cohost, h = () => el("h1", { "data-page-h1": S.user ? null : "" }, h1);
+    if (!S.loaded) return el("div", { class: "wrap wizard" }, h(), el("p", { class: "sub" }, "Loading…"));
     wzOwned("cohost"); if (d.done) return cohostDone();   // whose it is first: another account, or nobody signed in, gets the form and not somebody else's Submitted page
     if (S.user && S.meState === "error") return accountError();
     const editing = !!(S.user && S.myCohost), short = !editing; // a signed-out visitor always gets the two-step flow with the account fields first
@@ -2395,7 +2401,7 @@
     const slim = short && (!!S.user || wzHasDraft(d)); // signed in, or carrying on with a saved draft: the heading and the form come first; a visitor who is not signed in keeps the answers under them
     const col = short ? el("div", { class: "req-main" }) : null;
     const toRemote = () => remote ? null : el("p", { class: "fine jl-remote" }, REMOTE_COPY.from + " ", el("a", { href: REMOTE_COPY.path }, REMOTE_COPY.fromLink));
-    const top = (sub) => el("header", { class: "jl-hero jl-solo" }, el("div", { class: "jl-copy" }, el("p", { class: "eyebrow" }, J.eyebrow), el("h1", {}, h1), el("p", { class: "sub" }, sub), el("p", { class: "fine" }, J.fine)));
+    const top = (sub) => el("header", { class: "jl-hero jl-solo" }, el("div", { class: "jl-copy" }, el("p", { class: "eyebrow" }, J.eyebrow), h(), el("p", { class: "sub" }, sub), el("p", { class: "fine" }, J.fine)));
     const under = () => [el("h2", { class: "say jl-formhd", id: "join-form" }, J.form), el("div", { class: "req-layout single" }, col)];
     const after = (rules, list, extra, ...tail) => { const F = faqFolds();
       const box = el("div", { class: "jl-after" }, el("ul", { class: "jl-rules" }, rules.map((t) => el("li", {}, ico("check"), el("span", {}, t)))), toRemote(),
@@ -2408,9 +2414,9 @@
         s.id === "jl-why" ? el("p", { class: "fine" }, "Airbnb's rules are from its Help Centre, read 21 December 2026: ", extLink(SRC.req, "requirements to join"), " and ", extLink(SRC.where, "where the network runs"), ".") : null,
         s.id === "jl-see" ? requestSample() : null,
         s.id === "jl-cost" ? el("p", { class: "jl-more" }, el("a", { class: "btn btn-arrow", href: "/pricing" }, "Pricing in full")) : null], readSec(J.read));
-    if (resume) { const card = wzResumeCard("cohost", h1, "co-host profile"); card.append(answers()); return card; }
+    if (resume) { const card = wzResumeCard("cohost", h1, "co-host profile"), t = card.querySelector("h1"); if (t) t.setAttribute("data-page-h1", ""); card.append(answers()); return card; }
     const wrap = slim
-      ? el("div", { class: "wrap cohost-one" }, el("header", { class: "lhead" }, el("p", { class: "eyebrow" }, J.eyebrow), el("h1", {}, h1), el("p", { class: "sub" }, J.fine), toRemote()), el("div", { class: "req-layout single" }, col), S.user ? null : answers())
+      ? el("div", { class: "wrap cohost-one" }, el("header", { class: "lhead" }, el("p", { class: "eyebrow" }, J.eyebrow), h(), el("p", { class: "sub" }, J.fine), toRemote()), el("div", { class: "req-layout single" }, col), S.user ? null : answers())
       : short
       ? el("div", { class: "wrap cohost-one join-landing" }, top(remote ? REMOTE_COPY.sub : J.sub), ...under(), answers())
       : el("div", { class: "wrap wizard cohost-one" }, el("h1", {}, "Edit your co-host profile"), el("p", { class: "sub" }, "Three short steps. What you enter here decides which requests are offered to you, apart from those sent through your own link. Owners see your name and contact details only after they choose you, or your first name and last initial if they used your request link."), stepper(steps, i - 1), el("p", { class: "qstep-n" }, `Step ${i} of ${steps.length}`),
@@ -3282,16 +3288,17 @@
   document.addEventListener("click", (e) => { document.querySelectorAll("details.acct[open]").forEach((d) => { if (!d.contains(e.target)) d.open = false; }); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") document.querySelectorAll("details.acct[open]").forEach((d) => { d.open = false; d.querySelector("summary").focus(); }); });
   function renderHeader() {
+    if (globalThis.PH_WAITING) return;
     const si = $(".nav-signin"); if (si) si.hidden = !!S.user;
     const nav = $("#main-nav");
     { let yr = $(".nav-requests"); const n = myRequests().length && (!S.user || isOwnerSide());
-      if (nav && n && !yr) { yr = el("a", { href: "/requests", class: "nav-requests keep" }, "Your requests"); nav.insertBefore(yr, $(".nav-signin") || null); } else if (yr && !n) yr.remove(); }
+      if (nav && n && !yr) { yr = el("a", { href: "/requests", "data-page": "/requests", class: "nav-requests keep" }, "Your requests"); nav.insertBefore(yr, $(".nav-signin") || null); } else if (yr && !n) yr.remove(); }
     if (nav) {
       const co = S.user && isCohostSide(), ow = S.user && isOwnerSide();
-      nav.querySelectorAll('a[href="/request"]').forEach((a) => { a.hidden = !!S.user && !ow; });
-      nav.querySelectorAll('a[href="/cohosts"]').forEach((a) => { a.hidden = !!S.user; });
+      nav.querySelectorAll('[data-page="/request"]').forEach((a) => { a.hidden = !!S.user && !ow; });
+      nav.querySelectorAll('[data-page="/cohosts"]').forEach((a) => { a.hidden = !!S.user; });
       nav.querySelectorAll(".nav-acct").forEach((a) => a.remove());
-      if (S.user) nav.append(...[co ? el("a", { href: "/leads", class: "nav-acct keep" }, "Requests offered to you") : null, el("a", { href: "/me", class: "nav-acct keep" }, "Dashboard"),
+      if (S.user) nav.append(...[co ? el("a", { href: "/leads", "data-page": "/leads", class: "nav-acct keep" }, "Requests offered to you") : null, el("a", { href: "/me", "data-page": "/me", class: "nav-acct keep" }, "Dashboard"),
         el("button", { type: "button", class: "nav-acct nav-signout", onclick: async () => { await signOut(); setNav(false); /* the button is gone after sign-out: Menu takes focus on a phone, the page heading otherwise */ const m = $(".nav-toggle"); if (m && m.getClientRects().length) m.focus(); else { const h = $("#app h1, main h1, h1"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } } } }, "Sign out")].filter(Boolean));
     }
     const slot = $("#auth-slot"); if (!slot) return;
@@ -3316,7 +3323,7 @@
   }
   function stripPurchaseUI(root) {
     if (!isIOSShell() || !root) return;
-    root.querySelectorAll('a[href="/pricing"], [data-qa="jl-cost"], [data-qa="rc-cost"], [data-qa="cost"]').forEach((n) => n.remove());
+    root.querySelectorAll('a[href^="/"][href$="/pricing"], [data-qa="jl-cost"], [data-qa="rc-cost"], [data-qa="cost"]').forEach((n) => n.remove());
   }
   function viewUnsubscribed() { const st = new URLSearchParams(location.search).get("s"); setMeta("Unsubscribed · Pairhost", "Email preferences", "/unsubscribed"); return (el("div", { class: "wrap board", style: "max-width:560px" }, el("h1", {}, st === "ok" ? "You are unsubscribed" : "That link did not work"), el("p", { class: "lead" }, st === "ok" ? "You will not get Pairhost news by email. " + (mailOn() ? "Emails about your own requests still arrive." : "Pairhost sends no other email today.") : "The unsubscribe link was incomplete or could not be saved. " + (mailOn() ? "" : "Pairhost sends no email today. ") + "To stop Pairhost news by email, write to support@pairhost.co."), el("a", { class: "btn primary", href: "/preferences" }, "Notices"))); }
   function setMeta(title, description, path) {
@@ -3324,20 +3331,31 @@
     const set = (sel, attr, v) => { let m = document.head.querySelector(sel); if (!m) { m = document.createElement("meta"); const [k, val] = sel.replace(/^meta\[/, "").replace(/\]$/, "").split("="); m.setAttribute(k, val.replace(/"/g, "")); document.head.append(m); } m.setAttribute(attr, v); };
     if (description) { set('meta[name="description"]', "content", description); set('meta[property="og:description"]', "content", description); set('meta[name="twitter:description"]', "content", description); }
     set('meta[property="og:title"]', "content", title); set('meta[name="twitter:title"]', "content", title);
-    const canon = document.head.querySelector('link[rel="canonical"]'); const pth = path || location.pathname; if (canon) canon.setAttribute("href", "https://pairhost.co" + (pth === "/" ? "/" : pth.replace(/\/$/, "")));
+    const canon = document.head.querySelector('link[rel="canonical"]'); const pth = bare(path || location.pathname), page = pth === "/" ? "/" : pth.replace(/\/$/, ""), f = globalThis.PH_ADDR;
+    const folder = !!f && folderOf(location.pathname) === f, href = "https://pairhost.co" + (folder ? placed(page) : page);
+    if (canon) canon.setAttribute("href", href); else if (folder && placed(page) !== page) document.head.append(Object.assign(document.createElement("link"), { rel: "canonical", href }));   // the shell has none: reached from an app page
+    langLinks();
+  }
+  function langLinks() {
+    const tag = document.head.querySelector('meta[name="ph-lang-addr"]'), live = String((tag && tag.getAttribute("content")) || "").split(" ").filter(Boolean); if (!live.length) return;
+    const page = bare(location.pathname).replace(/(.)\/+$/, "$1"), six = /^\/(request|remote-co-hosts|cohosts|help|pricing)?$/.test(page), at = (c) => (c === "en" ? "" : "/" + c.toLowerCase()) + (six ? page : "/");
+    document.head.querySelectorAll('link[rel="alternate"][hreflang]').forEach((n) => n.remove());
+    if (six) [["en", "en"], ...live.map((c) => [c.split("-")[0], c]), ["x-default", "en"]].forEach(([hreflang, c]) => document.head.append(el("link", { rel: "alternate", hreflang, href: "https://pairhost.co" + at(c) })));
+    document.querySelectorAll("[data-langs] a[lang]").forEach((a) => a.setAttribute("href", at(a.getAttribute("lang"))));
   }
   let renderSeq = 0;
   const loadingView = () => el("div", { class: "wrap board", "aria-busy": "true" }, el("p", { class: "sr-only", role: "status" }, "Loading"), el("div", { class: "sk-line", style: "width:220px;height:28px" }), el("div", { class: "sk-line", style: "width:60%" }), el("div", { class: "sk-line", style: "width:80%" }));
   async function render(scroll, keep, restoreY) {
+    if (globalThis.PH_WAITING) return;
     const my = ++renderSeq;
-    { const m = /^\/r\/(v?\d{4,25})\/?$/.exec(location.pathname); if (m) { try { history.replaceState(history.state, "", `/check?l=${m[1]}`); } catch (e) {} } } // short share address pairhost.co/r/<id>
+    { const m = /^\/r\/(v?\d{4,25})\/?$/.exec(bare(location.pathname)); if (m) { try { history.replaceState(history.state, "", `/check?l=${m[1]}`); } catch (e) {} } } // short share address pairhost.co/r/<id>
     { const [r0, a0] = curPath().replace(/^\//, "").split("/");
       const KEEP = ["", "request", "cohosts", "remote-co-hosts", "me", "leads", "admin", "check", "pricing", "privacy", "terms", "help", "signin", "preferences", "unsubscribed", "guides", "blog", "cohost"];
       if (r0 === "calculator") return location.replace("/guides/co-host-fee-calculator");   // the calculator lives in its guide now, which is a page of its own
       if (r0 === "switching") return location.replace("/guides/switch-co-host-keep-reviews");
       const GONE = ["find-cohosts", "markets", "market", "calculator", "switching", "buyers", "ask", "owner-leads", "properties", "property", "projects", "categories", "best-listings", "join", "claim", "compare", "town", "review", "r"];
       const to = r0 === "pricing" && isIOSShell() ? "/" : r0 === "join" && a0 === "owner" ? "/request" : r0 === "join" && a0 === "cohost" ? "/cohosts" : r0 === "owner-leads" ? "/cohosts" : GONE.includes(r0) && !KEEP.includes(r0) ? "/" : r0 === "inbox" || r0 === "handover" ? "/me" : null; // /inbox and /handover were the old conversation screens; the request flow never feeds them (cleanup v219)
-      if (to) { try { history.replaceState(history.state, "", to); } catch (_) {} } }
+      if (to) { try { history.replaceState(history.state, "", placed(to)); } catch (_) {} } }
     const [route, arg] = curPath().replace(/^\//, "").split("/");
     const app = $("#app");
     if (!keep && (route === "guides" || route === "blog") && shownOnce) return location.reload(); // Back to a guide or blog post from an app page: its text is only in its own file
@@ -3354,7 +3372,7 @@
     if (!keep) { app.innerHTML = ""; if (["leads", "admin", "preferences"].includes(route) || (route === "request" && arg)) Element.prototype.append.call(app, loadingView()); }
     app.append = (...k) => { if (my === renderSeq) { app.innerHTML = ""; Element.prototype.append.call(app, ...k); stripPurchaseUI(app); if (!keep && !held && app.firstElementChild) app.firstElementChild.classList.add("page-in"); } };
     setMeta(HOME_COPY.title, "Ask for a co-host for your short-term rental, free. Co-hosts who fit are offered your request without your name or contact details. You choose from up to three.");
-    document.querySelectorAll(".nav a").forEach((a) => { const on = a.getAttribute("href").replace(/^#/, "") === "/" + (route || ""); a.classList.toggle("active", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    document.querySelectorAll(".nav a[data-page]").forEach((a) => { const on = a.getAttribute("data-page") === "/" + (route || ""); a.classList.toggle("active", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     if (!keep && !route) funnel("home_view");
     if (route !== "review") window.__revOpened = null;
     if (route === "admin") app.append(await viewAdmin());
@@ -3395,7 +3413,8 @@
   let pendingY = (history.state && history.state.y) || null; let scrollT = 0;
   { const h = $(".hdr"); const onS = () => h && h.classList.toggle("scrolled", window.scrollY > 8); window.addEventListener("scroll", onS, { passive: true }); onS(); }
   window.addEventListener("scroll", () => { clearTimeout(scrollT); scrollT = setTimeout(() => { try { history.replaceState({ ...(history.state || {}), y: window.scrollY }, ""); } catch (_) {} }, 150); }, { passive: true });
-  window.addEventListener("popstate", () => { closeModal(); STORE.recall(); const y = (history.state && history.state.y) || 0; render(false, false, y); });
+  window.addEventListener("popstate", () => { closeModal(); STORE.recall(); const f = folderOf(location.pathname); if (f && f !== String(globalThis.PH_LANG || "en").toLowerCase()) return location.reload();   // Back to a page of another language: its words are in its own file
+    const y = (history.state && history.state.y) || 0; render(false, false, y); });
   window.addEventListener("pageshow", (e) => { if (e.persisted) PLACE++; if (e.persisted && curPath() === "/request") render(false, true); });   // Back from another document is a change of page too
   window.addEventListener("hashchange", () => { if (location.hash.startsWith("#/")) { openHashRoute(); closeModal(); render(); }
     else if (curPath() === "/request/status" && statusShown !== null && (cleanToken(statusArgs().t) || statusArgs().t) !== statusShown) { closeModal(); render(); } });
@@ -3407,6 +3426,8 @@
     if (hdr && hdr.classList.contains("open") && e.target.closest && !e.target.closest(".nav-toggle") && (e.target.closest(".nav a, .logo") || !e.target.closest(".hdr"))) setNav(false);
     const a = e.target.closest && e.target.closest("a[href]"); if (a && STORE.app && a.target === "_blank") a.removeAttribute("target");   // a browser inside another app may open no second window: the page opens in this one, and Back returns
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey || a.target === "_blank") return;
+    if (a.closest("[data-langs]")) { clearTimeout(OVER.timer); return; }   // a link to the same page in another language is followed by the browser: go() would keep the language shown
+    if (globalThis.PH_WAITING) return;   // a translated page still waiting for its words: the browser follows the link to the next built page
     if (/^(https?:|\/((guides|blog)(\/|$)|ask(\?|$)))/.test(a.getAttribute("href"))) clearTimeout(OVER.timer);   // the browser leaves for that page: a step back now would stop it
     if (a.getAttribute("href") === "#app") { e.preventDefault(); const m = $("#app"); m.focus(); m.scrollIntoView({ block: "start" }); return; }   // the skip link: followed as an address it would replace the private code after #
     const href = a.getAttribute("href"); if (!href || href === "#" || /^(https?:|mailto:|tel:)/.test(href)) return;
@@ -3428,6 +3449,6 @@
     settleTries();   // once it is known who is signed in
     if (pendingY != null) { window.scrollTo(0, pendingY); pendingY = null; }
   }
-  window.__phStarted = true; { const bn = document.getElementById("boot-note"); if (bn) bn.remove(); }
-  start();
+  const boot = () => { globalThis.PH_WAITING = false; window.__phStarted = true; const bn = document.getElementById("boot-note"); if (bn) bn.remove(); start(); };
+  if (!globalThis.PH_WAITING) boot(); else window.PH_READY.then(boot, () => { if (window.__phBootFail) window.__phBootFail(); });
 })();
