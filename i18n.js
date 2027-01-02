@@ -105,11 +105,17 @@
   }
   g.PHI18N = { make: make, englishOnly: function (path) { return ENGLISH_ONLY.test(path); } };
   var doc = g.document, code = g.PH_LANG; if (!doc || !code) return;
-  var T = null, PAGES = null;
+  var T = null, PAGES = null, BLOG = null;
+  function blogged(to) {
+    if (!BLOG) { try { BLOG = JSON.parse(doc.querySelector('meta[name="ph-blog-addr"]').getAttribute("content")); } catch (e) { BLOG = {}; } }
+    var at = Object.prototype.hasOwnProperty.call(BLOG, to) ? BLOG[to] : "";
+    return String(at).indexOf("/" + g.PH_ADDR + "/") === 0 ? at : "";
+  }
   function linked(a) {
     var folder = g.PH_ADDR, href = folder && a.getAttribute("href"); if (!href || href.charAt(0) !== "/") return;
     var to = href.split(/[?#]/)[0];
     if (SIX.test(to)) return a.setAttribute("href", "/" + folder + href);
+    if (blogged(to)) return a.setAttribute("href", blogged(to) + href.slice(to.length));
     var mark = IN_ENGLISH.test(to) && !a.hasAttribute("hreflang") ? T.tr("(in English)") : null; if (mark === null) return;
     a.setAttribute("hreflang", "en");
     var box = doc.createElement("span"), m = doc.createElement("span"); m.className = "en-mark"; m.setAttribute("translate", "no"); m.textContent = mark;
@@ -125,7 +131,7 @@
       var el = doc.querySelector("meta[" + x[0] + "]"); if (el && el.getAttribute("content") !== x[1]) el.setAttribute("content", x[1]);
     });
   }
-  var blocked = function (el) { return !!(el.closest && el.closest('[translate="no"], [contenteditable="true"]')); };
+  var blocked = function (el) { return !!(el.closest && el.closest('[translate="no"], [data-own-words], [contenteditable="true"]')); };
   var plain = function (n) { return n.nodeType === 3 || (n.nodeType === 1 && n.tagName === "SPAN" && (!n.attributes.length || n.className === "nb") && Array.prototype.every.call(n.children, plain)); };
   function attrs(el) {
     ATTRS.forEach(function (a) { var v = el.getAttribute(a); if (v) { var r = T.tr(v); if (r !== null) el.setAttribute(a, r); } });

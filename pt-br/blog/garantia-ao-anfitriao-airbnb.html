@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta name="robots" content="noindex,nofollow">
+  <meta charset="utf-8">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <script>
+    // v217: Sentry loads late (after the page is interactive), so failures while the page starts would go unseen. This small script buffers them
+    // (at most 20) until shInitSentry has run and calls shFlushEarlyErrors, which hands them to Sentry with the tag phase=startup. After that
+    // Sentry's own handlers take over and these listeners record nothing, so nothing is reported twice. It never throws.
+    (function () {
+      var q = [], ready = false, w = window;
+      function add(v, type) { try { if (!ready && q.length < 20) q.push({ v: v, type: type }); } catch (e) {} }
+      function clean(u) { try { var x = new URL(u, location.href); return x.origin + x.pathname; } catch (e) { return String(u || ""); } }
+      w.addEventListener("error", function (e) {
+        try {
+          var t = e && e.target;
+          if (t && t !== w && (t.tagName === "SCRIPT" || t.tagName === "LINK")) {
+            var msg = "Failed to load " + t.tagName.toLowerCase() + " " + clean(t.src || t.href);
+            if (!ready) add(msg, "resource");
+            else if (w.Sentry && w.Sentry.captureMessage) w.Sentry.captureMessage(msg, "error");
+            return;
+          }
+          if (!ready) add(e && e.error ? e.error : (e && e.message) || "Unknown error", "onerror");
+        } catch (x) {}
+      }, true);
+      w.addEventListener("unhandledrejection", function (e) { try { if (!ready) add(e ? e.reason : "Unknown rejection", "onunhandledrejection"); } catch (x) {} });
+      w.shFlushEarlyErrors = function () {
+        ready = true;
+        var S = w.Sentry, items = q.splice(0, q.length);
+        if (!S || !S.withScope) return;
+        items.forEach(function (it) {
+          try {
+            S.withScope(function (sc) {
+              sc.setTag("phase", "startup");
+              if (it.v instanceof Error) S.captureException(it.v, { mechanism: { type: it.type === "resource" ? "onerror" : it.type, handled: false } });
+              else S.captureMessage(it.type === "onunhandledrejection" ? "Unhandled promise rejection: " + String(it.v) : String(it.v), "error");
+            });
+          } catch (x) {}
+        });
+      };
+    })();
+  </script>
+  <script>if(window.top!==window.self){try{window.top.location=window.self.location}catch(e){document.documentElement.style.display="none"}}</script>
+  <!-- The languages that have addresses of their own (/es/...), filled in by tools/prerender.py. Empty: none. It stays above the script below, which can only read what comes before it. -->
+  <meta name="ph-lang-addr" content="es pt-BR">
+  <meta name="ph-en-addr" content="/blog/airbnb-host-guarantee-what-replaced-it">
+  <!-- Language: the address decides on a language address; else English unless ?lang=, a choice kept on this device or the browser's first language says otherwise, and an English address of the six then goes on to a live language's own address (translated-pages.md). Only another language loads i18n.js. -->
+  <style>html.lang-wait body{visibility:hidden}.lang-switch{display:flex;flex-wrap:wrap;gap:0 8px;align-items:center}footer .lang-switch:has(button:nth-child(3)){grid-column:1/-1}.lang-switch a{padding:0 8px;min-height:44px;display:inline-flex;align-items:center;color:inherit;text-decoration:underline}.lang-switch a[aria-current]{font-weight:700;text-decoration:none}footer .lang-switch:has(a:nth-child(3)){grid-column:1/-1}.lang-switch button{font:inherit;background:none;border:0;padding:0 8px;min-height:44px;cursor:pointer;color:inherit;text-decoration:underline}.lang-switch button[aria-pressed="true"]{font-weight:700;text-decoration:none}.nav .lang-switch{display:none}@media(max-width:900px){.nav .lang-switch{display:flex}}.lang-note{max-width:680px;margin:12px auto 0;padding:0 20px}@media(max-width:560px){html[lang="es"] .cmp-name{font-size:13px}html[lang="pt-BR"] .cmp-name{font-size:12px}}</style>
+  <script>
+    (function () {
+      var LANGS = { en: "English", es: "Español", fr: "Français", "pt-BR": "Português" };   // a new language: site/i18n/<code>.json and one entry here
+      var d = document, w = window, html = d.documentElement, lang = "en";
+      var SIX = /^\/(request|cohosts|remote-co-hosts|help|pricing)?$/, FOLDER = /^\/(es|fr|pt-br)(?=\/|$)\/*/i;   // the six pages with language addresses, and their folders
+      var live = [], app = false;   // live: the languages that have addresses (the tag above); app: the iPhone shell or an installed web app
+      var trim = function (p) { return p.replace(/(.)\/+$/, "$1"); };
+      var query = function () { var s = location.search.slice(1).split("&").filter(function (x) { return x && x.split("=")[0] !== "lang"; }).join("&"); return s ? "?" + s : ""; };   // the rest of the query, as written
+      var save = function (c) { try { localStorage.setItem("ph_lang", c); return true; } catch (e) { return false; } };   // private browsing may refuse storage: the language still works
+      try {
+        // A tag to one of LANGS by its language: es-AR is es, fr-CA is fr, pt and pt-PT are pt-BR. None: null.
+        var pick = function (tag) { var base = String(tag || "").split("-")[0].toLowerCase(); return Object.keys(LANGS).filter(function (k) { return k.split("-")[0] === base; })[0] || null; };
+        var meta = d.querySelector('meta[name="ph-lang-addr"]');
+        live = String((meta && meta.getAttribute("content")) || "").split(" ").filter(function (c) { return LANGS[c]; });
+        app = !!(w.SH_NATIVE && w.SH_NATIVE.platform === "ios") || navigator.standalone === true || !!(w.matchMedia && w.matchMedia("(display-mode: standalone)").matches);
+        var leave = function (to) { w.PH_LEAVING = true; location.replace(to); };   // app.js sees the flag and does not start: nothing is counted or drawn on a page being left
+        var params = new URLSearchParams(location.search), q = pick(params.get("lang")), kept = null, folder = "", addr = "";
+        try { kept = localStorage.getItem("ph_lang"); } catch (e) {}
+        var all = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""];
+        var m = FOLDER.exec(location.pathname), rest = m ? "/" + location.pathname.slice(m[0].length) : location.pathname, bare = trim(rest);
+        var six = SIX.test(bare) && !/^#\//.test(location.hash);
+        if (m) {
+          folder = m[1].toLowerCase();
+          lang = Object.keys(LANGS).filter(function (k) { return k.toLowerCase() === folder; })[0];
+          // Where storage is refused the address carries the English choice, or the English page would send the visitor straight back.
+          // A translated post or blog list says where its English page is (the tag above this script): it has its own slug, and only that page is its English one.
+          var tag = d.querySelector('meta[name="ph-en-addr"]'), own = tag && html.lang === lang ? tag.getAttribute("content") : "";
+          if (q === "en") return leave((own || bare) + (save("en") ? query() : "?lang=en" + query().replace("?", "&")) + location.hash);
+          if (m[1] !== folder && /^\/blog(\/|$)/.test(bare)) return leave("/" + folder + rest + location.search + location.hash);
+          // A folder address with no translated page (/es/me), and any folder address of the six in the app, goes on to the plain address: there the choice is made as it always was.
+          // A translated post stays in the app too: the app has no other way to show it.
+          if (!own && (!six || app)) { if (!pick(kept)) save(lang); return leave(bare + query() + location.hash); }
+          if (m[1] !== folder) return leave("/" + folder + rest + location.search + location.hash);
+          if (!pick(kept)) save(lang);
+          if (params.has("lang")) try { history.replaceState(history.state, "", location.pathname + query() + location.hash); } catch (e) {}
+          if (!app && live.indexOf(lang) >= 0) addr = folder;
+        } else {
+          // A co-host's own request link, and an address that carries a private code, stay where they are.
+          var mine = bare === "/request" && params.has("with") || /[?#&](access_token|token_hash|t|h)=/.test(location.search + location.hash);
+          if (q) { save(q); kept = q; }
+          var preferred = pick(kept) || pick(all[0]) || "en";
+          // In a browser, one of the six goes on to the address of the language preferred, if that language has one, noting where it came from as the forwarding pages do.
+          if (six && !app && !mine && preferred !== "en" && live.indexOf(preferred) >= 0) {
+            try { sessionStorage.setItem("sh_moved", JSON.stringify([d.referrer, location.pathname])); } catch (e) {}
+            return leave("/" + preferred.toLowerCase() + bare + query() + location.hash);
+          }
+          lang = preferred; if (!app && live.indexOf(lang) >= 0) addr = lang.toLowerCase();
+        }
+        w.PH_ADDR = addr;
+        if (lang !== "en") {
+          // The translated page as the build wrote it is already in its language: it stays on screen, and the app waits for the dictionary before it draws over it.
+          var built = !!folder && html.lang === lang;
+          html.lang = lang; w.PH_LANG = lang;
+          // Dates and numbers: the reader's own region of that language (fr-CA, pt-PT), else es-419, or the language itself (fr, pt-BR).
+          w.PH_LOCALE = [].filter.call(all, function (x) { return x.indexOf(lang.split("-")[0] + "-") === 0; })[0] || (lang === "es" ? "es-419" : lang);
+          if (built) { w.PH_READY = new Promise(function (ok, no) { w.PH_READY_OK = ok; w.PH_READY_NO = no; }); w.PH_READY.catch(function () {}); }
+          else { html.classList.add("lang-wait"); setTimeout(function () { html.classList.remove("lang-wait"); }, 2500); }
+          var s = d.createElement("script"); s.src = "/i18n.js"; s.onerror = function () { if (w.PH_READY_NO) w.PH_READY_NO(); else html.lang = "en"; html.classList.remove("lang-wait"); }; d.head.appendChild(s);
+        }
+      } catch (e) {}
+      d.addEventListener("DOMContentLoaded", function () {
+        if (/^\/reset\/?$/.test(location.pathname)) return;   // a reload would lose the code of the password link
+        var choose = function (code) {
+          var stored = save(code), u = new URL(location.href); u.searchParams.delete("lang");
+          var plain = u.pathname.replace(FOLDER, "/"), page = trim(plain);
+          // On the blog a translation has its own slug, so the link the build wrote says where to go. A language with no link here reads the English page.
+          var built = /^\/blog(\/|$)/.test(page) && (d.querySelector('[data-langs] a[lang="' + code + '"]') || d.querySelector('[data-langs] a[lang="en"]'));
+          if (built) { var v = new URL(built.getAttribute("href"), location.href); if (!stored) v.searchParams.set("lang", code); if (v.href === location.href) location.reload(); else location.assign(v.href); return; }
+          if (!app && live.length && SIX.test(page) && !/^#\//.test(u.hash) && (code === "en" || live.indexOf(code) >= 0)) { u.pathname = code === "en" ? page : "/" + code.toLowerCase() + page; if (!stored && code === "en") u.searchParams.set("lang", code); location.assign(u.href); return; }
+          if (plain !== u.pathname) u.pathname = plain;   // a language without addresses is read on the English one
+          if (!stored) u.searchParams.set("lang", code);   // nowhere to keep the choice: the address carries it
+          if (u.href === location.href) location.reload(); else location.replace(u.href);
+        };
+        [].forEach.call(d.querySelectorAll("[data-langs]"), function (box) {
+          Object.keys(LANGS).forEach(function (code) {
+            var a = box.querySelector('a[lang="' + code + '"]');   // the built pages carry links already: no second switcher beside them
+            // Opened in a new tab, the English link still has to say so first, or the English page would send the visitor on.
+            // The link was marked for the page as built. The app and a removed language translate that page in the browser: the mark follows what is shown.
+            if (a) { if (code === lang) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
+            if (a) { a.onclick = function (e) { if (e.metaKey || e.ctrlKey || e.shiftKey) { if (code === "en") save(code); return; } e.preventDefault(); choose(code); }; return; }
+            var b = d.createElement("button"); b.type = "button"; b.lang = code; b.textContent = LANGS[code]; b.setAttribute("translate", "no"); b.setAttribute("aria-pressed", String(code === lang));
+            b.onclick = function () { choose(code); };
+            box.appendChild(b);
+          });
+        });
+      });
+    })();
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>O que aconteceu com a Garantia ao Anfitrião do Airbnb? · Pairhost</title>
+  <meta name="description" content="A Garantia ao Anfitrião hoje faz parte do AirCover para anfitriões, como Proteção ao anfitrião contra danos. O que cobre, o que fica fora e quando pedir.">
+  <meta property="og:title" content="O que aconteceu com a Garantia ao Anfitrião do Airbnb? · Pairhost">
+  <meta property="og:description" content="A Garantia ao Anfitrião hoje faz parte do AirCover para anfitriões, como Proteção ao anfitrião contra danos. O que cobre, o que fica fora e quando pedir.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://pairhost.co/pt-br/blog/garantia-ao-anfitriao-airbnb">
+  <meta property="og:site_name" content="Pairhost">
+  <meta property="og:locale" content="pt_BR">
+  <meta name="ph-blog-addr" content="{&quot;/blog&quot;: &quot;/pt-br/blog&quot;, &quot;/blog/airbnb-co-host-vs-property-manager-cost&quot;: &quot;/pt-br/blog/quanto-cobra-um-administrador-de-airbnb&quot;, &quot;/blog/airbnb-host-guarantee-what-replaced-it&quot;: &quot;/pt-br/blog/garantia-ao-anfitriao-airbnb&quot;, &quot;/blog/what-airbnb-co-hosts-charge-by-country&quot;: &quot;/pt-br/blog/quanto-cobra-um-coanfitriao-do-airbnb-por-pais&quot;, &quot;/blog/how-to-become-an-airbnb-co-host&quot;: &quot;/pt-br/blog/como-ser-coanfitriao-no-airbnb-sem-ter-imovel&quot;}">
+  <meta property="og:image" content="https://pairhost.co/brand/og/blog.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Pairhost blog: Co-hosting, worked out. Beside it, the three steps of a co-host request.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="O que aconteceu com a Garantia ao Anfitrião do Airbnb? · Pairhost">
+  <meta name="twitter:description" content="A Garantia ao Anfitrião hoje faz parte do AirCover para anfitriões, como Proteção ao anfitrião contra danos. O que cobre, o que fica fora e quando pedir.">
+  <meta name="twitter:image" content="https://pairhost.co/brand/og/blog.png">
+  <meta name="twitter:image:alt" content="The Pairhost blog: Co-hosting, worked out. Beside it, the three steps of a co-host request.">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="color-scheme" content="light">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Pairhost">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png">
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
+  <link rel="preload" href="/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/allison-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css?v=239-419de3b4">
+  <link rel="canonical" href="https://pairhost.co/pt-br/blog/garantia-ao-anfitriao-airbnb">
+  <link rel="alternate" hreflang="en" href="https://pairhost.co/blog/airbnb-host-guarantee-what-replaced-it">
+  <link rel="alternate" hreflang="es" href="https://pairhost.co/es/blog/garantia-para-anfitriones-de-airbnb">
+  <link rel="alternate" hreflang="pt" href="https://pairhost.co/pt-br/blog/garantia-ao-anfitriao-airbnb">
+  <link rel="alternate" hreflang="x-default" href="https://pairhost.co/blog/airbnb-host-guarantee-what-replaced-it">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "inLanguage": "pt-BR", "headline": "O que aconteceu com a Garantia ao Anfitrião do Airbnb?", "description": "A Garantia ao Anfitrião hoje faz parte do AirCover para anfitriões, como Proteção ao anfitrião contra danos. O que cobre, o que fica fora e quando pedir.", "image": "https://pairhost.co/brand/og/blog.png", "mainEntityOfPage": "https://pairhost.co/pt-br/blog/garantia-ao-anfitriao-airbnb", "datePublished": "2027-01-02T00:00:00+00:00", "dateModified": "2027-01-02T00:00:00+00:00", "author": {"@type": "Organization", "name": "Pairhost", "url": "https://pairhost.co/"}, "publisher": {"@type": "Organization", "name": "Pairhost", "logo": {"@type": "ImageObject", "url": "https://pairhost.co/brand/pairhost-wordmark.png"}}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Pairhost", "item": "https://pairhost.co/pt-br/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://pairhost.co/pt-br/blog"}, {"@type": "ListItem", "position": 3, "name": "O que aconteceu com a Garantia ao Anfitrião do Airbnb?", "item": "https://pairhost.co/pt-br/blog/garantia-ao-anfitriao-airbnb"}]}</script>
+</head>
+<body>
+  <a class="skip" href="#app">Pular para o conteúdo</a>
+  <header class="hdr">
+    <div class="wrap">
+      <a class="logo" href="/pt-br/" aria-label="Pairhost Coanfitriões para aluguel por temporada."><span class="wm" aria-hidden="true"><span class="wm-caps">Pair</span><span class="wm-script">host</span></span></a>
+      <!-- before the nav in the DOM so Tab from Menu reaches the first menu link (v218); flex order keeps it on the right -->
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-nav">Menu</button>
+      <nav class="nav" id="main-nav" aria-label="Principal">
+        <a href="/pt-br/request" data-page="/request" class="keep">Achar coanfitrião</a>
+        <a href="/pt-br/cohosts" data-page="/cohosts" class="keep">Seja coanfitrião</a>
+        <a href="/pt-br/pricing" data-page="/pricing">Preços</a>
+        <a href="/pt-br/help" data-page="/help">Ajuda</a>
+        <a href="/signin" data-page="/signin" class="nav-signin">Entrar</a>
+        <div class="lang-switch" data-langs><a href="/blog/airbnb-host-guarantee-what-replaced-it" hreflang="en" lang="en" translate="no">English</a><a href="/es/blog/garantia-para-anfitriones-de-airbnb" hreflang="es" lang="es" translate="no">Español</a><a href="/pt-br/blog/garantia-ao-anfitriao-airbnb" hreflang="pt" lang="pt-BR" translate="no" aria-current="page">Português</a></div>
+      </nav>
+      <div id="auth-slot"></div>
+    </div>
+  </header>
+
+  <p id="sr-live" class="sr-only" role="status"></p><p id="sr-alert" class="sr-only" role="alert"></p>
+  <main id="app" tabindex="-1"><div class="wrap board" style="max-width:820px" data-own-words><article class="guide doc blog-post"><span class="eyebrow">Blog</span><h1>O que aconteceu com a Garantia ao Anfitrião do Airbnb?</h1><p class="fine post-by">Por Pairhost. Dados conferidos em 31 de dezembro de 2026, traduzido em 2 de janeiro de 2027.</p><p class="lead">O Airbnb a reformulou e a transformou no AirCover para anfitriões, e a parte que protege seu imóvel e seus pertences agora se chama Proteção ao anfitrião contra danos. O Airbnb anunciou o AirCover em 9 de novembro de 2021 e disse que tinha <a href="https://news.airbnb.com/2021-winter-release/">repensado a Garantia ao Anfitrião</a>. Hoje o limite é de <a href="https://www.airbnb.com/help/article/279">até 3 milhões de dólares americanos</a>, e vale quando um hóspede causa certos danos e não paga por eles. Há condições, exclusões e prazos curtos, e ela não cobre imóveis no Japão.</p><p>Esta página trata de estadias em imóveis no Airbnb. As fontes foram consultadas em 31 de dezembro de 2026. São informações gerais, não são orientação jurídica nem sobre seguros.</p><h2>O que cobre no seu imóvel</h2><p>O Airbnb diz que a Proteção ao anfitrião contra danos cobre o seguinte, quando <a href="https://www.airbnb.com/help/article/279">os hóspedes ou as pessoas que eles convidaram causam o dano</a>:</p><ul><li>Danos ao seu imóvel, móveis, objetos de valor e pertences. Os termos também incluem <a href="https://www.airbnb.com/help/article/2869">danos causados pelos animais de estimação deles</a>.</li><li>Danos a carros, barcos e outros veículos estacionados, com condições.</li><li>Limpeza extra, como a remoção de manchas ou de cheiro de fumaça. Os termos pagam apenas o custo de limpeza <a href="https://www.airbnb.com/help/article/2869">que ultrapassar a taxa de limpeza que você recebeu</a>, e a fumaça precisa ter violado as regras da casa.</li><li>Renda que você perde se precisar cancelar reservas confirmadas do Airbnb por causa do dano. Os termos vinculam isso a <a href="https://www.airbnb.com/help/article/2869">um imóvel em que não é mais possível morar</a>.</li></ul><h2>O que fica de fora</h2><p>Os <a href="https://www.airbnb.com/help/article/2869">Termos da Proteção ao Anfitrião contra Danos</a>, atualizados pela última vez em 1º de agosto de 2026, têm longas listas de exclusões. Estas são algumas que um proprietário deve conhecer:</p><ul><li>Desgaste normal pelo uso.</li><li>Terremotos, furacões e outros fenômenos da natureza.</li><li>Mofo.</li><li>Moeda corrente e dinheiro.</li><li>Os próprios animais, incluindo os seus animais de estimação, e danos causados por insetos ou pragas. O dano causado pelo animal de estimação de um hóspede é outro caso e está listado acima.</li><li>Câmeras de segurança e outros dispositivos de gravação que não seguem as regras do Airbnb.</li><li>Danos causados depois do fim da estadia.</li><li>Furto ou outra conduta desonesta praticada por você ou por pessoas que você contratou para o imóvel, com uma exceção restrita.</li></ul><p>O valor pago pode ser menor do que o preço de um item novo. Para a maioria dos bens, os termos pagam o menor entre vários valores. Um deles é o <a href="https://www.airbnb.com/help/article/2869">valor real em dinheiro</a>, que desconta o desgaste e a idade. O dinheiro que você já recebeu pelo mesmo prejuízo, como um depósito caução ou uma indenização de seguro, também é descontado.</p><p>Um coanfitrião ou profissional de limpeza que quebra alguma coisa é outra questão. Os <a href="https://www.airbnb.com/help/article/2869">termos falam em danos causados por hóspedes</a>, pelas pessoas que eles convidam e pelos animais de estimação deles. Não conte com essa proteção para erros do seu coanfitrião ou de quem faz a limpeza, e veja <a href="/guides/damage-who-pays" hreflang="en"><span>danos causados por um coanfitrião <span class="en-mark" translate="no">(em inglês)</span></span></a>.</p><h2>Não é um seguro</h2><p>O Airbnb diz claramente que a Proteção ao anfitrião contra danos <a href="https://www.airbnb.com/help/article/279">não é um seguro</a>. Quem deve o dinheiro, em primeiro lugar, é o hóspede. O Airbnb <a href="https://www.airbnb.com/help/article/2869">entra em cena, conforme os termos dele,</a> se o hóspede não pagar.</p><p>Por isso, mantenha o seu próprio seguro. O Airbnb diz que o AirCover <a href="https://www.airbnb.com/help/article/3142">não substitui um seguro pessoal</a>. Pergunte à sua seguradora, por escrito, se a sua apólice vale enquanto há hóspedes pagantes no imóvel.</p><h2>Em que o Seguro de Responsabilidade Civil para Anfitriões é diferente</h2><p>Os dois nomes são parecidos e têm funções diferentes.</p><div class="guide-table" tabindex="0" role="group" aria-label="Tabela"><table><thead><tr><th></th><th>Proteção ao anfitrião contra danos</th><th>Seguro de Responsabilidade Civil para Anfitriões</th></tr></thead><tbody><tr><td>Para que serve</td><td>Seu imóvel e seus pertences</td><td>Reclamações que responsabilizam você legalmente por danos a hóspedes ou a outras pessoas</td></tr><tr><td>É um seguro?</td><td>Não</td><td>Sim</td></tr><tr><td>Limite</td><td>Até 3 milhões de dólares americanos</td><td>1 milhão de dólares americanos por estadia</td></tr><tr><td>Danos à sua própria propriedade</td><td>Sim, dentro dos seus termos</td><td>Não</td></tr></tbody></table></div><p>O <a href="https://www.airbnb.com/help/article/3145">resumo do programa</a> do Airbnb diz que o seguro de responsabilidade civil não custa nada aos anfitriões e considera os coanfitriões como Anfitriões. Ele também tem as próprias exclusões. Um anfitrião com seis ou mais anúncios ativos pode descobrir que outro seguro precisa contribuir com o pagamento.</p><h2>Prazos para fazer o pedido</h2><p>Considere que são prazos curtos. A <a href="https://www.airbnb.com/help/article/279">página de ajuda</a> do Airbnb e os seus <a href="https://www.airbnb.com/help/article/2869">termos</a> dão números diferentes para etapas diferentes.</p><ol><li><b>Reúna as provas imediatamente.</b> Tire fotos ou grave vídeos e guarde orçamentos de reparo e recibos.</li><li><b>Em até 14 dias após o checkout,</b> registre um pedido de reembolso na Central de Resoluções. O hóspede então tem 24 horas para responder. Se ele não responder, pagar só uma parte ou se recusar a pagar, você pode fazer o pedido pela Proteção ao anfitrião contra danos.</li><li><b>Se você quiser que o Suporte do Airbnb participe,</b> a página de ajuda diz para fazer isso e enviar os documentos em até 14 dias após o dano ou a perda. Em uma estadia longa, esse prazo pode terminar antes do prazo contado a partir do checkout.</li><li><b>Em até 30 dias após o checkout,</b> os termos exigem o formulário de solicitação de pagamento da Proteção ao anfitrião contra danos, com provas, se o hóspede não tiver pago. Os termos também exigem que você tente recuperar o dinheiro junto ao hóspede e avise o Airbnb nos primeiros 14 dias. Se algo foi furtado ou uma lei foi violada, exigem também um boletim de ocorrência.</li></ol><p>Um caso inventado: um hóspede deixa um apartamento na Espanha na segunda-feira, 3 de maio de 2027, e danifica uma mesa nesse mesmo dia. Registre o pedido na Central de Resoluções e envie os documentos até 17 de maio. O limite de 30 dias termina em 2 de junho, mas não espere por ele.</p><h2>Diferenças por país e lugar</h2><p><b>Japão.</b> A Proteção ao anfitrião contra danos <a href="https://www.airbnb.com/help/article/3142">não cobre anfitriões que oferecem estadias no Japão</a>. Vale um Seguro ao Anfitrião do Japão, separado. O Airbnb diz que ele pode cobrir <a href="https://www.airbnb.com/help/article/3344">até 300 milhões de ienes</a> por danos à propriedade do anfitrião causados pela estadia de um hóspede, com exclusões próprias. Primeiro, entre em contato com o hóspede pela Central de Resoluções. Se ele não responder em 72 horas, você pode envolver o Airbnb. Coanfitriões de anúncios no Japão <a href="https://www.airbnb.com/help/article/1534">não podem abrir nem gerenciar esses pedidos por danos</a>, então o proprietário precisa fazer isso. Nosso guia para <a href="/guides/find-a-co-host-in-japan" hreflang="en"><span>proprietários no Japão <span class="en-mark" translate="no">(em inglês)</span></span></a> tem mais informações.</p><p><b>Estado de Washington, Estados Unidos.</b> Para anúncios nesse estado, as obrigações do Airbnb na Proteção ao anfitrião contra danos são <a href="https://www.airbnb.com/help/article/2869">cobertas por uma apólice de seguro que o Airbnb contratou</a>. Os termos dizem que isso não muda as responsabilidades dos anfitriões. A página de ajuda diz que <a href="https://www.airbnb.com/help/article/279">a seguradora analisa o pedido</a>.</p><p><b>Reino Unido e Espaço Econômico Europeu.</b> O Airbnb indica <a href="https://www.airbnb.com/help/article/3142">diferentes empresas e intermediários da Zurich</a> para o seguro de responsabilidade civil. Leia o texto referente ao país onde fica o seu imóvel.</p><h2>Combine com o coanfitrião quem faz o pedido</h2><p>É fácil perder um prazo quando o proprietário acha que o coanfitrião fez o pedido e o coanfitrião acha que o proprietário fez. Anotem as respostas antes da primeira estadia.</p><ul><li><b>Quem procura danos,</b> e quanto tempo depois de cada checkout? A próxima chegada pode ser no mesmo dia, então peça fotos em toda troca de hóspedes.</li><li><b>Quem faz o pedido?</b> Indiquem uma pessoa e um substituto.</li><li><b>Que acesso essa pessoa precisa ter?</b> O Airbnb diz que <a href="https://www.airbnb.com/help/article/3545">coanfitriões com acesso completo</a> podem abrir, gerenciar e resolver pedidos de reembolso por danos. O que um coanfitrião pode fazer depende da localização, então abram a tela juntos e confirmem. O acesso completo também abrange preços, ganhos e outros coanfitriões. Veja os <a href="/guides/co-host-access" hreflang="en"><span>níveis de acesso de coanfitrião <span class="en-mark" translate="no">(em inglês)</span></span></a>.</li><li><b>Quem guarda os recibos e as provas de quanto as coisas custaram?</b> Muitas vezes é o proprietário que tem esses documentos, não o coanfitrião.</li><li><b>Quem assina e quem recebe?</b> O Airbnb diz que o pagamento <a href="https://www.airbnb.com/help/article/3545">sempre vai para o proprietário do anúncio</a> e que, em alguns casos, o proprietário precisa assinar um acordo de pagamento que só ele pode assinar.</li><li><b>O que acontece se o hóspede não pagar tudo?</b> Diga quem paga os reparos urgentes, e até que valor sem consultar você.</li></ul><p>Coloquem esses pontos no seu <a href="/guides/co-host-agreement" hreflang="en"><span>contrato de coanfitrião por escrito <span class="en-mark" translate="no">(em inglês)</span></span></a>.</p><h2>Onde o Pairhost entra</h2><p>O Pairhost é novo. Ele apresenta proprietários a coanfitriões e não faz seguro de imóveis, não abre pedidos por danos nem paga pelos danos. Se você quer alguém para cuidar das trocas entre estadias e perceber os danos a tempo, pode <a href="/pt-br/request">enviar um pedido curto</a>.</p><h2>Fontes (consultadas em 31 de dezembro de 2026)</h2><ul><li>Airbnb Newsroom, <a href="https://news.airbnb.com/2021-winter-release/">2021 Winter Release</a></li><li>Airbnb Help, <a href="https://www.airbnb.com/help/article/279">Proteção ao anfitrião contra danos</a></li><li>Airbnb, <a href="https://www.airbnb.com/help/article/2869">Host Damage Protection Terms</a></li><li>Airbnb Help, <a href="https://www.airbnb.com/help/article/3142">como se proteger com o AirCover para anfitriões</a></li><li>Airbnb Help, <a href="https://www.airbnb.com/help/article/3145">resumo do programa de Seguro de Responsabilidade Civil para Anfitriões</a></li><li>Airbnb Help, <a href="https://www.airbnb.com/help/article/3344">Japan Host Insurance</a></li><li>Airbnb Help, <a href="https://www.airbnb.com/help/article/1534">o que os coanfitriões podem fazer</a></li><li>Airbnb Help, <a href="https://www.airbnb.com/help/article/3545">pedidos de reembolso por danos e coanfitriões</a></li></ul><p><i>O Pairhost não tem vínculo com o Airbnb. Informações gerais, não são orientação jurídica, tributária ou sobre seguros.</i></p></article><div class="guide-cta"><h2>Quer ajuda para cuidar do seu imóvel?</h2><p>Envie um pedido curto de qualquer país. Pedir é grátis para proprietários. O Pairhost é novo, então pode ser que você não receba nenhuma oferta por um tempo.</p><p><a class="btn primary" href="/pt-br/request">Peça um coanfitrião</a></p></div><nav class="guide-more" aria-labelledby="more-h"><h2 id="more-h">Leia também</h2><ul><li><a href="/guides/damage-who-pays" hreflang="en"><span><span lang="en">Does Airbnb cover damage caused by a co-host?</span> <span class="en-mark" translate="no">(em inglês)</span></span></a></li><li><a href="/guides/co-host-access" hreflang="en"><span><span lang="en">What can a co-host see and do on your Airbnb account?</span> <span class="en-mark" translate="no">(em inglês)</span></span></a></li><li><a href="/guides/co-host-agreement" hreflang="en"><span><span lang="en">What to put in a written co-host agreement</span> <span class="en-mark" translate="no">(em inglês)</span></span></a></li></ul></nav></div></main>
+  <div id="boot-note" class="boot-note" role="status" hidden></div>
+
+  <footer>
+    <div class="wrap ft">
+      <div class="ft-brand"><a class="logo" href="/pt-br/" aria-label="Início do Pairhost"><span class="wm" aria-hidden="true"><span class="wm-caps">Pair</span><span class="wm-script">host</span></span></a><p>O Pairhost apresenta proprietários de imóveis de aluguel por temporada a coanfitriões, em qualquer país. É administrado pela Discovered In Travels, na Pensilvânia, EUA.</p><p class="ft-fine">&copy; 2026 Pairhost</p><p class="ft-fine">O Pairhost não faz parte do Airbnb.</p></div>
+      <div class="ft-col"><h2>Para proprietários</h2><a href="/pt-br/request">Achar coanfitrião</a><a href="/check" hreflang="en"><span>Verificar um anúncio <span class="en-mark" translate="no">(em inglês)</span></span></a></div>
+      <div class="ft-col"><h2>Para coanfitriões</h2><a href="/pt-br/cohosts">Seja coanfitrião</a><a href="/pt-br/remote-co-hosts">Coanfitrião remoto</a><a href="/pt-br/pricing">Preços</a></div>
+      <div class="ft-col"><h2>Pairhost</h2><a href="/guides" hreflang="en"><span>Guias <span class="en-mark" translate="no">(em inglês)</span></span></a><a href="/pt-br/blog">Blog</a><a href="/pt-br/help">Ajuda</a><a href="/privacy" hreflang="en"><span>Privacidade <span class="en-mark" translate="no">(em inglês)</span></span></a><a href="/terms" hreflang="en"><span>Termos <span class="en-mark" translate="no">(em inglês)</span></span></a><a href="mailto:support@pairhost.co">support@pairhost.co</a></div>
+      <div class="lang-switch" data-langs><a href="/blog/airbnb-host-guarantee-what-replaced-it" hreflang="en" lang="en" translate="no">English</a><a href="/es/blog/garantia-para-anfitriones-de-airbnb" hreflang="es" lang="es" translate="no">Español</a><a href="/pt-br/blog/garantia-ao-anfitriao-airbnb" hreflang="pt" lang="pt-BR" translate="no" aria-current="page">Português</a></div>
+    </div>
+  </footer>
+
+  <script src="/config.js?v=239-419de3b4"></script>
+  <script>
+    // Sentry loads after the page is interactive: it only reports errors, so it must not block first paint.
+    function shInitSentry() {
+    // Error reporting only: no session replay, no performance tracing, no PII beyond the user id. Works on https and inside the iOS shell (pairhost://app).
+    if (window.Sentry && window.SH_CONFIG && window.SH_CONFIG.sentryDsn) {
+      // No identity in crash data (App Privacy label): no setUser, and account ids and private codes (t=, /request/<code>, the reset and sign-in codes h=, token_hash=, access_token=, refresh_token=) and all that follows /reset are scrubbed from addresses in breadcrumbs and events.
+      var scrubIds = function (s) { return typeof s === "string" ? s.replace(/\/reset\/?[%#?]\S*/gi, "/reset#<id>").replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "<id>").replace(/(eq\.|user_id=|sender_id=|claimed_by=|\bt=|\bh=|token_hash=|access_token=|refresh_token=)[^&\s]+/gi, "$1<id>").replace(/\/request\/[0-9a-f]{32}/gi, "/request/<id>") : s; };
+      // Words may repeat what somebody typed: a pressed button is described with its label, and a label can hold a private note. Labels go, then email addresses and phone numbers.
+      var scrubText = function (s) { return typeof s === "string" ? scrubIds(s).replace(/[^\s@]+@[^\s@]+/g, "[email]").replace(/\+?\d(?:[\s().-]*\d){5,}/g, "[number]") : s; };
+      var noLabels = function (s) { return typeof s === "string" ? s.replace(/\[(aria-label|title|alt|name)="[\s\S]*?"\]/g, "") : s; };
+      // v217: environment from the address. Localhost does not report at all (the buffer stays harmless there).
+      var host = location.hostname, env = location.protocol === "pairhost:" ? "ios-fallback" : /^(localhost|127\.0\.0\.1|\[::1\])$/.test(host) ? "" : (host === "pairhost.co" || host === "www.pairhost.co") ? "production" : host === "staging.pairhost.co" ? "staging" : "other";
+      if (!env) return;
+      var crawler = /\+https?:\/\/\S*bot|Googlebot|Google-InspectionTool|GoogleOther|AdsBot|bingbot|Applebot|DuckDuckBot|YandexBot|Baiduspider/i.test(navigator.userAgent || "");
+      Sentry.init({ dsn: SH_CONFIG.sentryDsn, environment: env, release: "pairhost@" + (SH_CONFIG.release || "2"), sampleRate: 1.0, tracesSampleRate: 0, autoSessionTracking: false, sendDefaultPii: false,
+        ignoreErrors: ["ResizeObserver loop", "Load failed", "NetworkError", "Failed to fetch"],
+        beforeBreadcrumb: function (b) { if (b && b.data) { if (b.data.url) b.data.url = scrubIds(b.data.url); if (b.data.to) b.data.to = scrubIds(b.data.to); if (b.data.from) b.data.from = scrubIds(b.data.from); delete b.data.arguments; } if (b && b.message) b.message = scrubText(noLabels(b.message)); return b; },
+        // Search robots (Googlebot and the like) skip fonts and styles to save time. That is not a fault anybody met, so it is not reported; every other error from them still is.
+        beforeSend: function (ev) { if (crawler && /^Failed to load link /.test(ev.message || "")) return null; delete ev.user; if (ev.request && ev.request.url) ev.request.url = scrubIds(ev.request.url); if (ev.message) ev.message = scrubText(ev.message); if (ev.request && ev.request.headers) { for (var h in ev.request.headers) ev.request.headers[h] = scrubIds(ev.request.headers[h]); } if (ev.exception && ev.exception.values) ev.exception.values.forEach(function (x) { x.value = scrubText(x.value); ((x.stacktrace || {}).frames || []).forEach(function (f) { f.filename = scrubIds(f.filename); f.abs_path = scrubIds(f.abs_path); }); }); return ev; } });
+      Sentry.setTag("automated", navigator.webdriver || crawler ? "yes" : "no");
+      if (window.shFlushEarlyErrors) window.shFlushEarlyErrors();
+    }
+    }
+    window.addEventListener("load", function () {
+      var t = document.createElement("script");
+      t.src = "/vendor/sentry-8.45.0.min.js"; t.crossOrigin = "anonymous"; t.async = true;
+      t.onload = shInitSentry;
+      document.head.appendChild(t);
+    });
+  </script>
+  <script>
+    // v218: if the app is slow to start, say so; if one of its scripts fails, say that instead of leaving text with no form. The app removes this note the moment it starts.
+    (function () {
+      var n = document.getElementById("boot-note"), w = window;
+      var failed = false;
+      // On a translated page the dictionary may be what is missing, so these four lines stand here in each language (the same words as site/i18n/).
+      var T = w.PH_READY && { es: ["Cargando el formulario...", "Esta página no se cargó por completo.", "Vuelva a cargarla para intentarlo de nuevo.", "Recargar"], fr: ["Chargement du formulaire...", "Cette page ne s’est pas chargée entièrement.", "Rechargez la page pour réessayer.", "Recharger"], "pt-BR": ["Carregando o formulário...", "Esta página não carregou por completo.", "Recarregue para tentar de novo.", "Recarregar"] }[document.documentElement.lang];
+      T = T || ["Loading the form...", "This page did not load fully.", "Reload to try again.", "Reload"];
+      function show(html, final) { if (!n || w.__phStarted || w.PH_LEAVING || (failed && !final)) return; if (final) failed = true; n.innerHTML = html; n.hidden = false; }
+      w.__phBootFail = function () { show('<p><b>' + T[1] + '</b></p><p>' + T[2] + '</p><button type="button" class="btn primary" onclick="location.reload()">' + T[3] + '</button>', true); };
+      if (/^(\/(es|fr|pt-br))?\/(request|cohosts|remote-co-hosts)(\/|$)/i.test(location.pathname)) setTimeout(function () { show("<p>" + T[0] + "</p>"); }, 1500);
+      setTimeout(w.__phBootFail, 20000);
+    })();
+  </script>
+  <script src="/vendor/supabase.min.js"></script>
+  <script src="/data.js?v=239-419de3b4" onerror="__phBootFail()"></script>
+  <script src="/app.js?v=239-419de3b4" onerror="__phBootFail()"></script>
+  <script>
+    if ("serviceWorker" in navigator && location.protocol === "https:") {
+      window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+    }
+  </script>
+</body>
+</html>

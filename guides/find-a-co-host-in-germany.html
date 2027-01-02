@@ -70,13 +70,17 @@
           folder = m[1].toLowerCase();
           lang = Object.keys(LANGS).filter(function (k) { return k.toLowerCase() === folder; })[0];
           // Where storage is refused the address carries the English choice, or the English page would send the visitor straight back.
-          if (q === "en") return leave(bare + (save("en") ? query() : "?lang=en" + query().replace("?", "&")) + location.hash);
-          // A folder address with no translated page (/es/me), and any folder address in the app, goes on to the plain address: there the choice is made as it always was.
-          if (!six || app) { if (!pick(kept)) save(lang); return leave(bare + query() + location.hash); }
+          // A translated post or blog list says where its English page is (the tag above this script): it has its own slug, and only that page is its English one.
+          var tag = d.querySelector('meta[name="ph-en-addr"]'), own = tag && html.lang === lang ? tag.getAttribute("content") : "";
+          if (q === "en") return leave((own || bare) + (save("en") ? query() : "?lang=en" + query().replace("?", "&")) + location.hash);
+          if (m[1] !== folder && /^\/blog(\/|$)/.test(bare)) return leave("/" + folder + rest + location.search + location.hash);
+          // A folder address with no translated page (/es/me), and any folder address of the six in the app, goes on to the plain address: there the choice is made as it always was.
+          // A translated post stays in the app too: the app has no other way to show it.
+          if (!own && (!six || app)) { if (!pick(kept)) save(lang); return leave(bare + query() + location.hash); }
           if (m[1] !== folder) return leave("/" + folder + rest + location.search + location.hash);
           if (!pick(kept)) save(lang);
           if (params.has("lang")) try { history.replaceState(history.state, "", location.pathname + query() + location.hash); } catch (e) {}
-          if (live.indexOf(lang) >= 0) addr = folder;
+          if (!app && live.indexOf(lang) >= 0) addr = folder;
         } else {
           // A co-host's own request link, and an address that carries a private code, stay where they are.
           var mine = bare === "/request" && params.has("with") || /[?#&](access_token|token_hash|t|h)=/.test(location.search + location.hash);
@@ -106,6 +110,9 @@
         var choose = function (code) {
           var stored = save(code), u = new URL(location.href); u.searchParams.delete("lang");
           var plain = u.pathname.replace(FOLDER, "/"), page = trim(plain);
+          // On the blog a translation has its own slug, so the link the build wrote says where to go. A language with no link here reads the English page.
+          var built = /^\/blog(\/|$)/.test(page) && (d.querySelector('[data-langs] a[lang="' + code + '"]') || d.querySelector('[data-langs] a[lang="en"]'));
+          if (built) { var v = new URL(built.getAttribute("href"), location.href); if (!stored) v.searchParams.set("lang", code); if (v.href === location.href) location.reload(); else location.assign(v.href); return; }
           if (!app && live.length && SIX.test(page) && !/^#\//.test(u.hash) && (code === "en" || live.indexOf(code) >= 0)) { u.pathname = code === "en" ? page : "/" + code.toLowerCase() + page; if (!stored && code === "en") u.searchParams.set("lang", code); location.assign(u.href); return; }
           if (plain !== u.pathname) u.pathname = plain;   // a language without addresses is read on the English one
           if (!stored) u.searchParams.set("lang", code);   // nowhere to keep the choice: the address carries it
@@ -155,7 +162,7 @@
   <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
   <link rel="preload" href="/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/allison-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/styles.css?v=238-2dec0a05">
+  <link rel="stylesheet" href="/styles.css?v=239-419de3b4">
   <link rel="canonical" href="https://pairhost.co/guides/find-a-co-host-in-germany">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Finding a co-host for a short-term rental in Germany", "description": "For owners in Germany: what a co-host does, registration numbers, city permits, the permit for paid managers, guest forms, tax, and what to ask before you choose.", "image": "https://pairhost.co/brand/og/guides.png", "mainEntityOfPage": "https://pairhost.co/guides/find-a-co-host-in-germany", "dateModified": "2026-12-22T00:00:00+00:00", "author": {"@type": "Organization", "name": "Pairhost", "url": "https://pairhost.co/"}, "publisher": {"@type": "Organization", "name": "Pairhost", "logo": {"@type": "ImageObject", "url": "https://pairhost.co/brand/pairhost-wordmark.png"}}}</script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Pairhost", "item": "https://pairhost.co/"}, {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://pairhost.co/guides"}, {"@type": "ListItem", "position": 3, "name": "Finding a co-host for a short-term rental in Germany", "item": "https://pairhost.co/guides/find-a-co-host-in-germany"}]}</script>
@@ -194,7 +201,7 @@
     </div>
   </footer>
 
-  <script src="/config.js?v=238-2dec0a05"></script>
+  <script src="/config.js?v=239-419de3b4"></script>
   <script>
     // Sentry loads after the page is interactive: it only reports errors, so it must not block first paint.
     function shInitSentry() {
@@ -240,8 +247,8 @@
     })();
   </script>
   <script src="/vendor/supabase.min.js"></script>
-  <script src="/data.js?v=238-2dec0a05" onerror="__phBootFail()"></script>
-  <script src="/app.js?v=238-2dec0a05" onerror="__phBootFail()"></script>
+  <script src="/data.js?v=239-419de3b4" onerror="__phBootFail()"></script>
+  <script src="/app.js?v=239-419de3b4" onerror="__phBootFail()"></script>
   <script>
     if ("serviceWorker" in navigator && location.protocol === "https:") {
       window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));

@@ -70,13 +70,17 @@
           folder = m[1].toLowerCase();
           lang = Object.keys(LANGS).filter(function (k) { return k.toLowerCase() === folder; })[0];
           // Where storage is refused the address carries the English choice, or the English page would send the visitor straight back.
-          if (q === "en") return leave(bare + (save("en") ? query() : "?lang=en" + query().replace("?", "&")) + location.hash);
-          // A folder address with no translated page (/es/me), and any folder address in the app, goes on to the plain address: there the choice is made as it always was.
-          if (!six || app) { if (!pick(kept)) save(lang); return leave(bare + query() + location.hash); }
+          // A translated post or blog list says where its English page is (the tag above this script): it has its own slug, and only that page is its English one.
+          var tag = d.querySelector('meta[name="ph-en-addr"]'), own = tag && html.lang === lang ? tag.getAttribute("content") : "";
+          if (q === "en") return leave((own || bare) + (save("en") ? query() : "?lang=en" + query().replace("?", "&")) + location.hash);
+          if (m[1] !== folder && /^\/blog(\/|$)/.test(bare)) return leave("/" + folder + rest + location.search + location.hash);
+          // A folder address with no translated page (/es/me), and any folder address of the six in the app, goes on to the plain address: there the choice is made as it always was.
+          // A translated post stays in the app too: the app has no other way to show it.
+          if (!own && (!six || app)) { if (!pick(kept)) save(lang); return leave(bare + query() + location.hash); }
           if (m[1] !== folder) return leave("/" + folder + rest + location.search + location.hash);
           if (!pick(kept)) save(lang);
           if (params.has("lang")) try { history.replaceState(history.state, "", location.pathname + query() + location.hash); } catch (e) {}
-          if (live.indexOf(lang) >= 0) addr = folder;
+          if (!app && live.indexOf(lang) >= 0) addr = folder;
         } else {
           // A co-host's own request link, and an address that carries a private code, stay where they are.
           var mine = bare === "/request" && params.has("with") || /[?#&](access_token|token_hash|t|h)=/.test(location.search + location.hash);
@@ -106,6 +110,9 @@
         var choose = function (code) {
           var stored = save(code), u = new URL(location.href); u.searchParams.delete("lang");
           var plain = u.pathname.replace(FOLDER, "/"), page = trim(plain);
+          // On the blog a translation has its own slug, so the link the build wrote says where to go. A language with no link here reads the English page.
+          var built = /^\/blog(\/|$)/.test(page) && (d.querySelector('[data-langs] a[lang="' + code + '"]') || d.querySelector('[data-langs] a[lang="en"]'));
+          if (built) { var v = new URL(built.getAttribute("href"), location.href); if (!stored) v.searchParams.set("lang", code); if (v.href === location.href) location.reload(); else location.assign(v.href); return; }
           if (!app && live.length && SIX.test(page) && !/^#\//.test(u.hash) && (code === "en" || live.indexOf(code) >= 0)) { u.pathname = code === "en" ? page : "/" + code.toLowerCase() + page; if (!stored && code === "en") u.searchParams.set("lang", code); location.assign(u.href); return; }
           if (plain !== u.pathname) u.pathname = plain;   // a language without addresses is read on the English one
           if (!stored) u.searchParams.set("lang", code);   // nowhere to keep the choice: the address carries it
@@ -135,6 +142,7 @@
   <meta property="og:url" content="https://pairhost.co/es/pricing">
   <meta property="og:site_name" content="Pairhost">
   <meta property="og:locale" content="es_ES">
+  <meta name="ph-blog-addr" content="{&quot;/blog&quot;: &quot;/es/blog&quot;, &quot;/blog/airbnb-co-host-vs-property-manager-cost&quot;: &quot;/es/blog/cuanto-cobra-un-administrador-de-airbnb&quot;, &quot;/blog/airbnb-host-guarantee-what-replaced-it&quot;: &quot;/es/blog/garantia-para-anfitriones-de-airbnb&quot;, &quot;/blog/what-airbnb-co-hosts-charge-by-country&quot;: &quot;/es/blog/cuanto-cobra-un-coanfitrion-de-airbnb-por-pais&quot;, &quot;/blog/how-to-become-an-airbnb-co-host&quot;: &quot;/es/blog/como-ser-coanfitrion-de-airbnb-sin-tener-propiedad&quot;}">
   <meta property="og:image" content="https://pairhost.co/brand/og/pricing.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -156,7 +164,7 @@
   <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
   <link rel="preload" href="/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/allison-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/styles.css?v=238-2dec0a05">
+  <link rel="stylesheet" href="/styles.css?v=239-419de3b4">
   <link rel="canonical" href="https://pairhost.co/es/pricing">
   <link rel="alternate" hreflang="en" href="https://pairhost.co/pricing">
   <link rel="alternate" hreflang="es" href="https://pairhost.co/es/pricing">
@@ -192,12 +200,12 @@
       <div class="ft-brand"><a class="logo" href="/es/" aria-label="Inicio de Pairhost"><span class="wm" aria-hidden="true"><span class="wm-caps">Pair</span><span class="wm-script">host</span></span></a><p>Pairhost presenta coanfitriones a propietarios de alquileres a corto plazo, en cualquier país. Pairhost es operado por Discovered In Travels en Pensilvania, Estados Unidos.</p><p class="ft-fine">&copy; 2026 Pairhost</p><p class="ft-fine">Pairhost no es parte de Airbnb.</p></div>
       <div class="ft-col"><h2>Para propietarios</h2><a href="/es/request">Buscar coanfitrión</a><a href="/check" hreflang="en"><span>Revisar un anuncio <span class="en-mark" translate="no">(en inglés)</span></span></a></div>
       <div class="ft-col"><h2>Para coanfitriones</h2><a href="/es/cohosts">Unirme como coanfitrión</a><a href="/es/remote-co-hosts">Coanfitrión a distancia</a><a href="/es/pricing">Precios</a></div>
-      <div class="ft-col"><h2>Pairhost</h2><a href="/guides" hreflang="en"><span>Guías <span class="en-mark" translate="no">(en inglés)</span></span></a><a href="/blog" hreflang="en"><span>Blog <span class="en-mark" translate="no">(en inglés)</span></span></a><a href="/es/help">Ayuda</a><a href="/privacy" hreflang="en"><span>Privacidad <span class="en-mark" translate="no">(en inglés)</span></span></a><a href="/terms" hreflang="en"><span>Términos <span class="en-mark" translate="no">(en inglés)</span></span></a><a href="mailto:support@pairhost.co">support@pairhost.co</a></div>
+      <div class="ft-col"><h2>Pairhost</h2><a href="/guides" hreflang="en"><span>Guías <span class="en-mark" translate="no">(en inglés)</span></span></a><a href="/es/blog">Blog</a><a href="/es/help">Ayuda</a><a href="/privacy" hreflang="en"><span>Privacidad <span class="en-mark" translate="no">(en inglés)</span></span></a><a href="/terms" hreflang="en"><span>Términos <span class="en-mark" translate="no">(en inglés)</span></span></a><a href="mailto:support@pairhost.co">support@pairhost.co</a></div>
       <div class="lang-switch" data-langs><a href="/pricing" hreflang="en" lang="en" translate="no">English</a><a href="/es/pricing" hreflang="es" lang="es" translate="no" aria-current="page">Español</a><a href="/pt-br/pricing" hreflang="pt" lang="pt-BR" translate="no">Português</a></div>
     </div>
   </footer>
 
-  <script src="/config.js?v=238-2dec0a05"></script>
+  <script src="/config.js?v=239-419de3b4"></script>
   <script>
     // Sentry loads after the page is interactive: it only reports errors, so it must not block first paint.
     function shInitSentry() {
@@ -243,8 +251,8 @@
     })();
   </script>
   <script src="/vendor/supabase.min.js"></script>
-  <script src="/data.js?v=238-2dec0a05" onerror="__phBootFail()"></script>
-  <script src="/app.js?v=238-2dec0a05" onerror="__phBootFail()"></script>
+  <script src="/data.js?v=239-419de3b4" onerror="__phBootFail()"></script>
+  <script src="/app.js?v=239-419de3b4" onerror="__phBootFail()"></script>
   <script>
     if ("serviceWorker" in navigator && location.protocol === "https:") {
       window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));

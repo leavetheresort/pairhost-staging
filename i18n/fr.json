@@ -2011,6 +2011,14 @@
 "Trying again...":"Nouvel essai...",
 "Describe your home once. Up to three co-hosts who fit can put themselves forward, and you choose whom to be introduced to.":"Décrivez votre logement une seule fois. Jusqu’à trois co-hôtes qui correspondent peuvent se proposer, et vous choisissez avec qui être mis en relation.",
 "Continue with Apple":"Continuer avec Apple",
-"or with email":"ou par e-mail"
-}
-}
+"or with email":"ou par e-mail",
+"Related reading": "Pour continuer la lecture",
+"Table": "Tableau",
+"By Pairhost. Written and checked {date}.": "Par Pairhost. Rédigé et vérifié le {date}.",
+"By Pairhost. Written {written}, checked {date}.": "Par Pairhost. Rédigé le {written}, relu le {date}.",
+"By Pairhost. Facts checked {date}, translated {translated}.": "Par Pairhost. Faits vérifiés le {date}, traduit le {translated}.",
+"Worked sums, our own counts and plain answers about co-hosting short-term rentals.": "Des calculs détaillés, nos propres décomptes et des réponses claires sur le métier de co-hôte en location de courte durée.",
+"Pairhost blog: co-hosting answers, sums and counts": "Blog Pairhost : réponses et calculs pour co-hôtes",
+"Worked sums, our own counts and plain answers about co-hosting short-term rentals: becoming a co-host, what it pays and working from a distance.": "Calculs et réponses claires sur le métier de co-hôte en courte durée : comment commencer, combien il gagne et comment travailler à distance.",
+"Read the other posts on our blog": "Lisez les autres articles sur notre blog"
+}}

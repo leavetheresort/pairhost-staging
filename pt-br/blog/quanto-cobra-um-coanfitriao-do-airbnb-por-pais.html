@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta name="robots" content="noindex,nofollow">
+  <meta charset="utf-8">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <script>
+    // v217: Sentry loads late (after the page is interactive), so failures while the page starts would go unseen. This small script buffers them
+    // (at most 20) until shInitSentry has run and calls shFlushEarlyErrors, which hands them to Sentry with the tag phase=startup. After that
+    // Sentry's own handlers take over and these listeners record nothing, so nothing is reported twice. It never throws.
+    (function () {
+      var q = [], ready = false, w = window;
+      function add(v, type) { try { if (!ready && q.length < 20) q.push({ v: v, type: type }); } catch (e) {} }
+      function clean(u) { try { var x = new URL(u, location.href); return x.origin + x.pathname; } catch (e) { return String(u || ""); } }
+      w.addEventListener("error", function (e) {
+        try {
+          var t = e && e.target;
+          if (t && t !== w && (t.tagName === "SCRIPT" || t.tagName === "LINK")) {
+            var msg = "Failed to load " + t.tagName.toLowerCase() + " " + clean(t.src || t.href);
+            if (!ready) add(msg, "resource");
+            else if (w.Sentry && w.Sentry.captureMessage) w.Sentry.captureMessage(msg, "error");
+            return;
+          }
+          if (!ready) add(e && e.error ? e.error : (e && e.message) || "Unknown error", "onerror");
+        } catch (x) {}
+      }, true);
+      w.addEventListener("unhandledrejection", function (e) { try { if (!ready) add(e ? e.reason : "Unknown rejection", "onunhandledrejection"); } catch (x) {} });
+      w.shFlushEarlyErrors = function () {
+        ready = true;
+        var S = w.Sentry, items = q.splice(0, q.length);
+        if (!S || !S.withScope) return;
+        items.forEach(function (it) {
+          try {
+            S.withScope(function (sc) {
+              sc.setTag("phase", "startup");
+              if (it.v instanceof Error) S.captureException(it.v, { mechanism: { type: it.type === "resource" ? "onerror" : it.type, handled: false } });
+              else S.captureMessage(it.type === "onunhandledrejection" ? "Unhandled promise rejection: " + String(it.v) : String(it.v), "error");
+            });
+          } catch (x) {}
+        });
+      };
+    })();
+  </script>
+  <script>if(window.top!==window.self){try{window.top.location=window.self.location}catch(e){document.documentElement.style.display="none"}}</script>
+  <!-- The languages that have addresses of their own (/es/...), filled in by tools/prerender.py. Empty: none. It stays above the script below, which can only read what comes before it. -->
+  <meta name="ph-lang-addr" content="es pt-BR">
+  <meta name="ph-en-addr" content="/blog/what-airbnb-co-hosts-charge-by-country">
+  <!-- Language: the address decides on a language address; else English unless ?lang=, a choice kept on this device or the browser's first language says otherwise, and an English address of the six then goes on to a live language's own address (translated-pages.md). Only another language loads i18n.js. -->
+  <style>html.lang-wait body{visibility:hidden}.lang-switch{display:flex;flex-wrap:wrap;gap:0 8px;align-items:center}footer .lang-switch:has(button:nth-child(3)){grid-column:1/-1}.lang-switch a{padding:0 8px;min-height:44px;display:inline-flex;align-items:center;color:inherit;text-decoration:underline}.lang-switch a[aria-current]{font-weight:700;text-decoration:none}footer .lang-switch:has(a:nth-child(3)){grid-column:1/-1}.lang-switch button{font:inherit;background:none;border:0;padding:0 8px;min-height:44px;cursor:pointer;color:inherit;text-decoration:underline}.lang-switch button[aria-pressed="true"]{font-weight:700;text-decoration:none}.nav .lang-switch{display:none}@media(max-width:900px){.nav .lang-switch{display:flex}}.lang-note{max-width:680px;margin:12px auto 0;padding:0 20px}@media(max-width:560px){html[lang="es"] .cmp-name{font-size:13px}html[lang="pt-BR"] .cmp-name{font-size:12px}}</style>
+  <script>
+    (function () {
+      var LANGS = { en: "English", es: "Español", fr: "Français", "pt-BR": "Português" };   // a new language: site/i18n/<code>.json and one entry here
+      var d = document, w = window, html = d.documentElement, lang = "en";
+      var SIX = /^\/(request|cohosts|remote-co-hosts|help|pricing)?$/, FOLDER = /^\/(es|fr|pt-br)(?=\/|$)\/*/i;   // the six pages with language addresses, and their folders
+      var live = [], app = false;   // live: the languages that have addresses (the tag above); app: the iPhone shell or an installed web app
+      var trim = function (p) { return p.replace(/(.)\/+$/, "$1"); };
+      var query = function () { var s = location.search.slice(1).split("&").filter(function (x) { return x && x.split("=")[0] !== "lang"; }).join("&"); return s ? "?" + s : ""; };   // the rest of the query, as written
+      var save = function (c) { try { localStorage.setItem("ph_lang", c); return true; } catch (e) { return false; } };   // private browsing may refuse storage: the language still works
+      try {
+        // A tag to one of LANGS by its language: es-AR is es, fr-CA is fr, pt and pt-PT are pt-BR. None: null.
+        var pick = function (tag) { var base = String(tag || "").split("-")[0].toLowerCase(); return Object.keys(LANGS).filter(function (k) { return k.split("-")[0] === base; })[0] || null; };
+        var meta = d.querySelector('meta[name="ph-lang-addr"]');
+        live = String((meta && meta.getAttribute("content")) || "").split(" ").filter(function (c) { return LANGS[c]; });
+        app = !!(w.SH_NATIVE && w.SH_NATIVE.platform === "ios") || navigator.standalone === true || !!(w.matchMedia && w.matchMedia("(display-mode: standalone)").matches);
+        var leave = function (to) { w.PH_LEAVING = true; location.replace(to); };   // app.js sees the flag and does not start: nothing is counted or drawn on a page being left
+        var params = new URLSearchParams(location.search), q = pick(params.get("lang")), kept = null, folder = "", addr = "";
+        try { kept = localStorage.getItem("ph_lang"); } catch (e) {}
+        var all = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""];
+        var m = FOLDER.exec(location.pathname), rest = m ? "/" + location.pathname.slice(m[0].length) : location.pathname, bare = trim(rest);
+        var six = SIX.test(bare) && !/^#\//.test(location.hash);
+        if (m) {
+          folder = m[1].toLowerCase();
+          lang = Object.keys(LANGS).filter(function (k) { return k.toLowerCase() === folder; })[0];
+          // Where storage is refused the address carries the English choice, or the English page would send the visitor straight back.
+          // A translated post or blog list says where its English page is (the tag above this script): it has its own slug, and only that page is its English one.
+          var tag = d.querySelector('meta[name="ph-en-addr"]'), own = tag && html.lang === lang ? tag.getAttribute("content") : "";
+          if (q === "en") return leave((own || bare) + (save("en") ? query() : "?lang=en" + query().replace("?", "&")) + location.hash);
+          if (m[1] !== folder && /^\/blog(\/|$)/.test(bare)) return leave("/" + folder + rest + location.search + location.hash);
+          // A folder address with no translated page (/es/me), and any folder address of the six in the app, goes on to the plain address: there the choice is made as it always was.
+          // A translated post stays in the app too: the app has no other way to show it.
+          if (!own && (!six || app)) { if (!pick(kept)) save(lang); return leave(bare + query() + location.hash); }
+          if (m[1] !== folder) return leave("/" + folder + rest + location.search + location.hash);
+          if (!pick(kept)) save(lang);
+          if (params.has("lang")) try { history.replaceState(history.state, "", location.pathname + query() + location.hash); } catch (e) {}
+          if (!app && live.indexOf(lang) >= 0) addr = folder;
+        } else {
+          // A co-host's own request link, and an address that carries a private code, stay where they are.
+          var mine = bare === "/request" && params.has("with") || /[?#&](access_token|token_hash|t|h)=/.test(location.search + location.hash);
+          if (q) { save(q); kept = q; }
+          var preferred = pick(kept) || pick(all[0]) || "en";
+          // In a browser, one of the six goes on to the address of the language preferred, if that language has one, noting where it came from as the forwarding pages do.
+          if (six && !app && !mine && preferred !== "en" && live.indexOf(preferred) >= 0) {
+            try { sessionStorage.setItem("sh_moved", JSON.stringify([d.referrer, location.pathname])); } catch (e) {}
+            return leave("/" + preferred.toLowerCase() + bare + query() + location.hash);
+          }
+          lang = preferred; if (!app && live.indexOf(lang) >= 0) addr = lang.toLowerCase();
+        }
+        w.PH_ADDR = addr;
+        if (lang !== "en") {
+          // The translated page as the build wrote it is already in its language: it stays on screen, and the app waits for the dictionary before it draws over it.
+          var built = !!folder && html.lang === lang;
+          html.lang = lang; w.PH_LANG = lang;
+          // Dates and numbers: the reader's own region of that language (fr-CA, pt-PT), else es-419, or the language itself (fr, pt-BR).
+          w.PH_LOCALE = [].filter.call(all, function (x) { return x.indexOf(lang.split("-")[0] + "-") === 0; })[0] || (lang === "es" ? "es-419" : lang);
+          if (built) { w.PH_READY = new Promise(function (ok, no) { w.PH_READY_OK = ok; w.PH_READY_NO = no; }); w.PH_READY.catch(function () {}); }
+          else { html.classList.add("lang-wait"); setTimeout(function () { html.classList.remove("lang-wait"); }, 2500); }
+          var s = d.createElement("script"); s.src = "/i18n.js"; s.onerror = function () { if (w.PH_READY_NO) w.PH_READY_NO(); else html.lang = "en"; html.classList.remove("lang-wait"); }; d.head.appendChild(s);
+        }
+      } catch (e) {}
+      d.addEventListener("DOMContentLoaded", function () {
+        if (/^\/reset\/?$/.test(location.pathname)) return;   // a reload would lose the code of the password link
+        var choose = function (code) {
+          var stored = save(code), u = new URL(location.href); u.searchParams.delete("lang");
+          var plain = u.pathname.replace(FOLDER, "/"), page = trim(plain);
+          // On the blog a translation has its own slug, so the link the build wrote says where to go. A language with no link here reads the English page.
+          var built = /^\/blog(\/|$)/.test(page) && (d.querySelector('[data-langs] a[lang="' + code + '"]') || d.querySelector('[data-langs] a[lang="en"]'));
+          if (built) { var v = new URL(built.getAttribute("href"), location.href); if (!stored) v.searchParams.set("lang", code); if (v.href === location.href) location.reload(); else location.assign(v.href); return; }
+          if (!app && live.length && SIX.test(page) && !/^#\//.test(u.hash) && (code === "en" || live.indexOf(code) >= 0)) { u.pathname = code === "en" ? page : "/" + code.toLowerCase() + page; if (!stored && code === "en") u.searchParams.set("lang", code); location.assign(u.href); return; }
+          if (plain !== u.pathname) u.pathname = plain;   // a language without addresses is read on the English one
+          if (!stored) u.searchParams.set("lang", code);   // nowhere to keep the choice: the address carries it
+          if (u.href === location.href) location.reload(); else location.replace(u.href);
+        };
+        [].forEach.call(d.querySelectorAll("[data-langs]"), function (box) {
+          Object.keys(LANGS).forEach(function (code) {
+            var a = box.querySelector('a[lang="' + code + '"]');   // the built pages carry links already: no second switcher beside them
+            // Opened in a new tab, the English link still has to say so first, or the English page would send the visitor on.
+            // The link was marked for the page as built. The app and a removed language translate that page in the browser: the mark follows what is shown.
+            if (a) { if (code === lang) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
+            if (a) { a.onclick = function (e) { if (e.metaKey || e.ctrlKey || e.shiftKey) { if (code === "en") save(code); return; } e.preventDefault(); choose(code); }; return; }
+            var b = d.createElement("button"); b.type = "button"; b.lang = code; b.textContent = LANGS[code]; b.setAttribute("translate", "no"); b.setAttribute("aria-pressed", String(code === lang));
+            b.onclick = function () { choose(code); };
+            box.appendChild(b);
+          });
+        });
+      });
+    })();
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Quanto cobra um coanfitrião do Airbnb em cada país? · Pairhost</title>
+  <meta name="description" content="Percentuais publicados de coanfitriões e administradoras por país, sobre que valor são calculados e quanto o imposto sobre a taxa pode somar ao proprietário.">
+  <meta property="og:title" content="Quanto cobra um coanfitrião do Airbnb em cada país? · Pairhost">
+  <meta property="og:description" content="Percentuais publicados de coanfitriões e administradoras por país, sobre que valor são calculados e quanto o imposto sobre a taxa pode somar ao proprietário.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://pairhost.co/pt-br/blog/quanto-cobra-um-coanfitriao-do-airbnb-por-pais">
+  <meta property="og:site_name" content="Pairhost">
+  <meta property="og:locale" content="pt_BR">
+  <meta name="ph-blog-addr" content="{&quot;/blog&quot;: &quot;/pt-br/blog&quot;, &quot;/blog/airbnb-co-host-vs-property-manager-cost&quot;: &quot;/pt-br/blog/quanto-cobra-um-administrador-de-airbnb&quot;, &quot;/blog/airbnb-host-guarantee-what-replaced-it&quot;: &quot;/pt-br/blog/garantia-ao-anfitriao-airbnb&quot;, &quot;/blog/what-airbnb-co-hosts-charge-by-country&quot;: &quot;/pt-br/blog/quanto-cobra-um-coanfitriao-do-airbnb-por-pais&quot;, &quot;/blog/how-to-become-an-airbnb-co-host&quot;: &quot;/pt-br/blog/como-ser-coanfitriao-no-airbnb-sem-ter-imovel&quot;}">
+  <meta property="og:image" content="https://pairhost.co/brand/og/blog.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Pairhost blog: Co-hosting, worked out. Beside it, the three steps of a co-host request.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Quanto cobra um coanfitrião do Airbnb em cada país? · Pairhost">
+  <meta name="twitter:description" content="Percentuais publicados de coanfitriões e administradoras por país, sobre que valor são calculados e quanto o imposto sobre a taxa pode somar ao proprietário.">
+  <meta name="twitter:image" content="https://pairhost.co/brand/og/blog.png">
+  <meta name="twitter:image:alt" content="The Pairhost blog: Co-hosting, worked out. Beside it, the three steps of a co-host request.">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="color-scheme" content="light">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Pairhost">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png">
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
+  <link rel="preload" href="/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/allison-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css?v=239-419de3b4">
+  <link rel="canonical" href="https://pairhost.co/pt-br/blog/quanto-cobra-um-coanfitriao-do-airbnb-por-pais">
+  <link rel="alternate" hreflang="en" href="https://pairhost.co/blog/what-airbnb-co-hosts-charge-by-country">
+  <link rel="alternate" hreflang="es" href="https://pairhost.co/es/blog/cuanto-cobra-un-coanfitrion-de-airbnb-por-pais">
+  <link rel="alternate" hreflang="pt" href="https://pairhost.co/pt-br/blog/quanto-cobra-um-coanfitriao-do-airbnb-por-pais">
+  <link rel="alternate" hreflang="x-default" href="https://pairhost.co/blog/what-airbnb-co-hosts-charge-by-country">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "inLanguage": "pt-BR", "headline": "Quanto cobra um coanfitrião do Airbnb em cada país?", "description": "Percentuais publicados de coanfitriões e administradoras por país, sobre que valor são calculados e quanto o imposto sobre a taxa pode somar ao proprietário.", "image": "https://pairhost.co/brand/og/blog.png", "mainEntityOfPage": "https://pairhost.co/pt-br/blog/quanto-cobra-um-coanfitriao-do-airbnb-por-pais", "datePublished": "2027-01-02T00:00:00+00:00", "dateModified": "2027-01-02T00:00:00+00:00", "author": {"@type": "Organization", "name": "Pairhost", "url": "https://pairhost.co/"}, "publisher": {"@type": "Organization", "name": "Pairhost", "logo": {"@type": "ImageObject", "url": "https://pairhost.co/brand/pairhost-wordmark.png"}}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Pairhost", "item": "https://pairhost.co/pt-br/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://pairhost.co/pt-br/blog"}, {"@type": "ListItem", "position": 3, "name": "Quanto cobra um coanfitrião do Airbnb em cada país?", "item": "https://pairhost.co/pt-br/blog/quanto-cobra-um-coanfitriao-do-airbnb-por-pais"}]}</script>
+</head>
+<body>
+  <a class="skip" href="#app">Pular para o conteúdo</a>
+  <header class="hdr">
+    <div class="wrap">
+      <a class="logo" href="/pt-br/" aria-label="Pairhost Coanfitriões para aluguel por temporada."><span class="wm" aria-hidden="true"><span class="wm-caps">Pair</span><span class="wm-script">host</span></span></a>
+      <!-- before the nav in the DOM so Tab from Menu reaches the first menu link (v218); flex order keeps it on the right -->
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-nav">Menu</button>
+      <nav class="nav" id="main-nav" aria-label="Principal">
+        <a href="/pt-br/request" data-page="/request" class="keep">Achar coanfitrião</a>
+        <a href="/pt-br/cohosts" data-page="/cohosts" class="keep">Seja coanfitrião</a>
+        <a href="/pt-br/pricing" data-page="/pricing">Preços</a>
+        <a href="/pt-br/help" data-page="/help">Ajuda</a>
+        <a href="/signin" data-page="/signin" class="nav-signin">Entrar</a>
+        <div class="lang-switch" data-langs><a href="/blog/what-airbnb-co-hosts-charge-by-country" hreflang="en" lang="en" translate="no">English</a><a href="/es/blog/cuanto-cobra-un-coanfitrion-de-airbnb-por-pais" hreflang="es" lang="es" translate="no">Español</a><a href="/pt-br/blog/quanto-cobra-um-coanfitriao-do-airbnb-por-pais" hreflang="pt" lang="pt-BR" translate="no" aria-current="page">Português</a></div>
+      </nav>
+      <div id="auth-slot"></div>
+    </div>
+  </header>
+
+  <p id="sr-live" class="sr-only" role="status"></p><p id="sr-alert" class="sr-only" role="alert"></p>
+  <main id="app" tabindex="-1"><div class="wrap board" style="max-width:820px" data-own-words><article class="guide doc blog-post"><span class="eyebrow">Blog</span><h1>Quanto cobra um coanfitrião do Airbnb em cada país?</h1><p class="fine post-by">Por Pairhost. Dados conferidos em 30 de dezembro de 2026, traduzido em 2 de janeiro de 2027.</p><p class="lead">Os números publicados que encontramos para coanfitriões e administradoras vão de 10% a 35% do valor das reservas, muitos deles entre 15% e 25%, e não encontramos nenhuma taxa oficial em nenhum país. O percentual pode ser calculado sobre tudo o que é cobrado do hóspede pela estadia, ou só sobre o que sobra depois de descontar a taxa do Airbnb, a limpeza ou outros custos. Por isso, pergunte qual é a base antes de comparar.</p><h2>Números publicados, país por país</h2><p>A maioria vem de empresas que vendem serviços de administração, então leia cada um como uma afirmação da própria fonte. Não são médias, e um coanfitrião que trabalha por conta própria pode cobrar de outra forma.</p><div class="guide-table" tabindex="0" role="group" aria-label="Tabela"><table><thead><tr><th>País</th><th>O que está publicado</th><th>Calculado sobre</th></tr></thead><tbody><tr><td>Austrália</td><td>Nenhum número que possamos usar. Uma empresa, a Hometime, <a href="https://www.hometime.io/blog/airbnb-management-fees-explained">descreve apenas a base de cálculo</a></td><td>A receita depois de descontadas as taxas das plataformas, a limpeza e os custos de pagamento</td></tr><tr><td>Brasil</td><td>De 15% a 25% em média na fase de testes da rede do Airbnb, <a href="https://www.otempo.com.br/economia/2024/10/16/airbnb-lanca-rede-de-coanfitrioes-que-ganham-para-receber-hosped">segundo noticiou O Tempo em 2024</a>. A reportagem não diz se o dado se refere só ao Brasil</td><td>&quot;Valor do aluguel&quot;, sem outra definição</td></tr><tr><td>França</td><td>Cerca de 20% para um serviço de concierge, uma estimativa citada de passagem em um <a href="https://blog.insee.fr/jo-les-locations-de-meubles-via-les-plateformes/">blog do Insee de 2024</a></td><td>Não informado</td></tr><tr><td>Grécia</td><td><a href="https://www.clearhostathens.gr/faq.html">Clearhost</a>, Atenas: de 10% a 18%. <a href="https://aavmanagement.gr/">All About Vacation</a>, Paros: 25% mais IVA e uma taxa anual</td><td>Receita &quot;líquida&quot; nas duas, sem definição nas páginas que lemos</td></tr><tr><td>Portugal</td><td>Normalmente de 15% a 25%, chegando a 30%, <a href="https://bnbird.com/en/cost-of-short-term-rental-management-portugal/">segundo a BnBird</a>, antes de 23% de IVA</td><td>Receita das reservas</td></tr><tr><td>Espanha</td><td>Geralmente de 15% a 25%, <a href="https://www.hostaway.com/es-ES/glossary/management-fee/">segundo a Hostaway</a>, uma empresa de software</td><td>Receita bruta de aluguel</td></tr><tr><td>Reino Unido</td><td>De 10% a 25%, <a href="https://www.houst.com/blog/airbnb-co-host-vs-property-manager">segundo a Houst</a>: cerca de 10% a 15% para mensagens e calendário, de 20% a 25% para o serviço completo; de 15% a 35% para uma administradora</td><td>Receita bruta das reservas</td></tr><tr><td>Estados Unidos</td><td>Uma empresa, a <a href="https://evolve.com/owner/vacation-rental-management">Evolve</a>, tem planos a partir de 10% e 15%, mais uma taxa de configuração inicial, dispensada no contrato anual</td><td>Não informado</td></tr></tbody></table></div><p>Para Canadá, Alemanha, Itália e México, não encontramos nenhum número que colocaríamos nesta tabela. Não pesquisamos o Japão nem outros países.</p><p>A <a href="https://www.airbnb.com/host/co-hosts">página de coanfitriões</a> do Airbnb pergunta &quot;How much do co-hosts charge?&quot; (quanto cobram os coanfitriões?). Em 22 de dezembro de 2026, registramos ali de 15% a 25%, referentes à rede de coanfitriões da plataforma, mas a resposta não carregou quando abrimos a página em 30 de dezembro. A rede está <a href="https://www.airbnb.com/help/article/3727">listada em 13 lugares</a>, então essa faixa nunca foi um percentual mundial.</p><h2>Um percentual menor pode sair mais caro</h2><p>Veja um mês em euros, com números que inventamos: € 2.000 em diárias e € 200 em taxas de limpeza. O Airbnb diz que <a href="https://www.airbnb.com/help/article/1857">a maioria dos anfitriões paga uma taxa de serviço de 15,5%</a> sobre o preço da diária mais as taxas do próprio anfitrião, aqui € 341.</p><div class="guide-table" tabindex="0" role="group" aria-label="Tabela"><table><thead><tr><th>Proposta</th><th>Calculado sobre</th><th>Valor considerado</th><th>Taxa</th></tr></thead><tbody><tr><td>20%</td><td>Diárias e limpeza, antes da taxa do Airbnb</td><td>€ 2.200</td><td>€ 440,00</td></tr><tr><td>22%</td><td>Diárias e limpeza, depois da taxa do Airbnb</td><td>€ 1.859</td><td>€ 408,98</td></tr><tr><td>25%</td><td>Depois da taxa do Airbnb e, em seguida, sem as taxas de limpeza</td><td>€ 1.659</td><td>€ 414,75</td></tr></tbody></table></div><p>A proposta de 25% custa menos que a de 20%. A tabela não mostra quem fica com os € 200 nem quem paga a limpeza, o que pode mudar a resposta mais uma vez.</p><p>Se você paga pelo Airbnb, a ferramenta de repasses da plataforma <a href="https://www.airbnb.com/help/article/3389">calcula a partir dos seus ganhos depois da taxa de serviço do anfitrião e dos impostos aplicáveis</a>. Você escolhe uma taxa de limpeza, uma taxa de limpeza mais um percentual, um percentual com ou sem a taxa de limpeza, ou um valor fixo por reserva. Uma empresa que cobra você diretamente pode usar qualquer base de cálculo que vocês dois combinarem.</p><h2>Imposto sobre a taxa</h2><p>Um orçamento com &quot;mais IVA&quot; ou &quot;mais GST&quot; é mais alto do que parece. Veja no que 20% se transforma se o coanfitrião for registrado e acrescentar o imposto pela alíquota padrão:</p><div class="guide-table" tabindex="0" role="group" aria-label="Tabela"><table><thead><tr><th>Onde</th><th>Alíquota padrão</th><th>20% vira</th></tr></thead><tbody><tr><td>Austrália</td><td>10% de GST</td><td>22%</td></tr><tr><td>Alemanha</td><td>19% de IVA</td><td>23,8%</td></tr><tr><td>França</td><td>20% de IVA</td><td>24%</td></tr><tr><td>Reino Unido</td><td>20% de IVA</td><td>24%</td></tr><tr><td>Espanha</td><td>21% de IVA</td><td>24,2%</td></tr><tr><td>Itália</td><td>22% de IVA</td><td>24,4%</td></tr><tr><td>Portugal continental</td><td>23% de IVA</td><td>24,6%</td></tr><tr><td>Grécia</td><td>24% de IVA</td><td>24,8%</td></tr></tbody></table></div><p>As alíquotas vêm de páginas oficiais: <a href="https://business.gov.au/registrations/register-for-taxes/register-for-goods-and-services-tax-gst">business.gov.au</a> para a Austrália, <a href="https://www.gov.uk/vat-rates">GOV.UK</a> para o Reino Unido e <a href="https://europa.eu/youreurope/business/taxation/vat/vat-rules-rates/index_en.htm">Your Europe</a> para os países da União Europeia. Regiões e regimes especiais podem ter regras diferentes.</p><p>Nem todo coanfitrião cobra esse imposto. O registro é obrigatório acima de <a href="https://www.gov.uk/how-vat-works/vat-thresholds">£ 90.000 de faturamento tributável no Reino Unido</a> e a partir de <a href="https://business.gov.au/registrations/register-for-taxes/register-for-goods-and-services-tax-gst">A$ 75.000 na Austrália</a>. No Canadá, uma empresa geralmente continua sendo considerada pequeno fornecedor até <a href="https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/gst-hst-businesses/when-register-charge.html">C$ 30.000</a>. Há quem se registre mesmo abaixo desses limites. Pergunte: &quot;O imposto está incluído no seu percentual?&quot;</p><h2>Onde o pagamento pelo Airbnb tem limites</h2><p>O país também pode determinar como você paga. O Airbnb lista <a href="https://www.airbnb.com/help/article/3767">estes limites para o compartilhamento de repasses</a>:</p><ul><li>Fora dos Estados Unidos e da União Europeia, apenas um coanfitrião por anúncio pode ser pago dessa forma.</li><li>No Brasil, no Canadá e na Índia, o anfitrião e o coanfitrião também precisam morar no mesmo país.</li><li>Para anúncios no México, o compartilhamento de repasses não está disponível.</li></ul><p>Isso faz diferença se você quer um coanfitrião remoto em outro país. Talvez você precise pagar mediante fatura e por transferência bancária, então combinem a moeda e quem paga as tarifas de transferência. Veja <a href="/guides/how-to-pay-a-co-host" hreflang="en"><span>como o coanfitrião é pago <span class="en-mark" translate="no">(em inglês)</span></span></a>.</p><h2>Coloque estas cinco linhas por escrito</h2><ol><li>O percentual ou o valor fixo.</li><li>Sobre que valor ele é calculado: diárias, taxa de limpeza, outras taxas cobradas do hóspede, antes ou depois da taxa do site de reservas.</li><li>Se o imposto está incluído.</li><li>Quem fica com a taxa de limpeza e quem paga a limpeza.</li><li>Todos os extras: configuração inicial, fotos, software, materiais, visitas, taxas anuais.</li></ol><p>Depois, simule o mesmo mês com cada proposta. Nosso guia para <a href="/guides/compare-co-hosts" hreflang="en"><span>comparar coanfitriões <span class="en-mark" translate="no">(em inglês)</span></span></a> mostra como fazer isso, a <a href="/guides/co-host-fee-calculator" hreflang="en"><span>calculadora de taxas <span class="en-mark" translate="no">(em inglês)</span></span></a> faz a conta básica e o <a href="/guides/co-host-agreement" hreflang="en"><span>guia do contrato de coanfitrião <span class="en-mark" translate="no">(em inglês)</span></span></a> cobre o restante. Para saber mais sobre o que faz o preço variar, leia <a href="/guides/airbnb-management-fees" hreflang="en"><span>quanto custa a administração de um Airbnb <span class="en-mark" translate="no">(em inglês)</span></span></a>.</p><h2>Fontes (consultadas em 30 de dezembro de 2026)</h2><p>Os links acima são as páginas que lemos para este artigo. A única exceção, como indicado, é a faixa do Airbnb registrada em 22 de dezembro.</p><p><i>O Pairhost não tem vínculo com o Airbnb nem com as empresas citadas aqui. Informações gerais, não são orientação financeira, jurídica ou tributária.</i></p></article><div class="guide-cta"><h2>Quer ver o que um coanfitrião ofereceria?</h2><p>Envie um pedido curto, de qualquer país. Pedir é grátis. O Pairhost está apenas começando, então pode ser que você não receba nenhuma oferta por um tempo.</p><p><a class="btn primary" href="/pt-br/request">Peça um coanfitrião</a></p></div><nav class="guide-more" aria-labelledby="more-h"><h2 id="more-h">Leia também</h2><ul><li><a href="/blog/compare-two-co-host-offers" hreflang="en"><span><span lang="en">Two co-host offers at 20 percent: which costs more?</span> <span class="en-mark" translate="no">(em inglês)</span></span></a></li><li><a href="/blog/is-an-airbnb-co-host-worth-it-for-owners" hreflang="en"><span><span lang="en">Is an Airbnb co-host worth it for the owner?</span> <span class="en-mark" translate="no">(em inglês)</span></span></a></li><li><a href="/guides/airbnb-management-fees" hreflang="en"><span><span lang="en">How much does Airbnb management cost?</span> <span class="en-mark" translate="no">(em inglês)</span></span></a></li></ul></nav></div></main>
+  <div id="boot-note" class="boot-note" role="status" hidden></div>
+
+  <footer>
+    <div class="wrap ft">
+      <div class="ft-brand"><a class="logo" href="/pt-br/" aria-label="Início do Pairhost"><span class="wm" aria-hidden="true"><span class="wm-caps">Pair</span><span class="wm-script">host</span></span></a><p>O Pairhost apresenta proprietários de imóveis de aluguel por temporada a coanfitriões, em qualquer país. É administrado pela Discovered In Travels, na Pensilvânia, EUA.</p><p class="ft-fine">&copy; 2026 Pairhost</p><p class="ft-fine">O Pairhost não faz parte do Airbnb.</p></div>
+      <div class="ft-col"><h2>Para proprietários</h2><a href="/pt-br/request">Achar coanfitrião</a><a href="/check" hreflang="en"><span>Verificar um anúncio <span class="en-mark" translate="no">(em inglês)</span></span></a></div>
+      <div class="ft-col"><h2>Para coanfitriões</h2><a href="/pt-br/cohosts">Seja coanfitrião</a><a href="/pt-br/remote-co-hosts">Coanfitrião remoto</a><a href="/pt-br/pricing">Preços</a></div>
+      <div class="ft-col"><h2>Pairhost</h2><a href="/guides" hreflang="en"><span>Guias <span class="en-mark" translate="no">(em inglês)</span></span></a><a href="/pt-br/blog">Blog</a><a href="/pt-br/help">Ajuda</a><a href="/privacy" hreflang="en"><span>Privacidade <span class="en-mark" translate="no">(em inglês)</span></span></a><a href="/terms" hreflang="en"><span>Termos <span class="en-mark" translate="no">(em inglês)</span></span></a><a href="mailto:support@pairhost.co">support@pairhost.co</a></div>
+      <div class="lang-switch" data-langs><a href="/blog/what-airbnb-co-hosts-charge-by-country" hreflang="en" lang="en" translate="no">English</a><a href="/es/blog/cuanto-cobra-un-coanfitrion-de-airbnb-por-pais" hreflang="es" lang="es" translate="no">Español</a><a href="/pt-br/blog/quanto-cobra-um-coanfitriao-do-airbnb-por-pais" hreflang="pt" lang="pt-BR" translate="no" aria-current="page">Português</a></div>
+    </div>
+  </footer>
+
+  <script src="/config.js?v=239-419de3b4"></script>
+  <script>
+    // Sentry loads after the page is interactive: it only reports errors, so it must not block first paint.
+    function shInitSentry() {
+    // Error reporting only: no session replay, no performance tracing, no PII beyond the user id. Works on https and inside the iOS shell (pairhost://app).
+    if (window.Sentry && window.SH_CONFIG && window.SH_CONFIG.sentryDsn) {
+      // No identity in crash data (App Privacy label): no setUser, and account ids and private codes (t=, /request/<code>, the reset and sign-in codes h=, token_hash=, access_token=, refresh_token=) and all that follows /reset are scrubbed from addresses in breadcrumbs and events.
+      var scrubIds = function (s) { return typeof s === "string" ? s.replace(/\/reset\/?[%#?]\S*/gi, "/reset#<id>").replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "<id>").replace(/(eq\.|user_id=|sender_id=|claimed_by=|\bt=|\bh=|token_hash=|access_token=|refresh_token=)[^&\s]+/gi, "$1<id>").replace(/\/request\/[0-9a-f]{32}/gi, "/request/<id>") : s; };
+      // Words may repeat what somebody typed: a pressed button is described with its label, and a label can hold a private note. Labels go, then email addresses and phone numbers.
+      var scrubText = function (s) { return typeof s === "string" ? scrubIds(s).replace(/[^\s@]+@[^\s@]+/g, "[email]").replace(/\+?\d(?:[\s().-]*\d){5,}/g, "[number]") : s; };
+      var noLabels = function (s) { return typeof s === "string" ? s.replace(/\[(aria-label|title|alt|name)="[\s\S]*?"\]/g, "") : s; };
+      // v217: environment from the address. Localhost does not report at all (the buffer stays harmless there).
+      var host = location.hostname, env = location.protocol === "pairhost:" ? "ios-fallback" : /^(localhost|127\.0\.0\.1|\[::1\])$/.test(host) ? "" : (host === "pairhost.co" || host === "www.pairhost.co") ? "production" : host === "staging.pairhost.co" ? "staging" : "other";
+      if (!env) return;
+      var crawler = /\+https?:\/\/\S*bot|Googlebot|Google-InspectionTool|GoogleOther|AdsBot|bingbot|Applebot|DuckDuckBot|YandexBot|Baiduspider/i.test(navigator.userAgent || "");
+      Sentry.init({ dsn: SH_CONFIG.sentryDsn, environment: env, release: "pairhost@" + (SH_CONFIG.release || "2"), sampleRate: 1.0, tracesSampleRate: 0, autoSessionTracking: false, sendDefaultPii: false,
+        ignoreErrors: ["ResizeObserver loop", "Load failed", "NetworkError", "Failed to fetch"],
+        beforeBreadcrumb: function (b) { if (b && b.data) { if (b.data.url) b.data.url = scrubIds(b.data.url); if (b.data.to) b.data.to = scrubIds(b.data.to); if (b.data.from) b.data.from = scrubIds(b.data.from); delete b.data.arguments; } if (b && b.message) b.message = scrubText(noLabels(b.message)); return b; },
+        // Search robots (Googlebot and the like) skip fonts and styles to save time. That is not a fault anybody met, so it is not reported; every other error from them still is.
+        beforeSend: function (ev) { if (crawler && /^Failed to load link /.test(ev.message || "")) return null; delete ev.user; if (ev.request && ev.request.url) ev.request.url = scrubIds(ev.request.url); if (ev.message) ev.message = scrubText(ev.message); if (ev.request && ev.request.headers) { for (var h in ev.request.headers) ev.request.headers[h] = scrubIds(ev.request.headers[h]); } if (ev.exception && ev.exception.values) ev.exception.values.forEach(function (x) { x.value = scrubText(x.value); ((x.stacktrace || {}).frames || []).forEach(function (f) { f.filename = scrubIds(f.filename); f.abs_path = scrubIds(f.abs_path); }); }); return ev; } });
+      Sentry.setTag("automated", navigator.webdriver || crawler ? "yes" : "no");
+      if (window.shFlushEarlyErrors) window.shFlushEarlyErrors();
+    }
+    }
+    window.addEventListener("load", function () {
+      var t = document.createElement("script");
+      t.src = "/vendor/sentry-8.45.0.min.js"; t.crossOrigin = "anonymous"; t.async = true;
+      t.onload = shInitSentry;
+      document.head.appendChild(t);
+    });
+  </script>
+  <script>
+    // v218: if the app is slow to start, say so; if one of its scripts fails, say that instead of leaving text with no form. The app removes this note the moment it starts.
+    (function () {
+      var n = document.getElementById("boot-note"), w = window;
+      var failed = false;
+      // On a translated page the dictionary may be what is missing, so these four lines stand here in each language (the same words as site/i18n/).
+      var T = w.PH_READY && { es: ["Cargando el formulario...", "Esta página no se cargó por completo.", "Vuelva a cargarla para intentarlo de nuevo.", "Recargar"], fr: ["Chargement du formulaire...", "Cette page ne s’est pas chargée entièrement.", "Rechargez la page pour réessayer.", "Recharger"], "pt-BR": ["Carregando o formulário...", "Esta página não carregou por completo.", "Recarregue para tentar de novo.", "Recarregar"] }[document.documentElement.lang];
+      T = T || ["Loading the form...", "This page did not load fully.", "Reload to try again.", "Reload"];
+      function show(html, final) { if (!n || w.__phStarted || w.PH_LEAVING || (failed && !final)) return; if (final) failed = true; n.innerHTML = html; n.hidden = false; }
+      w.__phBootFail = function () { show('<p><b>' + T[1] + '</b></p><p>' + T[2] + '</p><button type="button" class="btn primary" onclick="location.reload()">' + T[3] + '</button>', true); };
+      if (/^(\/(es|fr|pt-br))?\/(request|cohosts|remote-co-hosts)(\/|$)/i.test(location.pathname)) setTimeout(function () { show("<p>" + T[0] + "</p>"); }, 1500);
+      setTimeout(w.__phBootFail, 20000);
+    })();
+  </script>
+  <script src="/vendor/supabase.min.js"></script>
+  <script src="/data.js?v=239-419de3b4" onerror="__phBootFail()"></script>
+  <script src="/app.js?v=239-419de3b4" onerror="__phBootFail()"></script>
+  <script>
+    if ("serviceWorker" in navigator && location.protocol === "https:") {
+      window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+    }
+  </script>
+</body>
+</html>

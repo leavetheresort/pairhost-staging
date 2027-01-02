@@ -3,7 +3,7 @@
 // A new build reaches people on their next load (v209): pages are fetched with cache "no-cache" (revalidated, so GitHub Pages'
 // 10-minute max-age never serves an old page), the deploy scripts add ?v=<build> to app.js, data.js, config.js and styles.css
 // in every page, and this worker takes over at once (skipWaiting, clients.claim).
-const CACHE = "sh-shell-v238";
+const CACHE = "sh-shell-v239";
 const SHELL = ["/", "/index.html", "/styles.css", "/config.js", "/data.js", "/app.js", "/i18n.js", "/manifest.webmanifest", "/icons/icon-192.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
@@ -42,6 +42,8 @@ const languagePage = (e, req, path, m) => {
     return res;
   }).catch(async () => (await caches.match(key)) || ((await caches.match(`/i18n/${LANG_WORDS[folder][0]}.json`)) && (await caches.match("/index.html"))) || noConnection(langNoConnection(folder)));
 };
+// A translated post or blog list (/es/blog...): like an English one it is not saved, so with no connection the plain message stands in, in its language.
+const LANG_BLOG = /^\/(es|fr|pt-br)\/blog(\.html|\/|$)/i;
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
@@ -51,6 +53,8 @@ self.addEventListener("fetch", (e) => {
   if (req.mode === "navigate") {
     const lang = LANG_PAGE.exec(url.pathname);
     if (lang) { e.respondWith(languagePage(e, req, url.pathname, lang)); return; }
+    const post = LANG_BLOG.exec(url.pathname);
+    if (post) { e.respondWith(fetch(req, { cache: "no-cache" }).catch(async () => (await caches.match(req)) || noConnection(langNoConnection(post[1].toLowerCase())))); return; }
     e.respondWith(fetch(req, { cache: "no-cache" }).catch(() => caches.match(req).then((r) => r || (isGuide(url.pathname) ? noConnection() : caches.match("/index.html")))));
     return;
   }

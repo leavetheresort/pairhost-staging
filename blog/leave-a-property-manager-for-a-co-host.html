@@ -44,7 +44,7 @@
   <!-- The languages that have addresses of their own (/es/...), filled in by tools/prerender.py. Empty: none. It stays above the script below, which can only read what comes before it. -->
   <meta name="ph-lang-addr" content="es pt-BR">
   <!-- Language: the address decides on a language address; else English unless ?lang=, a choice kept on this device or the browser's first language says otherwise, and an English address of the six then goes on to a live language's own address (translated-pages.md). Only another language loads i18n.js. -->
-  <style>html.lang-wait body{visibility:hidden}.lang-switch{display:flex;flex-wrap:wrap;gap:0 8px;align-items:center}footer .lang-switch:has(button:nth-child(3)){grid-column:1/-1}.lang-switch button{font:inherit;background:none;border:0;padding:0 8px;min-height:44px;cursor:pointer;color:inherit;text-decoration:underline}.lang-switch button[aria-pressed="true"]{font-weight:700;text-decoration:none}.nav .lang-switch{display:none}@media(max-width:900px){.nav .lang-switch{display:flex}}.lang-note{max-width:680px;margin:12px auto 0;padding:0 20px}@media(max-width:560px){html[lang="es"] .cmp-name{font-size:13px}html[lang="pt-BR"] .cmp-name{font-size:12px}}</style>
+  <style>html.lang-wait body{visibility:hidden}.lang-switch{display:flex;flex-wrap:wrap;gap:0 8px;align-items:center}footer .lang-switch:has(button:nth-child(3)){grid-column:1/-1}.lang-switch a{padding:0 8px;min-height:44px;display:inline-flex;align-items:center;color:inherit;text-decoration:underline}.lang-switch a[aria-current]{font-weight:700;text-decoration:none}footer .lang-switch:has(a:nth-child(3)){grid-column:1/-1}.lang-switch button{font:inherit;background:none;border:0;padding:0 8px;min-height:44px;cursor:pointer;color:inherit;text-decoration:underline}.lang-switch button[aria-pressed="true"]{font-weight:700;text-decoration:none}.nav .lang-switch{display:none}@media(max-width:900px){.nav .lang-switch{display:flex}}.lang-note{max-width:680px;margin:12px auto 0;padding:0 20px}@media(max-width:560px){html[lang="es"] .cmp-name{font-size:13px}html[lang="pt-BR"] .cmp-name{font-size:12px}}</style>
   <script>
     (function () {
       var LANGS = { en: "English", es: "Español", fr: "Français", "pt-BR": "Português" };   // a new language: site/i18n/<code>.json and one entry here
@@ -70,13 +70,17 @@
           folder = m[1].toLowerCase();
           lang = Object.keys(LANGS).filter(function (k) { return k.toLowerCase() === folder; })[0];
           // Where storage is refused the address carries the English choice, or the English page would send the visitor straight back.
-          if (q === "en") return leave(bare + (save("en") ? query() : "?lang=en" + query().replace("?", "&")) + location.hash);
-          // A folder address with no translated page (/es/me), and any folder address in the app, goes on to the plain address: there the choice is made as it always was.
-          if (!six || app) { if (!pick(kept)) save(lang); return leave(bare + query() + location.hash); }
+          // A translated post or blog list says where its English page is (the tag above this script): it has its own slug, and only that page is its English one.
+          var tag = d.querySelector('meta[name="ph-en-addr"]'), own = tag && html.lang === lang ? tag.getAttribute("content") : "";
+          if (q === "en") return leave((own || bare) + (save("en") ? query() : "?lang=en" + query().replace("?", "&")) + location.hash);
+          if (m[1] !== folder && /^\/blog(\/|$)/.test(bare)) return leave("/" + folder + rest + location.search + location.hash);
+          // A folder address with no translated page (/es/me), and any folder address of the six in the app, goes on to the plain address: there the choice is made as it always was.
+          // A translated post stays in the app too: the app has no other way to show it.
+          if (!own && (!six || app)) { if (!pick(kept)) save(lang); return leave(bare + query() + location.hash); }
           if (m[1] !== folder) return leave("/" + folder + rest + location.search + location.hash);
           if (!pick(kept)) save(lang);
           if (params.has("lang")) try { history.replaceState(history.state, "", location.pathname + query() + location.hash); } catch (e) {}
-          if (live.indexOf(lang) >= 0) addr = folder;
+          if (!app && live.indexOf(lang) >= 0) addr = folder;
         } else {
           // A co-host's own request link, and an address that carries a private code, stay where they are.
           var mine = bare === "/request" && params.has("with") || /[?#&](access_token|token_hash|t|h)=/.test(location.search + location.hash);
@@ -106,6 +110,9 @@
         var choose = function (code) {
           var stored = save(code), u = new URL(location.href); u.searchParams.delete("lang");
           var plain = u.pathname.replace(FOLDER, "/"), page = trim(plain);
+          // On the blog a translation has its own slug, so the link the build wrote says where to go. A language with no link here reads the English page.
+          var built = /^\/blog(\/|$)/.test(page) && (d.querySelector('[data-langs] a[lang="' + code + '"]') || d.querySelector('[data-langs] a[lang="en"]'));
+          if (built) { var v = new URL(built.getAttribute("href"), location.href); if (!stored) v.searchParams.set("lang", code); if (v.href === location.href) location.reload(); else location.assign(v.href); return; }
           if (!app && live.length && SIX.test(page) && !/^#\//.test(u.hash) && (code === "en" || live.indexOf(code) >= 0)) { u.pathname = code === "en" ? page : "/" + code.toLowerCase() + page; if (!stored && code === "en") u.searchParams.set("lang", code); location.assign(u.href); return; }
           if (plain !== u.pathname) u.pathname = plain;   // a language without addresses is read on the English one
           if (!stored) u.searchParams.set("lang", code);   // nowhere to keep the choice: the address carries it
@@ -155,7 +162,7 @@
   <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
   <link rel="preload" href="/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/allison-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/styles.css?v=238-2dec0a05">
+  <link rel="stylesheet" href="/styles.css?v=239-419de3b4">
   <link rel="canonical" href="https://pairhost.co/blog/leave-a-property-manager-for-a-co-host">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "How to leave a property manager and move to a co-host", "description": "What to check in the contract, what happens to your Airbnb listing and bookings, a dated order of steps, what to get back and what can go wrong.", "image": "https://pairhost.co/brand/og/blog.png", "mainEntityOfPage": "https://pairhost.co/blog/leave-a-property-manager-for-a-co-host", "datePublished": "2026-12-25T00:00:00+00:00", "dateModified": "2026-12-25T00:00:00+00:00", "author": {"@type": "Organization", "name": "Pairhost", "url": "https://pairhost.co/"}, "publisher": {"@type": "Organization", "name": "Pairhost", "logo": {"@type": "ImageObject", "url": "https://pairhost.co/brand/pairhost-wordmark.png"}}}</script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Pairhost", "item": "https://pairhost.co/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://pairhost.co/blog"}, {"@type": "ListItem", "position": 3, "name": "How to leave a property manager and move to a co-host", "item": "https://pairhost.co/blog/leave-a-property-manager-for-a-co-host"}]}</script>
@@ -174,7 +181,7 @@
         <a href="/pricing" data-page="/pricing">Pricing</a>
         <a href="/help" data-page="/help">Help</a>
         <a href="/signin" data-page="/signin" class="nav-signin">Sign in</a>
-        <div class="lang-switch" data-langs></div>
+        <div class="lang-switch" data-langs><a href="/blog/leave-a-property-manager-for-a-co-host" hreflang="en" lang="en" translate="no" aria-current="page">English</a><a href="/es/blog" hreflang="es" lang="es" translate="no">Español</a><a href="/pt-br/blog" hreflang="pt" lang="pt-BR" translate="no">Português</a></div>
       </nav>
       <div id="auth-slot"></div>
     </div>
@@ -190,11 +197,11 @@
       <div class="ft-col"><h2>For owners</h2><a href="/request">Find a co-host</a><a href="/check">Check a listing</a></div>
       <div class="ft-col"><h2>For co-hosts</h2><a href="/cohosts">Join as a co-host</a><a href="/remote-co-hosts">Remote co-hosting</a><a href="/pricing">Pricing</a></div>
       <div class="ft-col"><h2>Pairhost</h2><a href="/guides">Guides</a><a href="/blog">Blog</a><a href="/help">Help</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:support@pairhost.co">support@pairhost.co</a></div>
-      <div class="lang-switch" data-langs></div>
+      <div class="lang-switch" data-langs><a href="/blog/leave-a-property-manager-for-a-co-host" hreflang="en" lang="en" translate="no" aria-current="page">English</a><a href="/es/blog" hreflang="es" lang="es" translate="no">Español</a><a href="/pt-br/blog" hreflang="pt" lang="pt-BR" translate="no">Português</a></div>
     </div>
   </footer>
 
-  <script src="/config.js?v=238-2dec0a05"></script>
+  <script src="/config.js?v=239-419de3b4"></script>
   <script>
     // Sentry loads after the page is interactive: it only reports errors, so it must not block first paint.
     function shInitSentry() {
@@ -240,8 +247,8 @@
     })();
   </script>
   <script src="/vendor/supabase.min.js"></script>
-  <script src="/data.js?v=238-2dec0a05" onerror="__phBootFail()"></script>
-  <script src="/app.js?v=238-2dec0a05" onerror="__phBootFail()"></script>
+  <script src="/data.js?v=239-419de3b4" onerror="__phBootFail()"></script>
+  <script src="/app.js?v=239-419de3b4" onerror="__phBootFail()"></script>
   <script>
     if ("serviceWorker" in navigator && location.protocol === "https:") {
       window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));

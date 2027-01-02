@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="es">
+<head><meta name="robots" content="noindex,nofollow">
+  <meta charset="utf-8">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <script>
+    // v217: Sentry loads late (after the page is interactive), so failures while the page starts would go unseen. This small script buffers them
+    // (at most 20) until shInitSentry has run and calls shFlushEarlyErrors, which hands them to Sentry with the tag phase=startup. After that
+    // Sentry's own handlers take over and these listeners record nothing, so nothing is reported twice. It never throws.
+    (function () {
+      var q = [], ready = false, w = window;
+      function add(v, type) { try { if (!ready && q.length < 20) q.push({ v: v, type: type }); } catch (e) {} }
+      function clean(u) { try { var x = new URL(u, location.href); return x.origin + x.pathname; } catch (e) { return String(u || ""); } }
+      w.addEventListener("error", function (e) {
+        try {
+          var t = e && e.target;
+          if (t && t !== w && (t.tagName === "SCRIPT" || t.tagName === "LINK")) {
+            var msg = "Failed to load " + t.tagName.toLowerCase() + " " + clean(t.src || t.href);
+            if (!ready) add(msg, "resource");
+            else if (w.Sentry && w.Sentry.captureMessage) w.Sentry.captureMessage(msg, "error");
+            return;
+          }
+          if (!ready) add(e && e.error ? e.error : (e && e.message) || "Unknown error", "onerror");
+        } catch (x) {}
+      }, true);
+      w.addEventListener("unhandledrejection", function (e) { try { if (!ready) add(e ? e.reason : "Unknown rejection", "onunhandledrejection"); } catch (x) {} });
+      w.shFlushEarlyErrors = function () {
+        ready = true;
+        var S = w.Sentry, items = q.splice(0, q.length);
+        if (!S || !S.withScope) return;
+        items.forEach(function (it) {
+          try {
+            S.withScope(function (sc) {
+              sc.setTag("phase", "startup");
+              if (it.v instanceof Error) S.captureException(it.v, { mechanism: { type: it.type === "resource" ? "onerror" : it.type, handled: false } });
+              else S.captureMessage(it.type === "onunhandledrejection" ? "Unhandled promise rejection: " + String(it.v) : String(it.v), "error");
+            });
+          } catch (x) {}
+        });
+      };
+    })();
+  </script>
+  <script>if(window.top!==window.self){try{window.top.location=window.self.location}catch(e){document.documentElement.style.display="none"}}</script>
+  <!-- The languages that have addresses of their own (/es/...), filled in by tools/prerender.py. Empty: none. It stays above the script below, which can only read what comes before it. -->
+  <meta name="ph-lang-addr" content="es pt-BR">
+  <meta name="ph-en-addr" content="/blog/how-to-become-an-airbnb-co-host">
+  <!-- Language: the address decides on a language address; else English unless ?lang=, a choice kept on this device or the browser's first language says otherwise, and an English address of the six then goes on to a live language's own address (translated-pages.md). Only another language loads i18n.js. -->
+  <style>html.lang-wait body{visibility:hidden}.lang-switch{display:flex;flex-wrap:wrap;gap:0 8px;align-items:center}footer .lang-switch:has(button:nth-child(3)){grid-column:1/-1}.lang-switch a{padding:0 8px;min-height:44px;display:inline-flex;align-items:center;color:inherit;text-decoration:underline}.lang-switch a[aria-current]{font-weight:700;text-decoration:none}footer .lang-switch:has(a:nth-child(3)){grid-column:1/-1}.lang-switch button{font:inherit;background:none;border:0;padding:0 8px;min-height:44px;cursor:pointer;color:inherit;text-decoration:underline}.lang-switch button[aria-pressed="true"]{font-weight:700;text-decoration:none}.nav .lang-switch{display:none}@media(max-width:900px){.nav .lang-switch{display:flex}}.lang-note{max-width:680px;margin:12px auto 0;padding:0 20px}@media(max-width:560px){html[lang="es"] .cmp-name{font-size:13px}html[lang="pt-BR"] .cmp-name{font-size:12px}}</style>
+  <script>
+    (function () {
+      var LANGS = { en: "English", es: "Español", fr: "Français", "pt-BR": "Português" };   // a new language: site/i18n/<code>.json and one entry here
+      var d = document, w = window, html = d.documentElement, lang = "en";
+      var SIX = /^\/(request|cohosts|remote-co-hosts|help|pricing)?$/, FOLDER = /^\/(es|fr|pt-br)(?=\/|$)\/*/i;   // the six pages with language addresses, and their folders
+      var live = [], app = false;   // live: the languages that have addresses (the tag above); app: the iPhone shell or an installed web app
+      var trim = function (p) { return p.replace(/(.)\/+$/, "$1"); };
+      var query = function () { var s = location.search.slice(1).split("&").filter(function (x) { return x && x.split("=")[0] !== "lang"; }).join("&"); return s ? "?" + s : ""; };   // the rest of the query, as written
+      var save = function (c) { try { localStorage.setItem("ph_lang", c); return true; } catch (e) { return false; } };   // private browsing may refuse storage: the language still works
+      try {
+        // A tag to one of LANGS by its language: es-AR is es, fr-CA is fr, pt and pt-PT are pt-BR. None: null.
+        var pick = function (tag) { var base = String(tag || "").split("-")[0].toLowerCase(); return Object.keys(LANGS).filter(function (k) { return k.split("-")[0] === base; })[0] || null; };
+        var meta = d.querySelector('meta[name="ph-lang-addr"]');
+        live = String((meta && meta.getAttribute("content")) || "").split(" ").filter(function (c) { return LANGS[c]; });
+        app = !!(w.SH_NATIVE && w.SH_NATIVE.platform === "ios") || navigator.standalone === true || !!(w.matchMedia && w.matchMedia("(display-mode: standalone)").matches);
+        var leave = function (to) { w.PH_LEAVING = true; location.replace(to); };   // app.js sees the flag and does not start: nothing is counted or drawn on a page being left
+        var params = new URLSearchParams(location.search), q = pick(params.get("lang")), kept = null, folder = "", addr = "";
+        try { kept = localStorage.getItem("ph_lang"); } catch (e) {}
+        var all = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""];
+        var m = FOLDER.exec(location.pathname), rest = m ? "/" + location.pathname.slice(m[0].length) : location.pathname, bare = trim(rest);
+        var six = SIX.test(bare) && !/^#\//.test(location.hash);
+        if (m) {
+          folder = m[1].toLowerCase();
+          lang = Object.keys(LANGS).filter(function (k) { return k.toLowerCase() === folder; })[0];
+          // Where storage is refused the address carries the English choice, or the English page would send the visitor straight back.
+          // A translated post or blog list says where its English page is (the tag above this script): it has its own slug, and only that page is its English one.
+          var tag = d.querySelector('meta[name="ph-en-addr"]'), own = tag && html.lang === lang ? tag.getAttribute("content") : "";
+          if (q === "en") return leave((own || bare) + (save("en") ? query() : "?lang=en" + query().replace("?", "&")) + location.hash);
+          if (m[1] !== folder && /^\/blog(\/|$)/.test(bare)) return leave("/" + folder + rest + location.search + location.hash);
+          // A folder address with no translated page (/es/me), and any folder address of the six in the app, goes on to the plain address: there the choice is made as it always was.
+          // A translated post stays in the app too: the app has no other way to show it.
+          if (!own && (!six || app)) { if (!pick(kept)) save(lang); return leave(bare + query() + location.hash); }
+          if (m[1] !== folder) return leave("/" + folder + rest + location.search + location.hash);
+          if (!pick(kept)) save(lang);
+          if (params.has("lang")) try { history.replaceState(history.state, "", location.pathname + query() + location.hash); } catch (e) {}
+          if (!app && live.indexOf(lang) >= 0) addr = folder;
+        } else {
+          // A co-host's own request link, and an address that carries a private code, stay where they are.
+          var mine = bare === "/request" && params.has("with") || /[?#&](access_token|token_hash|t|h)=/.test(location.search + location.hash);
+          if (q) { save(q); kept = q; }
+          var preferred = pick(kept) || pick(all[0]) || "en";
+          // In a browser, one of the six goes on to the address of the language preferred, if that language has one, noting where it came from as the forwarding pages do.
+          if (six && !app && !mine && preferred !== "en" && live.indexOf(preferred) >= 0) {
+            try { sessionStorage.setItem("sh_moved", JSON.stringify([d.referrer, location.pathname])); } catch (e) {}
+            return leave("/" + preferred.toLowerCase() + bare + query() + location.hash);
+          }
+          lang = preferred; if (!app && live.indexOf(lang) >= 0) addr = lang.toLowerCase();
+        }
+        w.PH_ADDR = addr;
+        if (lang !== "en") {
+          // The translated page as the build wrote it is already in its language: it stays on screen, and the app waits for the dictionary before it draws over it.
+          var built = !!folder && html.lang === lang;
+          html.lang = lang; w.PH_LANG = lang;
+          // Dates and numbers: the reader's own region of that language (fr-CA, pt-PT), else es-419, or the language itself (fr, pt-BR).
+          w.PH_LOCALE = [].filter.call(all, function (x) { return x.indexOf(lang.split("-")[0] + "-") === 0; })[0] || (lang === "es" ? "es-419" : lang);
+          if (built) { w.PH_READY = new Promise(function (ok, no) { w.PH_READY_OK = ok; w.PH_READY_NO = no; }); w.PH_READY.catch(function () {}); }
+          else { html.classList.add("lang-wait"); setTimeout(function () { html.classList.remove("lang-wait"); }, 2500); }
+          var s = d.createElement("script"); s.src = "/i18n.js"; s.onerror = function () { if (w.PH_READY_NO) w.PH_READY_NO(); else html.lang = "en"; html.classList.remove("lang-wait"); }; d.head.appendChild(s);
+        }
+      } catch (e) {}
+      d.addEventListener("DOMContentLoaded", function () {
+        if (/^\/reset\/?$/.test(location.pathname)) return;   // a reload would lose the code of the password link
+        var choose = function (code) {
+          var stored = save(code), u = new URL(location.href); u.searchParams.delete("lang");
+          var plain = u.pathname.replace(FOLDER, "/"), page = trim(plain);
+          // On the blog a translation has its own slug, so the link the build wrote says where to go. A language with no link here reads the English page.
+          var built = /^\/blog(\/|$)/.test(page) && (d.querySelector('[data-langs] a[lang="' + code + '"]') || d.querySelector('[data-langs] a[lang="en"]'));
+          if (built) { var v = new URL(built.getAttribute("href"), location.href); if (!stored) v.searchParams.set("lang", code); if (v.href === location.href) location.reload(); else location.assign(v.href); return; }
+          if (!app && live.length && SIX.test(page) && !/^#\//.test(u.hash) && (code === "en" || live.indexOf(code) >= 0)) { u.pathname = code === "en" ? page : "/" + code.toLowerCase() + page; if (!stored && code === "en") u.searchParams.set("lang", code); location.assign(u.href); return; }
+          if (plain !== u.pathname) u.pathname = plain;   // a language without addresses is read on the English one
+          if (!stored) u.searchParams.set("lang", code);   // nowhere to keep the choice: the address carries it
+          if (u.href === location.href) location.reload(); else location.replace(u.href);
+        };
+        [].forEach.call(d.querySelectorAll("[data-langs]"), function (box) {
+          Object.keys(LANGS).forEach(function (code) {
+            var a = box.querySelector('a[lang="' + code + '"]');   // the built pages carry links already: no second switcher beside them
+            // Opened in a new tab, the English link still has to say so first, or the English page would send the visitor on.
+            // The link was marked for the page as built. The app and a removed language translate that page in the browser: the mark follows what is shown.
+            if (a) { if (code === lang) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
+            if (a) { a.onclick = function (e) { if (e.metaKey || e.ctrlKey || e.shiftKey) { if (code === "en") save(code); return; } e.preventDefault(); choose(code); }; return; }
+            var b = d.createElement("button"); b.type = "button"; b.lang = code; b.textContent = LANGS[code]; b.setAttribute("translate", "no"); b.setAttribute("aria-pressed", String(code === lang));
+            b.onclick = function () { choose(code); };
+            box.appendChild(b);
+          });
+        });
+      });
+    })();
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Cómo ser coanfitrión de Airbnb sin tener una propiedad · Pairhost</title>
+  <meta name="description" content="No hace falta ser dueño: un propietario lo invita. Los pasos, lo que puede costar y cómo una sola propiedad puede darle un historial desde cero.">
+  <meta property="og:title" content="Cómo ser coanfitrión de Airbnb sin tener una propiedad · Pairhost">
+  <meta property="og:description" content="No hace falta ser dueño: un propietario lo invita. Los pasos, lo que puede costar y cómo una sola propiedad puede darle un historial desde cero.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://pairhost.co/es/blog/como-ser-coanfitrion-de-airbnb-sin-tener-propiedad">
+  <meta property="og:site_name" content="Pairhost">
+  <meta property="og:locale" content="es_ES">
+  <meta name="ph-blog-addr" content="{&quot;/blog&quot;: &quot;/es/blog&quot;, &quot;/blog/airbnb-co-host-vs-property-manager-cost&quot;: &quot;/es/blog/cuanto-cobra-un-administrador-de-airbnb&quot;, &quot;/blog/airbnb-host-guarantee-what-replaced-it&quot;: &quot;/es/blog/garantia-para-anfitriones-de-airbnb&quot;, &quot;/blog/what-airbnb-co-hosts-charge-by-country&quot;: &quot;/es/blog/cuanto-cobra-un-coanfitrion-de-airbnb-por-pais&quot;, &quot;/blog/how-to-become-an-airbnb-co-host&quot;: &quot;/es/blog/como-ser-coanfitrion-de-airbnb-sin-tener-propiedad&quot;}">
+  <meta property="og:image" content="https://pairhost.co/brand/og/blog.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Pairhost blog: Co-hosting, worked out. Beside it, the three steps of a co-host request.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Cómo ser coanfitrión de Airbnb sin tener una propiedad · Pairhost">
+  <meta name="twitter:description" content="No hace falta ser dueño: un propietario lo invita. Los pasos, lo que puede costar y cómo una sola propiedad puede darle un historial desde cero.">
+  <meta name="twitter:image" content="https://pairhost.co/brand/og/blog.png">
+  <meta name="twitter:image:alt" content="The Pairhost blog: Co-hosting, worked out. Beside it, the three steps of a co-host request.">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="color-scheme" content="light">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Pairhost">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png">
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
+  <link rel="preload" href="/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/allison-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css?v=239-419de3b4">
+  <link rel="canonical" href="https://pairhost.co/es/blog/como-ser-coanfitrion-de-airbnb-sin-tener-propiedad">
+  <link rel="alternate" hreflang="en" href="https://pairhost.co/blog/how-to-become-an-airbnb-co-host">
+  <link rel="alternate" hreflang="es" href="https://pairhost.co/es/blog/como-ser-coanfitrion-de-airbnb-sin-tener-propiedad">
+  <link rel="alternate" hreflang="pt" href="https://pairhost.co/pt-br/blog/como-ser-coanfitriao-no-airbnb-sem-ter-imovel">
+  <link rel="alternate" hreflang="x-default" href="https://pairhost.co/blog/how-to-become-an-airbnb-co-host">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "inLanguage": "es", "headline": "Cómo ser coanfitrión de Airbnb sin tener una propiedad", "description": "No hace falta ser dueño: un propietario lo invita. Los pasos, lo que puede costar y cómo una sola propiedad puede darle un historial desde cero.", "image": "https://pairhost.co/brand/og/blog.png", "mainEntityOfPage": "https://pairhost.co/es/blog/como-ser-coanfitrion-de-airbnb-sin-tener-propiedad", "datePublished": "2027-01-02T00:00:00+00:00", "dateModified": "2027-01-02T00:00:00+00:00", "author": {"@type": "Organization", "name": "Pairhost", "url": "https://pairhost.co/"}, "publisher": {"@type": "Organization", "name": "Pairhost", "logo": {"@type": "ImageObject", "url": "https://pairhost.co/brand/pairhost-wordmark.png"}}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Pairhost", "item": "https://pairhost.co/es/"}, {"@type": "ListItem", "position": 2, "name": "Blog", "item": "https://pairhost.co/es/blog"}, {"@type": "ListItem", "position": 3, "name": "Cómo ser coanfitrión de Airbnb sin tener una propiedad", "item": "https://pairhost.co/es/blog/como-ser-coanfitrion-de-airbnb-sin-tener-propiedad"}]}</script>
+</head>
+<body>
+  <a class="skip" href="#app">Saltar al contenido</a>
+  <header class="hdr">
+    <div class="wrap">
+      <a class="logo" href="/es/" aria-label="Pairhost, coanfitriones para alquileres a corto plazo."><span class="wm" aria-hidden="true"><span class="wm-caps">Pair</span><span class="wm-script">host</span></span></a>
+      <!-- before the nav in the DOM so Tab from Menu reaches the first menu link (v218); flex order keeps it on the right -->
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-nav">Menú</button>
+      <nav class="nav" id="main-nav" aria-label="Principal">
+        <a href="/es/request" data-page="/request" class="keep">Buscar coanfitrión</a>
+        <a href="/es/cohosts" data-page="/cohosts" class="keep">Unirme como coanfitrión</a>
+        <a href="/es/pricing" data-page="/pricing">Precios</a>
+        <a href="/es/help" data-page="/help">Ayuda</a>
+        <a href="/signin" data-page="/signin" class="nav-signin">Iniciar sesión</a>
+        <div class="lang-switch" data-langs><a href="/blog/how-to-become-an-airbnb-co-host" hreflang="en" lang="en" translate="no">English</a><a href="/es/blog/como-ser-coanfitrion-de-airbnb-sin-tener-propiedad" hreflang="es" lang="es" translate="no" aria-current="page">Español</a><a href="/pt-br/blog/como-ser-coanfitriao-no-airbnb-sem-ter-imovel" hreflang="pt" lang="pt-BR" translate="no">Português</a></div>
+      </nav>
+      <div id="auth-slot"></div>
+    </div>
+  </header>
+
+  <p id="sr-live" class="sr-only" role="status"></p><p id="sr-alert" class="sr-only" role="alert"></p>
+  <main id="app" tabindex="-1"><div class="wrap board" style="max-width:820px" data-own-words><article class="guide doc blog-post"><span class="eyebrow">Blog</span><h1>Cómo ser coanfitrión de Airbnb sin tener una propiedad</h1><p class="fine post-by">Por Pairhost. Datos revisados el 24 de diciembre de 2026, traducido el 2 de enero de 2027.</p><p class="lead">No necesita tener una propiedad para ser coanfitrión. Un propietario lo invita a su anuncio, usted verifica su identidad y acepta la invitación.</p><p>Lo difícil no es inscribirse. Es encontrar al primer propietario y lograr que quiera seguir trabajando con usted.</p><h2>Dos puertas distintas</h2><p>Es común confundir dos cosas. Una es ser coanfitrión de un propietario que lo invita. La otra es aparecer en la red de coanfitriones de Airbnb, donde personas desconocidas pueden encontrarlo, y sus requisitos son mucho más exigentes.</p><div class="guide-table" tabindex="0" role="group" aria-label="Tabla"><table><thead><tr><th></th><th>Coanfitrión de un propietario</th><th>Inscrito en la red de coanfitriones</th></tr></thead><tbody><tr><td>¿Tener una propiedad?</td><td>No hace falta</td><td>No hace falta, si es coanfitrión con acceso al calendario y a los mensajes o con acceso completo</td></tr><tr><td>Verificación de identidad</td><td>Sí, antes de poder aceptar la invitación</td><td>Sí</td></tr><tr><td>Historial como anfitrión</td><td>Los pasos de invitación que leímos no piden ninguno</td><td>10 estancias, o 3 estancias que sumen 100 noches, en los últimos 12 meses</td></tr><tr><td>Calificación de huéspedes</td><td>Los pasos de invitación que leímos no piden ninguna</td><td>4.8 o más</td></tr><tr><td>Dónde</td><td>Donde el propietario pueda invitarlo</td><td>Solo en ciertos países</td></tr></tbody></table></div><p>Fuentes: Airbnb sobre <a href="https://www.airbnb.com/help/article/1237">cómo verificar su identidad</a> y sobre los <a href="https://www.airbnb.com/help/article/3727">requisitos de la red</a>. La red también exige una tasa de cancelación menor al 3% (con algunas excepciones) y una cuenta en regla. El 24 de diciembre de 2026 estaba disponible en Alemania, Australia, Brasil, Canadá, Corea del Sur, España, Estados Unidos, Francia, Italia, Japón, México, Puerto Rico y el Reino Unido.</p><p>Así que empiece por la columna de la izquierda. En el resto del mundo, puede ser la única.</p><h2>Paso 1: decida qué va a hacer</h2><p>A un «puedo ayudarle con su Airbnb» es difícil decirle que sí. Elija tareas que de verdad pueda cumplir.</p><div class="guide-table" tabindex="0" role="group" aria-label="Tabla"><table><thead><tr><th>Usted vive</th><th>Puede ofrecer</th><th>No puede ofrecer</th></tr></thead><tbody><tr><td>Cerca de la propiedad</td><td>Visitas, revisión de la limpieza, ayuda cuando alguien no puede entrar, reposición de suministros y todo lo que se hace desde una pantalla</td><td>Nada por la distancia; su único límite son sus horas libres</td></tr><tr><td>Lejos</td><td>Mensajes con huéspedes, precios, calendario, texto del anuncio, programación de la limpieza</td><td>Todo lo que requiera a alguien en la puerta</td></tr></tbody></table></div><p>Si tiene un empleo, cuente las horas que de verdad tiene libres antes de prometer alguna.</p><h2>Paso 2: revise qué tiene permitido hacer</h2><p>Las <a href="https://www.airbnb.com/help/article/3264">condiciones para coanfitriones</a> de Airbnb dicen que en algunos lugares se requiere un registro, un permiso o una licencia antes de prestar servicios a un anfitrión. En otros, puede que el servicio no esté permitido en absoluto. Compruebe las reglas del lugar donde está la propiedad, para cada tarea de su lista. Nuestra <a href="/guides/do-you-need-a-license-to-co-host" hreflang="en"><span>guía de licencias <span class="en-mark" translate="no">(en inglés)</span></span></a> muestra qué preguntar.</p><p>Después, revise las reglas del lugar donde usted vive. En el Reino Unido, por ejemplo, puede empezar a operar antes de registrarse, pero debe inscribirse en Self Assessment si gana más de £1,000 en un año fiscal (<a href="https://www.gov.uk/set-up-sole-trader">GOV.UK</a>). Otros países tienen otras reglas. Vea los <a href="/guides/co-host-taxes" hreflang="en"><span>impuestos del coanfitrión <span class="en-mark" translate="no">(en inglés)</span></span></a>.</p><h2>Paso 3: encuentre un propietario</h2><p>Con uno basta para empezar. Comience por quienes ya lo conocen y siga con el personal de limpieza y de reparaciones, que se entera de qué propietarios tienen dificultades. <a href="/guides/first-co-host-client-without-ratings" hreflang="en"><span>Cómo conseguir su primer cliente sin calificaciones <span class="en-mark" translate="no">(en inglés)</span></span></a> explica qué mostrar y qué trabajo pequeño ofrecer.</p><h2>Paso 4: acuerden el trabajo y el acceso</h2><p>Pongan por escrito las tareas, la tarifa, quién paga los suministros, en cuánto tiempo responde usted y cómo puede terminar el acuerdo cualquiera de los dos. Un <a href="/guides/co-host-agreement" hreflang="en"><span>acuerdo por escrito <span class="en-mark" translate="no">(en inglés)</span></span></a> los protege a ambos.</p><p>Después, acuerden el nivel de acceso. Airbnb tiene <a href="https://www.airbnb.com/help/article/1534">tres</a>:</p><div class="guide-table" tabindex="0" role="group" aria-label="Tabla"><table><thead><tr><th>Acceso</th><th>Lo que puede hacer</th><th>¿Cuenta para la red?</th></tr></thead><tbody><tr><td>Acceso al calendario</td><td>Ver el calendario</td><td>No figura en el requisito</td></tr><tr><td>Acceso al calendario y a los mensajes</td><td>Ver el calendario y enviar mensajes a los huéspedes</td><td>Sí</td></tr><tr><td>Acceso completo</td><td>Además, cambiar los precios y el anuncio, gestionar reservas, agregar coanfitriones y más</td><td>Sí</td></tr></tbody></table></div><p>Esta decisión importa para su futuro. Si más adelante quiere postularse a la red, tener solo acceso al calendario no le da el anuncio que exige el requisito.</p><h2>Paso 5: acepte la invitación y configure el pago</h2><p>El propietario, o un coanfitrión con acceso completo, envía la invitación usando el país de usted y su correo electrónico o número de teléfono (<a href="https://www.airbnb.com/help/article/1244">Airbnb Help</a>). Verifique su identidad y luego acepte. Airbnb dice que usted tiene <a href="https://www.airbnb.com/resources/hosting-homes/a/establish-your-partnership-632">14 días para aceptar o rechazar</a>.</p><p>Si el propietario quiere pagarle a través de Airbnb, solo el propietario del anuncio puede configurarlo, y usted lo confirma. Esta opción no está disponible en todas partes. <a href="/guides/how-to-pay-a-co-host" hreflang="en"><span>Cómo cobra un coanfitrión <span class="en-mark" translate="no">(en inglés)</span></span></a> explica los límites y las otras formas de pago.</p><h2>Sin dinero: lo que puede costar</h2><p>Usted no compra ninguna propiedad ni muebles. Eso no significa que el costo sea cero.</p><div class="guide-table" tabindex="0" role="group" aria-label="Tabla"><table><thead><tr><th>Concepto</th><th>¿Tiene que pagarlo?</th></tr></thead><tbody><tr><td>Una parte para Airbnb sobre su pago como coanfitrión</td><td>No. Airbnb dice que <a href="https://www.airbnb.com/host/co-hosts">no se queda con un porcentaje</a> del pago que se comparte con usted</td></tr><tr><td>Teléfono e internet</td><td>Probablemente ya los tiene</td></tr><tr><td>Traslados a la propiedad</td><td>Solo si trabaja de forma presencial. Inclúyalos en su tarifa</td></tr><tr><td>Licencia o registro</td><td>Depende del lugar. Compruébelo antes de aceptar</td></tr><tr><td>Su propio seguro</td><td>Pregunte a una aseguradora qué necesita su trabajo</td></tr><tr><td>Ropa de cama, suministros, reparaciones</td><td>Acuerden que los pague el propietario y guarde los recibos</td></tr></tbody></table></div><p>Airbnb dice que su <a href="https://www.airbnb.com/help/article/937">seguro de responsabilidad civil para anfitriones</a> incluye a los coanfitriones y al personal de limpieza. Cubre reclamos como el de un huésped que resulta herido, en estancias reservadas a través de Airbnb, y tiene exclusiones. No cubre a los anfitriones que ofrecen estancias en Japón. No lo considere un seguro para su propio negocio.</p><p>Una regla que siempre debe respetar: no gaste su dinero en una propiedad ajena sin una promesa por escrito de que se lo devolverá.</p><h2>Sin experiencia: construya un historial con una sola propiedad</h2><p>El requisito de estancias de la red parece lejano. Esta es la cuenta para una sola propiedad de la que usted sea coanfitrión, contando cada reserva como una estancia.</p><div class="guide-table" tabindex="0" role="group" aria-label="Tabla"><table><thead><tr><th>Estancias en la propiedad al mes</th><th>Meses para llegar a 10 estancias</th></tr></thead><tbody><tr><td>1</td><td>10</td></tr><tr><td>2</td><td>5</td></tr><tr><td>4</td><td>3</td></tr><tr><td>6</td><td>2</td></tr></tbody></table></div><p>La otra vía son 3 estancias que sumen 100 noches o más, lo que puede convenir a una propiedad con reservas largas. Por ejemplo, tres estancias de 34, 33 y 33 noches.</p><p>Las estancias son solo una parte. Su calificación debe ser de 4.8 o más. Con pocas reseñas, una sola mala estancia pesa mucho, así que elija con cuidado su primera propiedad. Una propiedad ordenada, con un propietario que arregla lo que falla, vale más que una grande con el calentador de agua descompuesto.</p><p>¿No tiene ninguna experiencia? Dígalo y muestre cómo trabajaría: los mensajes que enviaría, su plan para cuando alguien no pueda entrar de noche, un ejemplo de lista de verificación.</p><h2>Su primer mes</h2><ol><li>Escriba una oración que diga qué tareas hace, dónde y en qué idiomas.</li><li>Pregunte a la autoridad local qué exigen sus tareas.</li><li>Cuente a veinte personas lo que hace.</li><li>Acuerde por escrito un primer trabajo pequeño.</li><li>Obtenga el nivel de acceso correcto y verifique su identidad.</li><li>Anote cada problema y cómo lo resolvió. Ese es su historial.</li></ol><p>Nadie puede decirle cuánto tarda el paso 3, ni si funcionará a la primera. No encontramos ninguna cifra publicada al respecto. Para ver cuánto se puede cobrar por este trabajo cuando ya tenga una propiedad que atender, lea <a href="/blog/how-much-do-airbnb-co-hosts-make" hreflang="en"><span>cuánto ganan los coanfitriones <span class="en-mark" translate="no">(en inglés)</span></span></a>.</p><h2>Fuentes (consultadas el 24 de diciembre de 2026)</h2><ul><li>Airbnb Help: <a href="https://www.airbnb.com/help/article/1237">verificación de su identidad</a>, <a href="https://www.airbnb.com/help/article/1244">cómo agregar coanfitriones</a>, <a href="https://www.airbnb.com/help/article/1534">qué pueden hacer los coanfitriones</a>, <a href="https://www.airbnb.com/help/article/3727">requisitos de la red de coanfitriones</a>, <a href="https://www.airbnb.com/help/article/3264">condiciones para coanfitriones</a>, <a href="https://www.airbnb.com/help/article/3389">cómo funcionan los pagos a coanfitriones</a>, <a href="https://www.airbnb.com/help/article/937">seguro de responsabilidad civil para anfitriones</a></li><li>Airbnb: <a href="https://www.airbnb.com/resources/hosting-homes/a/establish-your-partnership-632">establecer la colaboración</a>, <a href="https://www.airbnb.com/host/co-hosts">página de coanfitriones</a></li><li>GOV.UK: <a href="https://www.gov.uk/set-up-sole-trader">registrarse como trabajador autónomo (sole trader)</a></li></ul><p><i>Pairhost no está afiliado a Airbnb. Información general, no es asesoría legal, fiscal ni de seguros.</i></p></article><div class="guide-cta"><h2>¿Listo para conocer a un propietario?</h2><p>Únase como coanfitrión, de forma presencial o a distancia, desde cualquier país. Primero se revisa su perfil. Unirse es gratis. Pairhost apenas está empezando, así que todavía no cuente con recibir una solicitud.</p><p><a class="btn primary" href="/es/cohosts">Unirme como coanfitrión</a></p></div><nav class="guide-more" aria-labelledby="more-h"><h2 id="more-h">Para leer además</h2><ul><li><a href="/blog/how-much-do-airbnb-co-hosts-make" hreflang="en"><span><span lang="en">How much do Airbnb co-hosts make?</span> <span class="en-mark" translate="no">(en inglés)</span></span></a></li><li><a href="/guides/first-co-host-client-without-ratings" hreflang="en"><span><span lang="en">Your first Airbnb co-hosting client, with no ratings</span> <span class="en-mark" translate="no">(en inglés)</span></span></a></li><li><a href="/guides/do-you-need-a-license-to-co-host" hreflang="en"><span><span lang="en">Do you need a license to co-host an Airbnb?</span> <span class="en-mark" translate="no">(en inglés)</span></span></a></li></ul></nav></div></main>
+  <div id="boot-note" class="boot-note" role="status" hidden></div>
+
+  <footer>
+    <div class="wrap ft">
+      <div class="ft-brand"><a class="logo" href="/es/" aria-label="Inicio de Pairhost"><span class="wm" aria-hidden="true"><span class="wm-caps">Pair</span><span class="wm-script">host</span></span></a><p>Pairhost presenta coanfitriones a propietarios de alquileres a corto plazo, en cualquier país. Pairhost es operado por Discovered In Travels en Pensilvania, Estados Unidos.</p><p class="ft-fine">&copy; 2026 Pairhost</p><p class="ft-fine">Pairhost no es parte de Airbnb.</p></div>
+      <div class="ft-col"><h2>Para propietarios</h2><a href="/es/request">Buscar coanfitrión</a><a href="/check" hreflang="en"><span>Revisar un anuncio <span class="en-mark" translate="no">(en inglés)</span></span></a></div>
+      <div class="ft-col"><h2>Para coanfitriones</h2><a href="/es/cohosts">Unirme como coanfitrión</a><a href="/es/remote-co-hosts">Coanfitrión a distancia</a><a href="/es/pricing">Precios</a></div>
+      <div class="ft-col"><h2>Pairhost</h2><a href="/guides" hreflang="en"><span>Guías <span class="en-mark" translate="no">(en inglés)</span></span></a><a href="/es/blog">Blog</a><a href="/es/help">Ayuda</a><a href="/privacy" hreflang="en"><span>Privacidad <span class="en-mark" translate="no">(en inglés)</span></span></a><a href="/terms" hreflang="en"><span>Términos <span class="en-mark" translate="no">(en inglés)</span></span></a><a href="mailto:support@pairhost.co">support@pairhost.co</a></div>
+      <div class="lang-switch" data-langs><a href="/blog/how-to-become-an-airbnb-co-host" hreflang="en" lang="en" translate="no">English</a><a href="/es/blog/como-ser-coanfitrion-de-airbnb-sin-tener-propiedad" hreflang="es" lang="es" translate="no" aria-current="page">Español</a><a href="/pt-br/blog/como-ser-coanfitriao-no-airbnb-sem-ter-imovel" hreflang="pt" lang="pt-BR" translate="no">Português</a></div>
+    </div>
+  </footer>
+
+  <script src="/config.js?v=239-419de3b4"></script>
+  <script>
+    // Sentry loads after the page is interactive: it only reports errors, so it must not block first paint.
+    function shInitSentry() {
+    // Error reporting only: no session replay, no performance tracing, no PII beyond the user id. Works on https and inside the iOS shell (pairhost://app).
+    if (window.Sentry && window.SH_CONFIG && window.SH_CONFIG.sentryDsn) {
+      // No identity in crash data (App Privacy label): no setUser, and account ids and private codes (t=, /request/<code>, the reset and sign-in codes h=, token_hash=, access_token=, refresh_token=) and all that follows /reset are scrubbed from addresses in breadcrumbs and events.
+      var scrubIds = function (s) { return typeof s === "string" ? s.replace(/\/reset\/?[%#?]\S*/gi, "/reset#<id>").replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "<id>").replace(/(eq\.|user_id=|sender_id=|claimed_by=|\bt=|\bh=|token_hash=|access_token=|refresh_token=)[^&\s]+/gi, "$1<id>").replace(/\/request\/[0-9a-f]{32}/gi, "/request/<id>") : s; };
+      // Words may repeat what somebody typed: a pressed button is described with its label, and a label can hold a private note. Labels go, then email addresses and phone numbers.
+      var scrubText = function (s) { return typeof s === "string" ? scrubIds(s).replace(/[^\s@]+@[^\s@]+/g, "[email]").replace(/\+?\d(?:[\s().-]*\d){5,}/g, "[number]") : s; };
+      var noLabels = function (s) { return typeof s === "string" ? s.replace(/\[(aria-label|title|alt|name)="[\s\S]*?"\]/g, "") : s; };
+      // v217: environment from the address. Localhost does not report at all (the buffer stays harmless there).
+      var host = location.hostname, env = location.protocol === "pairhost:" ? "ios-fallback" : /^(localhost|127\.0\.0\.1|\[::1\])$/.test(host) ? "" : (host === "pairhost.co" || host === "www.pairhost.co") ? "production" : host === "staging.pairhost.co" ? "staging" : "other";
+      if (!env) return;
+      var crawler = /\+https?:\/\/\S*bot|Googlebot|Google-InspectionTool|GoogleOther|AdsBot|bingbot|Applebot|DuckDuckBot|YandexBot|Baiduspider/i.test(navigator.userAgent || "");
+      Sentry.init({ dsn: SH_CONFIG.sentryDsn, environment: env, release: "pairhost@" + (SH_CONFIG.release || "2"), sampleRate: 1.0, tracesSampleRate: 0, autoSessionTracking: false, sendDefaultPii: false,
+        ignoreErrors: ["ResizeObserver loop", "Load failed", "NetworkError", "Failed to fetch"],
+        beforeBreadcrumb: function (b) { if (b && b.data) { if (b.data.url) b.data.url = scrubIds(b.data.url); if (b.data.to) b.data.to = scrubIds(b.data.to); if (b.data.from) b.data.from = scrubIds(b.data.from); delete b.data.arguments; } if (b && b.message) b.message = scrubText(noLabels(b.message)); return b; },
+        // Search robots (Googlebot and the like) skip fonts and styles to save time. That is not a fault anybody met, so it is not reported; every other error from them still is.
+        beforeSend: function (ev) { if (crawler && /^Failed to load link /.test(ev.message || "")) return null; delete ev.user; if (ev.request && ev.request.url) ev.request.url = scrubIds(ev.request.url); if (ev.message) ev.message = scrubText(ev.message); if (ev.request && ev.request.headers) { for (var h in ev.request.headers) ev.request.headers[h] = scrubIds(ev.request.headers[h]); } if (ev.exception && ev.exception.values) ev.exception.values.forEach(function (x) { x.value = scrubText(x.value); ((x.stacktrace || {}).frames || []).forEach(function (f) { f.filename = scrubIds(f.filename); f.abs_path = scrubIds(f.abs_path); }); }); return ev; } });
+      Sentry.setTag("automated", navigator.webdriver || crawler ? "yes" : "no");
+      if (window.shFlushEarlyErrors) window.shFlushEarlyErrors();
+    }
+    }
+    window.addEventListener("load", function () {
+      var t = document.createElement("script");
+      t.src = "/vendor/sentry-8.45.0.min.js"; t.crossOrigin = "anonymous"; t.async = true;
+      t.onload = shInitSentry;
+      document.head.appendChild(t);
+    });
+  </script>
+  <script>
+    // v218: if the app is slow to start, say so; if one of its scripts fails, say that instead of leaving text with no form. The app removes this note the moment it starts.
+    (function () {
+      var n = document.getElementById("boot-note"), w = window;
+      var failed = false;
+      // On a translated page the dictionary may be what is missing, so these four lines stand here in each language (the same words as site/i18n/).
+      var T = w.PH_READY && { es: ["Cargando el formulario...", "Esta página no se cargó por completo.", "Vuelva a cargarla para intentarlo de nuevo.", "Recargar"], fr: ["Chargement du formulaire...", "Cette page ne s’est pas chargée entièrement.", "Rechargez la page pour réessayer.", "Recharger"], "pt-BR": ["Carregando o formulário...", "Esta página não carregou por completo.", "Recarregue para tentar de novo.", "Recarregar"] }[document.documentElement.lang];
+      T = T || ["Loading the form...", "This page did not load fully.", "Reload to try again.", "Reload"];
+      function show(html, final) { if (!n || w.__phStarted || w.PH_LEAVING || (failed && !final)) return; if (final) failed = true; n.innerHTML = html; n.hidden = false; }
+      w.__phBootFail = function () { show('<p><b>' + T[1] + '</b></p><p>' + T[2] + '</p><button type="button" class="btn primary" onclick="location.reload()">' + T[3] + '</button>', true); };
+      if (/^(\/(es|fr|pt-br))?\/(request|cohosts|remote-co-hosts)(\/|$)/i.test(location.pathname)) setTimeout(function () { show("<p>" + T[0] + "</p>"); }, 1500);
+      setTimeout(w.__phBootFail, 20000);
+    })();
+  </script>
+  <script src="/vendor/supabase.min.js"></script>
+  <script src="/data.js?v=239-419de3b4" onerror="__phBootFail()"></script>
+  <script src="/app.js?v=239-419de3b4" onerror="__phBootFail()"></script>
+  <script>
+    if ("serviceWorker" in navigator && location.protocol === "https:") {
+      window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+    }
+  </script>
+</body>
+</html>

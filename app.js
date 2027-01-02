@@ -3428,10 +3428,10 @@
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey || a.target === "_blank") return;
     if (a.closest("[data-langs]")) { clearTimeout(OVER.timer); return; }   // a link to the same page in another language is followed by the browser: go() would keep the language shown
     if (globalThis.PH_WAITING) return;   // a translated page still waiting for its words: the browser follows the link to the next built page
-    if (/^(https?:|\/((guides|blog)(\/|$)|ask(\?|$)))/.test(a.getAttribute("href"))) clearTimeout(OVER.timer);   // the browser leaves for that page: a step back now would stop it
+    if (/^(https?:|(\/(es|fr|pt-br))?\/((guides|blog)(\/|$)|ask(\?|$)))/.test(a.getAttribute("href"))) clearTimeout(OVER.timer);   // the browser leaves for that page: a step back now would stop it
     if (a.getAttribute("href") === "#app") { e.preventDefault(); const m = $("#app"); m.focus(); m.scrollIntoView({ block: "start" }); return; }   // the skip link: followed as an address it would replace the private code after #
     const href = a.getAttribute("href"); if (!href || href === "#" || /^(https?:|mailto:|tel:)/.test(href)) return;
-    if (/^\/((guides|blog)(\/|$)|ask(\?|$))/.test(href)) return; // static guide and blog pages: normal page load
+    if (/^(\/(es|fr|pt-br))?\/((guides|blog)(\/|$)|ask(\?|$))/.test(href)) return; // static guide and blog pages, translated posts too: normal page load
     const p = href.replace(/^#/, ""); if (!p.startsWith("/")) return;
     e.preventDefault(); go(p);
   });
