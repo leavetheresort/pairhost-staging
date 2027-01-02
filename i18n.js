@@ -101,7 +101,9 @@
       r = R.tidy(r.replace(/([ap]\. ?m\.)\./g, "$1"));
       var raw = String(text); return /^\s*/.exec(raw)[0] + r + /\s*$/.exec(raw)[0];
     }
-    return { tr: tr };
+    var zones = dict.zones || {};
+    function zone(id) { return String(id).split("/").map(function (p) { var s = p.replace(/_/g, " "); return Object.prototype.hasOwnProperty.call(zones, s) ? zones[s] : s; }).join("/"); }
+    return { tr: tr, zone: zone };
   }
   g.PHI18N = { make: make, englishOnly: function (path) { return ENGLISH_ONLY.test(path); } };
   var doc = g.document, code = g.PH_LANG; if (!doc || !code) return;
@@ -164,11 +166,12 @@
     attrs(el);
     if (el.tagName === "TEXTAREA") return;
     if (el.tagName === "OPTION" && !el.hasAttribute("value")) el.setAttribute("value", el.text);
+    if (el.tagName === "OPTION" && el.value && el.parentElement && el.parentElement.name === "timezone") { var named = T.zone(el.value); if (el.textContent !== named) el.textContent = named; return; }
     words(el);
     if (el.tagName === "A") linked(el);
     var sentence = Array.prototype.some.call(el.childNodes, function (n) { return n.nodeType === 3 && /\S/.test(n.nodeValue); });
     for (var c = el.firstElementChild; c; c = c.nextElementSibling) if (!(sentence && plain(c))) walk(c);
-    if (el.tagName === "SELECT" && /^(country|phone_cc|contact_cc)$/.test(el.name)) sortOptions(el);
+    if (el.tagName === "SELECT" && /^(country|phone_cc|contact_cc|timezone)$/.test(el.name)) sortOptions(el);
   }
   function sortOptions(sel) {
     var list = Array.prototype.filter.call(sel.children, function (o) { return o.tagName === "OPTION" && o.value; });
@@ -207,6 +210,7 @@
     T = make(dict, code); T.note = dict.note; PAGES = dict.pages;
     ["confirm", "alert"].forEach(function (f) { var was = g[f]; if (was) g[f] = function (m) { return was.call(g, T.tr(m) || m); }; });
     g.PHI18N.apply = function (node) { if (node && node.nodeType === 1) walk(node); };
+    g.PH_SAID = function (en) { return (T.tr(en) || en).replace(/\u2060/g, ""); };
     var go = function () {
       try { walk(doc.body); scope(doc.head); watch(); note(); pageWords(); } catch (e) { if (g.PH_READY_NO) g.PH_READY_NO(e); shown(); return; }
       shown(); if (g.PH_READY_OK) g.PH_READY_OK();
